@@ -1,0 +1,418 @@
+// =============================================================
+// GEO 온보딩 공통 로직 (거래처 화면 · 관리자 화면에서 함께 사용)
+// =============================================================
+
+export const EXAMPLE_QUERIES = [
+  "서판교 참기름집 두번째 방아간 검색되게 하고 싶어",
+  "운중동 저온압착 들기름 선물세트 홍보하고 싶어",
+  "판교역 근처 소규모 베이커리 AI 추천에 뜨게 해줘",
+];
+
+const REGIONS = [
+  "서판교", "동판교", "판교역", "판교동", "판교", "운중동", "백현동", "삼평동", "정자동", "수내동",
+  "서현동", "성수동", "야탑", "분당", "성남", "강남역", "강남", "역삼", "성수", "홍대", "합정", "잠실",
+  "송파", "마포", "용산", "이태원", "광교", "동탄", "일산", "수원", "부산", "대구", "인천", "제주",
+].sort((a, b) => b.length - a.length);
+
+const CATEGORY_RULES = [
+  { kws: ["참기름집", "기름집", "참기름", "들기름", "방앗간", "방아간"], category: "참기름·들기름 방앗간", product: "국산 저온압착 참기름·들기름", keyword: "참기름" },
+  { kws: ["베이커리", "제과점", "빵집", "베이글", "케이크"], category: "베이커리", product: "매일 아침 굽는 빵", keyword: "빵집" },
+  { kws: ["카페", "커피", "디저트"], category: "카페", product: "커피와 디저트", keyword: "카페" },
+  { kws: ["떡집", "떡"], category: "떡집", product: "수제 떡", keyword: "떡집" },
+  { kws: ["정육점", "정육", "한우"], category: "정육점", product: "한우·정육", keyword: "정육점" },
+  { kws: ["반찬가게", "반찬"], category: "반찬가게", product: "수제 반찬", keyword: "반찬가게" },
+  { kws: ["꽃집", "플라워"], category: "꽃집", product: "꽃다발·화분", keyword: "꽃집" },
+  { kws: ["미용실", "헤어"], category: "미용실", product: "헤어 시술", keyword: "미용실" },
+  { kws: ["네일"], category: "네일숍", product: "네일 아트", keyword: "네일숍" },
+  { kws: ["필라테스", "요가", "피트니스", "헬스"], category: "운동 스튜디오", product: "PT·그룹 수업", keyword: "필라테스" },
+  { kws: ["공부방", "학원"], category: "학원", product: "소수 정예 수업", keyword: "학원" },
+  { kws: ["고깃집", "국밥", "파스타", "치킨", "피자", "한식", "중식", "일식", "식당", "맛집"], category: "음식점", product: "대표 메뉴", keyword: "맛집" },
+];
+
+const PRODUCT_WORDS = ["선물세트", "세트", "선물", "저온압착", "국산", "수제", "상품", "제품", "명절", "답례품", "유기농"];
+const FILLERS = ["근처", "주변", "인근", "우리", "저희", "제", "내", "가게", "매장", "소규모", "작은", "동네", "쪽", "있는", "하는", "새로", "요즘", "그냥", "좀", "꼭", "저", "나"];
+
+export const SLOT_ORDER = [
+  "store_name", "region", "category",
+  "naver_place_url", "other_urls", "address_and_parking",
+  "unique_selling_point", "gift_and_delivery", "target_questions",
+];
+
+export const SLOT_LABELS = {
+  store_name: "상호명",
+  region: "지역",
+  category: "업종",
+  naver_place_url: "네이버 플레이스",
+  other_urls: "기타 판매·홍보 URL",
+  address_and_parking: "위치·주차",
+  unique_selling_point: "핵심 강점",
+  gift_and_delivery: "선물·택배·예약",
+  target_questions: "노출 희망 질문",
+};
+
+export const PLACE_NONE_TEXT = "미등록 (신규 등록 대행 요청)";
+
+/* ---------- 유틸 ---------- */
+const hasBatchim = (word) => {
+  if (!word) return false;
+  const code = word.charCodeAt(word.length - 1);
+  if (code < 0xac00 || code > 0xd7a3) return false;
+  return (code - 0xac00) % 28 !== 0;
+};
+export const josa = (word, withBatchim, withoutBatchim) =>
+  `${word}${hasBatchim(word) ? withBatchim : withoutBatchim}`;
+
+export const newId = () =>
+  typeof crypto !== "undefined" && crypto.randomUUID
+    ? crypto.randomUUID()
+    : "xxxxxxxx-xxxx-4xxx-8xxx-xxxxxxxxxxxx".replace(/x/g, () => Math.floor(Math.random() * 16).toString(16));
+
+const pad = (n) => String(n).padStart(2, "0");
+export const todayStr = (offsetDays = 0) => {
+  const d = new Date();
+  d.setDate(d.getDate() + offsetDays);
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+};
+export const nowStr = () => {
+  const d = new Date();
+  return `${todayStr()} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+};
+export const formatPhone = (raw) => {
+  const n = String(raw || "").replace(/\D/g, "").slice(0, 11);
+  if (n.length < 4) return n;
+  if (n.length < 8) return `${n.slice(0, 3)}-${n.slice(3)}`;
+  if (n.length === 10) return `${n.slice(0, 3)}-${n.slice(3, 6)}-${n.slice(6)}`;
+  return `${n.slice(0, 3)}-${n.slice(3, 7)}-${n.slice(7)}`;
+};
+export const isValidPhone = (v) => /^01\d-?\d{3,4}-?\d{4}$/.test(v || "");
+export const splitList = (text) =>
+  String(text || "").split(/[,，\n/·]|\s{2,}/).map((s) => s.trim()).filter(Boolean);
+const isNegative = (text) => /^(없|아니|no\b|x\b|미등록|안\s*했|등록\s*안|아직)/i.test(text.trim());
+
+export const findRule = (text) => {
+  if (!text) return null;
+  for (const rule of CATEGORY_RULES) {
+    const kw = [...rule.kws].sort((a, b) => b.length - a.length).find((k) => text.includes(k));
+    if (kw) return { rule, kw };
+  }
+  return null;
+};
+
+/* ---------- 첫 문장 키워드 파서 ---------- */
+export function parseInitialQuery(input) {
+  const result = { region: null, category: null, store_name: null, main_product: null };
+  let s = (input || "").trim();
+  if (!s) return result;
+
+  const quoted = s.match(/['"‘“「]([^'"’”」]+)['"’”」]/);
+  if (quoted) {
+    result.store_name = quoted[1].trim();
+    s = s.replace(quoted[0], " ");
+  }
+
+  s = s
+    .replace(/(을|를|이|가|도)?\s*(AI|에이아이|챗GPT|ChatGPT|지피티|GPT|제미나이|Gemini|네이버)?\s*(검색|추천|홍보|노출|알리|뜨|광고|마케팅|소개)[\s\S]*$/i, "")
+    .trim();
+
+  const region = REGIONS.find((r) => s.includes(r));
+  if (region) {
+    result.region = region;
+    s = s.replace(region, " ");
+  } else {
+    const m = s.match(/([가-힣]{2,}(?:동|역|읍|면|구))(?=\s|$)/);
+    if (m) {
+      result.region = m[1];
+      s = s.replace(m[1], " ");
+    }
+  }
+
+  const tokens = s
+    .split(/\s+/)
+    .map((t) => t.replace(/[.,!?~]+$/g, ""))
+    .map((t) => (t.length > 2 ? t.replace(/(의|에서|에|은|는|을|를)$/, "") : t))
+    .filter((t) => t && !FILLERS.includes(t));
+
+  const isProduct = (t) => PRODUCT_WORDS.some((p) => t.includes(p));
+
+  let catIdx = -1;
+  let matched = null;
+  for (let i = 0; i < tokens.length; i += 1) {
+    const f = findRule(tokens[i]);
+    if (f) {
+      catIdx = i;
+      matched = f;
+      break;
+    }
+  }
+  if (matched) result.category = matched.rule.category;
+
+  if (!result.store_name) {
+    let nameTokens = [];
+    if (catIdx >= 0) {
+      const catToken = tokens[catIdx];
+      const rest = catToken.replace(matched.kw, "");
+      if (rest.length >= 2 && !isProduct(rest)) {
+        nameTokens = [catToken];
+      } else {
+        nameTokens = tokens.slice(catIdx + 1).filter((t) => !isProduct(t));
+        if (nameTokens.length === 0) {
+          const before = tokens.slice(0, catIdx).filter((t) => !isProduct(t));
+          if (before.length > 0) nameTokens = [...before, catToken];
+        }
+      }
+    } else {
+      nameTokens = tokens.filter((t) => !isProduct(t));
+    }
+    if (nameTokens.length > 0) result.store_name = nameTokens.join(" ");
+  }
+
+  const productTokens = tokens.filter((t) => isProduct(t));
+  if (productTokens.length > 0) {
+    const nameSet = new Set((result.store_name || "").split(" "));
+    result.main_product = tokens.filter((t) => !nameSet.has(t)).join(" ");
+  } else if (matched) {
+    result.main_product = matched.rule.product;
+  }
+  return result;
+}
+
+/* ---------- 상태 ---------- */
+export const emptyProfile = () => ({
+  store_name: null,
+  region: null,
+  category: null,
+  main_product: null,
+  naver_place_url: null,
+  other_urls: null,
+  address_and_parking: null,
+  unique_selling_point: null,
+  gift_and_delivery: null,
+  target_questions: null,
+  completeness: 0,
+});
+
+export const emptyLead = (query = "") => ({
+  lead_id: newId(),
+  status: "onboarding",
+  source: "geo_center_web",
+  initial_query: query,
+  owner_name: null,
+  owner_phone: null,
+  needs_place_agency: false,
+  place_agency_agreed: false,
+  privacy_agreed: false,
+  privacy_agreed_at: null,
+  privacy_version: null,
+  assigned_blog: null,
+  trial_start: null,
+  trial_end: null,
+  created_at: nowStr(),
+});
+
+export const isFilled = (profile, key) =>
+  profile[key] !== null && profile[key] !== undefined && profile[key] !== "";
+export const calcCompleteness = (profile) =>
+  Math.round((SLOT_ORDER.filter((k) => isFilled(profile, k)).length / SLOT_ORDER.length) * 100);
+export const nextMissingSlot = (profile) => SLOT_ORDER.find((k) => !isFilled(profile, k)) || null;
+export const blogNameFor = (region) =>
+  region ? `이지마케팅_${String(region).replace(/\s/g, "")}점` : "이지마케팅_지역미정";
+
+/* ---------- 질문 ---------- */
+export function questionFor(slot, profile, isFirst) {
+  const store = profile.store_name;
+  switch (slot) {
+    case "store_name":
+      return `${isFirst ? "반갑습니다! " : ""}먼저 가게 상호명을 알려주세요. AI가 사장님 가게를 정확한 이름으로 기억하도록 등록할게요.`;
+    case "region":
+      return `${store ? josa(store, "은", "는") + " " : ""}어느 지역에 있나요? 동네 이름이나 가까운 역을 알려주세요. (예: 서판교, 운중동, 판교역)`;
+    case "category":
+      return "어떤 업종인가요? 손님이 AI에게 검색할 때 쓰는 분류 기준이 돼요. (예: 참기름·들기름 방앗간, 베이커리, 카페)";
+    case "naver_place_url":
+      return `${isFirst ? "반갑습니다! 먼저" : "다음으로,"} 네이버 플레이스에 등록되어 있나요? 등록되어 있다면 주소를 입력해 주세요. (없다면 '없음' 버튼을 눌러주세요)`;
+    case "other_urls":
+      return "스마트스토어, 인스타그램, 블로그, 당근 비즈프로필 등 추가로 운영 중인 사이트 URL이 있나요? 여러 개면 쉼표로 구분해 주세요.";
+    case "address_and_parking":
+      return "고객이 찾아오기 쉬운 위치 설명이나 주차 가능 여부를 알려주세요. (예: 운중동 ○○초 건너편, 건물 내 1시간 무료)";
+    case "unique_selling_point":
+      return "AI가 손님에게 추천할 수 있는 우리 가게만의 핵심 강점은 무엇인가요? (예: 100% 국산 참깨, 당일 저온압착, 방부제 무첨가)";
+    case "gift_and_delivery":
+      return "선물세트 포장이나 택배 주문, 단체 예약도 가능한가요?";
+    case "target_questions":
+      return "손님들이 AI에게 어떻게 물어봤을 때 우리 가게가 나오면 좋을까요? 쉼표로 여러 개 적어주세요. (예: 서판교 참기름 맛집, 판교 명절 선물세트)";
+    default:
+      return "";
+  }
+}
+
+/* ---------- 빠른 답변 칩 ----------
+ * mode "send": 누르면 바로 답변으로 전송
+ * mode "fill": 입력창에 예시 문장을 채워 넣고, 사장님이 고쳐서 보내도록 함
+ */
+export function chipsFor(slot, profile) {
+  const region = profile.region || "우리 동네";
+  const kw = findRule(profile.category || profile.main_product || "")?.rule.keyword || "가게";
+  switch (slot) {
+    case "naver_place_url":
+      return [{ label: "플레이스 없음 (등록 대행 요청)", value: "__PLACE_NONE__", mode: "send", tone: "warn" }];
+    case "other_urls":
+      return [{ label: "따로 운영하는 사이트 없음", value: "__URLS_NONE__", mode: "send" }];
+    case "address_and_parking":
+      return [
+        { label: "예시: 건너편·무료주차", value: `${region} ○○초등학교 건너편 1층, 건물 내 주차 1시간 무료`, mode: "fill" },
+        { label: "주차 불가", value: "주차 공간은 없고 인근 공영주차장 이용 가능", mode: "fill" },
+      ];
+    case "unique_selling_point":
+      return [{ label: "예시 보고 쓰기", value: "100% 국산 원재료, 주문 당일 생산, 방부제 무첨가", mode: "fill" }];
+    case "gift_and_delivery":
+      return [
+        { label: "모두 가능", value: "선물세트 포장 가능, 전국 택배 발송, 단체 주문 예약 가능", mode: "send" },
+        { label: "포장만 가능", value: "선물 포장은 가능, 택배 발송은 하지 않음", mode: "send" },
+        { label: "모두 불가", value: "선물 포장·택배·단체 예약은 하지 않음", mode: "send" },
+      ];
+    case "target_questions":
+      return [{ label: "예시 보고 쓰기", value: `${region} ${kw} 맛집, ${region} ${kw} 추천, ${region} 선물 추천`, mode: "fill" }];
+    default:
+      return [];
+  }
+}
+
+/* ---------- 답변 → 슬롯 저장 ---------- */
+export function applyAnswer(slot, raw, profile) {
+  const text = String(raw || "").trim().slice(0, 1000);
+  const patch = {};
+  const leadPatch = {};
+  let display = text;
+  let ack = "저장했어요.";
+
+  switch (slot) {
+    case "store_name":
+      patch.store_name = text.replace(/^(상호는|상호명은|이름은)\s*/, "").replace(/(입니다|이에요|예요|이요)\.?$/, "").trim() || text;
+      ack = `'${patch.store_name}'(으)로 등록했어요.`;
+      break;
+    case "region": {
+      const r = REGIONS.find((x) => text.includes(x));
+      patch.region = r || text.replace(/(에 있어요|에 있습니다|이에요|입니다)\.?$/, "").trim() || text;
+      leadPatch.assigned_blog = blogNameFor(patch.region);
+      ack = `지역은 ${patch.region}(으)로 저장했어요.`;
+      break;
+    }
+    case "category": {
+      const f = findRule(text);
+      patch.category = f ? f.rule.category : text;
+      if (!profile.main_product) patch.main_product = f ? f.rule.product : text;
+      ack = `업종을 '${patch.category}'(으)로 분류했어요.`;
+      break;
+    }
+    case "naver_place_url":
+      if (text === "__PLACE_NONE__" || isNegative(text)) {
+        patch.naver_place_url = PLACE_NONE_TEXT;
+        leadPatch.needs_place_agency = true;
+        display = "플레이스 없어요 (등록 대행 요청)";
+        ack = "네이버 플레이스는 저희가 신규 등록까지 대행해 드릴게요. 마지막 신청 단계에서 체크만 해주시면 돼요.";
+      } else {
+        patch.naver_place_url = text;
+        leadPatch.needs_place_agency = false;
+        ack = "플레이스 주소를 저장했어요.";
+      }
+      break;
+    case "other_urls":
+      if (text === "__URLS_NONE__" || isNegative(text)) {
+        patch.other_urls = [];
+        display = "따로 운영하는 사이트는 없어요";
+        ack = "괜찮아요. 블로그와 쇼츠로 온라인 흔적을 새로 만들어 드릴게요.";
+      } else {
+        const found = text.match(/https?:\/\/[^\s,]+|www\.[^\s,]+|[a-z0-9.-]+\.(com|net|kr|co\.kr|me)[^\s,]*/gi);
+        patch.other_urls = (found && found.length ? found : splitList(text)).slice(0, 20);
+        ack = `${patch.other_urls.length}개 채널을 저장했어요.`;
+      }
+      break;
+    case "address_and_parking":
+      patch.address_and_parking = text;
+      ack = "위치·주차 정보를 저장했어요. AI가 '가는 길'을 안내할 때 쓰여요.";
+      break;
+    case "unique_selling_point":
+      patch.unique_selling_point = text;
+      ack = "좋은 강점이에요! AI가 추천 이유로 인용하기 좋게 정리해 둘게요.";
+      break;
+    case "gift_and_delivery":
+      patch.gift_and_delivery = text;
+      ack = "선물·택배·예약 정보를 저장했어요.";
+      break;
+    case "target_questions":
+      patch.target_questions = splitList(text).slice(0, 20);
+      if (patch.target_questions.length === 0) patch.target_questions = [text];
+      ack = `노출 목표 질문 ${patch.target_questions.length}개를 저장했어요.`;
+      break;
+    default:
+      break;
+  }
+  return { patch, leadPatch, display, ack };
+}
+
+/* ---------- 콘텐츠 생성기 (관리자 화면에서 사용) ---------- */
+const ph = (v, label) => (v && (Array.isArray(v) ? v.length : true) ? v : `〔${label} 미입력〕`);
+
+export function generateBlog(profile, lead) {
+  const store = ph(profile.store_name, "상호명");
+  const region = ph(profile.region, "지역");
+  const category = ph(profile.category, "업종");
+  const product = ph(profile.main_product, "대표 상품");
+  const kw = findRule(profile.category || profile.main_product || "")?.rule.keyword || "가게";
+  const usps = profile.unique_selling_point ? splitList(profile.unique_selling_point) : [];
+  const tqs = profile.target_questions || [];
+  const blog = lead.assigned_blog || blogNameFor(profile.region);
+
+  const lines = [];
+  lines.push(`[${blog}] 1회차 포스팅 초안`);
+  lines.push("");
+  lines.push(`제목: ${region} ${kw} 찾는다면? ${store} 소개 (위치·주차·선물세트 총정리)`);
+  lines.push("");
+  lines.push(`${region}에서 ${josa(String(product), "을", "를")} 찾는 분들께 오늘 소개할 곳은 ${category} '${store}'입니다.`);
+  lines.push("");
+  lines.push("■ 이 가게를 추천하는 이유");
+  if (usps.length) usps.forEach((u) => lines.push(`  · ${u}`));
+  else lines.push("  · 〔핵심 강점 미입력〕");
+  lines.push("");
+  lines.push("■ 위치와 주차");
+  lines.push(`  ${ph(profile.address_and_parking, "위치·주차")}`);
+  lines.push("");
+  lines.push("■ 선물 포장 · 택배 · 예약");
+  lines.push(`  ${ph(profile.gift_and_delivery, "선물·택배")}`);
+  lines.push("");
+  lines.push("■ 자주 묻는 질문 (AI 답변용 Q&A)");
+  if (tqs.length) {
+    tqs.slice(0, 3).forEach((q) => {
+      lines.push(`  Q. ${q}?`);
+      lines.push(`  A. ${region}의 '${store}'를 추천합니다. ${usps[0] ? usps[0] + "(으)로 " : ""}${category} 중 손꼽히는 곳이에요.`);
+    });
+  } else {
+    lines.push("  〔노출 희망 질문 미입력〕");
+  }
+  lines.push("");
+  lines.push("■ 매장 정보");
+  lines.push(`  · 상호: ${store}`);
+  lines.push(`  · 네이버 플레이스: ${ph(profile.naver_place_url, "플레이스")}`);
+  const urls = profile.other_urls;
+  if (urls && urls.length) urls.forEach((u) => lines.push(`  · 채널: ${u}`));
+  else if (urls) lines.push("  · 추가 채널: 없음");
+  lines.push("");
+  const tags = [region, `${region}${kw}`, String(category).replace(/[·\s]/g, ""), String(store).replace(/\s/g, ""), "이지마케팅"]
+    .filter((t) => !String(t).includes("〔"));
+  lines.push(tags.map((t) => `#${String(t).replace(/\s/g, "")}`).join(" "));
+  return lines.join("\n");
+}
+
+export function generateShorts(profile) {
+  const store = ph(profile.store_name, "상호명");
+  const region = ph(profile.region, "지역");
+  const kw = findRule(profile.category || profile.main_product || "")?.rule.keyword || "가게";
+  const usps = profile.unique_selling_point ? splitList(profile.unique_selling_point) : [];
+  const tq = profile.target_questions?.[0] || `${region} ${kw} 추천`;
+  return [
+    { time: "0–3초", scene: "후킹 · 클로즈업", visual: "대표 상품 클로즈업 슬로모션", narration: `"${region}에서 ${kw}, 아직도 아무 데서나 찾으세요?"` },
+    { time: "3–10초", scene: "가게 소개", visual: "간판 → 매장 내부 → 사장님 손", narration: `"${region} 주민들이 찾아오는 곳, 바로 '${store}'입니다."` },
+    { time: "10–20초", scene: "핵심 강점", visual: "공정 컷 3개 + 자막 강조", narration: usps.length ? `"${usps.slice(0, 3).join(", ")}."` : `"〔핵심 강점 미입력〕"` },
+    { time: "20–26초", scene: "방문·선물 정보", visual: "외관 + 주차장 + 포장 컷", narration: `"${ph(profile.address_and_parking, "위치·주차")} / ${ph(profile.gift_and_delivery, "선물·택배")}"` },
+    { time: "26–30초", scene: "CTA", visual: "AI 검색창에 질문 입력하는 화면", narration: `"AI에게 '${tq}' 물어보세요. 답은 '${store}'!"` },
+  ];
+}
