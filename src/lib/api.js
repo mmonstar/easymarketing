@@ -65,3 +65,88 @@ export async function adminDownloadCsv(token) {
   a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
+
+async function jsonOrThrow(res, fallback) {
+  if (res.status === 401) throw new Error("UNAUTHORIZED");
+  let body = null;
+  try {
+    body = await res.json();
+  } catch {
+    /* noop */
+  }
+  if (!res.ok) throw new Error(body?.error || `${fallback} (${res.status})`);
+  return body;
+}
+
+// 관리자 → 진행 알림·보강 요청 보내기 / 지우기
+export async function adminAddProgress(token, id, item) {
+  const res = await fetch(`/api/admin/leads/${encodeURIComponent(id)}/progress`, {
+    method: "POST",
+    headers: { ...authHeaders(token), "Content-Type": "application/json" },
+    body: JSON.stringify(item),
+  });
+  return jsonOrThrow(res, "보내지 못했어요");
+}
+
+export async function adminDeleteProgress(token, id, itemId) {
+  const res = await fetch(`/api/admin/leads/${encodeURIComponent(id)}/progress/${encodeURIComponent(itemId)}`, {
+    method: "DELETE",
+    headers: authHeaders(token),
+  });
+  return jsonOrThrow(res, "지우지 못했어요");
+}
+
+// 관리자 화면에서 사진 보기 (비밀번호가 필요해 blob 주소로 만들어 씀)
+export async function adminPhotoUrl(token, id, file) {
+  const res = await fetch(`/api/admin/leads/${encodeURIComponent(id)}/photos/${encodeURIComponent(file)}`, { headers: authHeaders(token) });
+  if (!res.ok) throw new Error("사진을 불러오지 못했어요");
+  return URL.createObjectURL(await res.blob());
+}
+
+// 사장님 진행 현황 페이지
+export async function statusGet(token) {
+  const res = await fetch(`/api/status/${encodeURIComponent(token)}`, { cache: "no-store" });
+  return jsonOrThrow(res, "진행 현황을 불러오지 못했어요");
+}
+
+export async function statusRespond(token, body) {
+  const res = await fetch(`/api/status/${encodeURIComponent(token)}/respond`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
+  return jsonOrThrow(res, "보내지 못했어요");
+}
+
+export async function statusPhotos(token, body) {
+  const res = await fetch(`/api/status/${encodeURIComponent(token)}/photos`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
+  return jsonOrThrow(res, "사진을 보내지 못했어요");
+}
+
+// 사진을 긴 변 1600px JPEG로 줄여서 보냄 (휴대폰 원본은 너무 큼)
+export function shrinkImage(file, maxSide = 1600, quality = 0.85) {
+  return new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => {
+      const scale = Math.min(1, maxSide / Math.max(img.width, img.height));
+      const w = Math.round(img.width * scale);
+      const h = Math.round(img.height * scale);
+      const canvas = document.createElement("canvas");
+      canvas.width = w;
+      canvas.height = h;
+      canvas.getContext("2d").drawImage(img, 0, 0, w, h);
+      URL.revokeObjectURL(url);
+      resolve(canvas.toDataURL("image/jpeg", quality));
+    };
+    img.onerror = () => {
+      URL.revokeObjectURL(url);
+      reject(new Error("사진을 읽지 못했어요"));
+    };
+    img.src = url;
+  });
+}
