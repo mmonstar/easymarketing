@@ -1,10 +1,12 @@
 import React, { useEffect, useMemo, useState, useCallback } from "react";
 import {
   Sparkles, RefreshCw, Download, Copy, Check, LogOut, Search, Store, MapPin, Phone,
-  PenLine, Video, Database, ClipboardList, Loader2, AlertCircle,
+  PenLine, Video, Database, ClipboardList, Loader2, AlertCircle, Bell,
 } from "lucide-react";
 import { SLOT_ORDER, SLOT_LABELS, generateBlog, generateShorts } from "./lib/geo.js";
 import { adminList, adminUpdate, adminDownloadCsv } from "./lib/api.js";
+import CategoryPicker from "./CategoryPicker.jsx";
+import AdminProgress from "./AdminProgress.jsx";
 
 const TOKEN_KEY = "ezm_admin_token";
 const fmt = (iso) => {
@@ -247,7 +249,8 @@ function Login({ onLogin, error }) {
 
 function Detail({ record, token, onBack, onSaved, onError }) {
   const { lead = {}, profile = {} } = record;
-  const [tab, setTab] = useState("info");
+  const submitted = !["onboarding", "ready_to_signup"].includes(lead.status);
+  const [tab, setTab] = useState(submitted ? "progress" : "info");
   const [status, setStatus] = useState(lead.status || "onboarding");
   const [memo, setMemo] = useState(record.admin?.memo || "");
   const [saving, setSaving] = useState(false);
@@ -272,6 +275,15 @@ function Detail({ record, token, onBack, onSaved, onError }) {
     }
   };
 
+  const saveCategory = async (category) => {
+    try {
+      const res = await adminUpdate(token, record.id, { profile: { category } });
+      onSaved(res.record);
+    } catch (e) {
+      onError(e.message === "UNAUTHORIZED" ? "다시 로그인해 주세요." : e.message);
+    }
+  };
+
   const copy = async (text) => {
     try {
       await navigator.clipboard.writeText(text);
@@ -283,6 +295,7 @@ function Detail({ record, token, onBack, onSaved, onError }) {
   };
 
   const tabs = [
+    { k: "progress", label: "진행·피드백", icon: Bell },
     { k: "info", label: "가게 정보", icon: ClipboardList },
     { k: "blog", label: "블로그 초안", icon: PenLine },
     { k: "shorts", label: "쇼츠 대본", icon: Video },
@@ -302,6 +315,9 @@ function Detail({ record, token, onBack, onSaved, onError }) {
                 <span className="inline-flex items-center gap-1"><MapPin size={13} />{profile.region || "-"}</span>
                 <span className="inline-flex items-center gap-1"><Store size={13} />{profile.category || "-"}</span>
                 <span className="inline-flex items-center gap-1"><PenLine size={13} />{lead.assigned_blog || "-"}</span>
+              </div>
+              <div className="mt-1.5">
+                <CategoryPicker value={profile.category} onChange={saveCategory} label="업종 수정" />
               </div>
             </div>
             <div className="text-right text-sm">
@@ -379,9 +395,17 @@ function Detail({ record, token, onBack, onSaved, onError }) {
               <Row key={k} k={SLOT_LABELS[k]} v={Array.isArray(profile[k]) ? (profile[k].length ? profile[k].join("\n") : "없음") : profile[k]} />
             ))}
             <Row k="대표 상품" v={profile.main_product} />
+            <Row k="영업시간" v={profile.business_hours} />
+            <Row k="대표 가격" v={profile.price_info} />
+            <Row k="플레이스 소개글" v={profile.place_intro} />
+            <Row k="받은 사진" v={profile.photo_count ? `${profile.photo_count}장 (진행·피드백 탭에서 보기)` : ""} />
             <Row k="신청 일시" v={fmt(record.submitted_at)} />
             <Row k="최초 접속" v={fmt(record.created_at)} />
           </div>
+        )}
+
+        {tab === "progress" && (
+          <AdminProgress record={record} token={token} onSaved={onSaved} onError={onError} />
         )}
 
         {tab === "blog" && (

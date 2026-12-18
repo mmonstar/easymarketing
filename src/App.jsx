@@ -8,9 +8,10 @@ import { BRAND, OFFER, PRIVACY } from "./config.js";
 import {
   EXAMPLE_QUERIES, SLOT_ORDER, SLOT_LABELS, parseInitialQuery, emptyProfile, emptyLead,
   calcCompleteness, nextMissingSlot, blogNameFor, questionFor, chipsFor, applyAnswer,
-  formatPhone, isValidPhone, todayStr, nowStr, isFilled,
+  formatPhone, isValidPhone, todayStr, nowStr, isFilled, findRule,
 } from "./lib/geo.js";
 import { saveLead } from "./lib/api.js";
+import CategoryPicker from "./CategoryPicker.jsx";
 
 const STORAGE_KEY = "ezm_geo_session_v1";
 const mid = () => Math.random().toString(36).slice(2, 10);
@@ -45,6 +46,7 @@ export default function App() {
   const [typing, setTyping] = useState(false);
   const [form, setForm] = useState({ owner_name: "", owner_phone: "", place_agency_agreed: false, privacy_agreed: false });
   const [submitState, setSubmitState] = useState({ status: "idle", error: "" }); // idle | sending | error
+  const [statusUrl, setStatusUrl] = useState(saved?.statusUrl || "");
 
   const endRef = useRef(null);
   const inputRef = useRef(null);
@@ -57,8 +59,8 @@ export default function App() {
   /* 세션 보관 (새로고침해도 이어서) */
   useEffect(() => {
     if (screen === "home") return;
-    storeSession({ screen, profile, lead, messages, history: history.slice(-20) });
-  }, [screen, profile, lead, messages, history]);
+    storeSession({ screen, profile, lead, messages, history: history.slice(-20), statusUrl });
+  }, [screen, profile, lead, messages, history, statusUrl]);
 
   /* 진행 중 정보 서버에 임시 저장 (개인정보 없이 가게 정보만) */
   useEffect(() => {
@@ -149,6 +151,33 @@ export default function App() {
     }, 550);
   };
 
+  /* 업종 직접 수정: 자동 분류가 틀렸을 때 */
+  const changeCategory = (cat) => {
+    if (!cat || typing) return;
+    const asking = currentSlot === "category";
+    const oldRule = findRule(profile.category || "");
+    const f = findRule(cat);
+    const autoProduct = !profile.main_product || (oldRule && profile.main_product === oldRule.rule.product);
+    const nextProfile = { ...profile, category: cat, main_product: autoProduct && f ? f.rule.product : profile.main_product };
+    nextProfile.completeness = calcCompleteness(nextProfile);
+    setHistory((h) => [...h, { profile, lead, messages }]);
+    setProfile(nextProfile);
+    const ack = `업종을 '${cat}'(으)로 ${asking ? "정했어요" : "바꿨어요"}. 블로그·쇼츠 초안도 이 업종 기준으로 만들어요.`;
+    if (asking) {
+      pushMsg({ role: "user", type: "text", text: cat });
+      setTyping(true);
+      later(() => {
+        pushMsg({ role: "bot", type: "text", text: ack, ack: true });
+        later(() => {
+          setTyping(false);
+          askNext(nextProfile, false);
+        }, 400);
+      }, 550);
+    } else if (profile.category !== cat) {
+      pushMsg({ role: "bot", type: "text", text: ack, ack: true });
+    }
+  };
+
   const undo = () => {
     if (typing || history.length === 0) return;
     clearTimers();
@@ -165,6 +194,7 @@ export default function App() {
     if (screen === "onboarding" && !window.confirm("입력한 내용을 지우고 처음부터 다시 시작할까요?")) return;
     clearTimers();
     storeSession(null);
+    setStatusUrl("");
     setScreen("home");
     setHomeInput("");
     setProfile(emptyProfile());
@@ -192,7 +222,8 @@ export default function App() {
     };
     setSubmitState({ status: "sending", error: "" });
     try {
-      await saveLead(finalLead, { ...profile, completeness: calcCompleteness(profile) });
+      const res = await saveLead(finalLead, { ...profile, completeness: calcCompleteness(profile) });
+      if (res?.status_url) setStatusUrl(res.status_url);
       setLead(finalLead);
       setSubmitState({ status: "idle", error: "" });
       setScreen("done");
@@ -205,7 +236,7 @@ export default function App() {
   };
 
   if (screen === "home") return <HomeScreen value={homeInput} setValue={setHomeInput} onStart={start} />;
-  if (screen === "done") return <DoneScreen profile={profile} lead={lead} onReset={reset} />;
+  if (screen === "done") return <DoneScreen profile={profile} lead={lead} onReset={reset} statusUrl={statusUrl} />;
 
   const chips = !typing && currentSlot && !isComplete ? chipsFor(currentSlot, profile) : [];
 
@@ -264,6 +295,7 @@ export default function App() {
               setForm={setForm}
               submitState={submitState}
               onSubmit={submit}
+              onCategoryChange={changeCategory}
             />
           ))}
           {typing && (
@@ -434,7 +466,7 @@ function BotAvatar() {
   );
 }
 
-function MessageItem({ msg, profile, lead, form, setForm, submitState, onSubmit }) {
+function MessageItem({ msg, profile, lead, form, setForm, submitState, onSubmit, onCategoryChange }) {
   if (msg.role === "user") {
     return (
       <div className="flex items-start gap-3 justify-end">
@@ -450,7 +482,7 @@ function MessageItem({ msg, profile, lead, form, setForm, submitState, onSubmit 
     const f = msg.found;
     const items = [
       { k: "지역", v: f.region, icon: MapPin },
-      { k: "업종", v: f.category, icon: Store },
+      { k: "업종", v: profile.category, icon: Store },
       { k: "상호명", v: f.store_name, icon: Store },
     ];
     return (
@@ -470,7 +502,12 @@ function MessageItem({ msg, profile, lead, form, setForm, submitState, onSubmit 
               </span>
             ))}
           </div>
-          <p className="mt-2 text-xs text-slate-400">잘못 인식했다면 오른쪽 위 ↻ 버튼으로 처음부터 다시 시작해 주세요.</p>
+          {profile.category ? (
+            <div className="mt-2 text-xs text-slate-500">
+              업종이 맞지 않나요? <CategoryPicker value={profile.category} onChange={onCategoryChange} label="업종 바꾸기" />
+            </div>
+          ) : null}
+          <p className="mt-2 text-xs text-slate-400">상호나 지역을 잘못 인식했다면 오른쪽 위 ↻ 버튼으로 처음부터 다시 시작해 주세요.</p>
         </div>
       </div>
     );
@@ -669,7 +706,7 @@ function SignupCard({ profile, lead, form, setForm, submitState, onSubmit }) {
 }
 
 /* ================= 완료 ================= */
-function DoneScreen({ profile, lead, onReset }) {
+function DoneScreen({ profile, lead, onReset, statusUrl }) {
   const steps = [
     { d: `오늘 · ${lead.trial_start}`, t: "신청 접수 완료", done: true },
     { d: "1~3일", t: lead.needs_place_agency ? "담당 매니저 연락 · 네이버 플레이스 신규 등록 대행 · AI용 가게 정보 세팅" : "담당 매니저 연락 · AI용 가게 정보 세팅" },
@@ -705,6 +742,18 @@ function DoneScreen({ profile, lead, onReset }) {
             </li>
           ))}
         </ol>
+
+        {statusUrl && (
+          <div className="mt-8 rounded-2xl border border-blue-200 bg-blue-50 p-5">
+            <div className="font-bold text-slate-900">진행 상황은 이 페이지에서 받아보세요</div>
+            <p className="text-sm text-slate-600 mt-1">
+              세팅·블로그 발행·AI 노출 결과를 알려드리고, 가게 정보가 더 필요할 때 여기서 하나씩 여쭤봐요. 주소를 즐겨찾기 해두세요.
+            </p>
+            <a href={statusUrl} className="mt-3 inline-flex items-center gap-1.5 h-11 px-5 rounded-xl bg-blue-600 text-white font-semibold hover:bg-blue-700">
+              내 가게 진행 현황 보기 <ArrowRight size={16} />
+            </a>
+          </div>
+        )}
 
         <div className="mt-8 rounded-xl border border-amber-200 bg-amber-50 p-4 flex items-start gap-3 text-sm text-amber-900">
           <Gift size={18} className="shrink-0 mt-0.5 text-amber-600" />

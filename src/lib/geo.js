@@ -14,23 +14,39 @@ const REGIONS = [
   "송파", "마포", "용산", "이태원", "광교", "동탄", "일산", "수원", "부산", "대구", "인천", "제주",
 ].sort((a, b) => b.length - a.length);
 
-const CATEGORY_RULES = [
-  { kws: ["참기름집", "기름집", "참기름", "들기름", "방앗간", "방아간"], category: "참기름·들기름 방앗간", product: "국산 저온압착 참기름·들기름", keyword: "참기름" },
-  { kws: ["베이커리", "제과점", "빵집", "베이글", "케이크"], category: "베이커리", product: "매일 아침 굽는 빵", keyword: "빵집" },
-  { kws: ["카페", "커피", "디저트"], category: "카페", product: "커피와 디저트", keyword: "카페" },
-  { kws: ["떡집", "떡"], category: "떡집", product: "수제 떡", keyword: "떡집" },
-  { kws: ["정육점", "정육", "한우"], category: "정육점", product: "한우·정육", keyword: "정육점" },
-  { kws: ["반찬가게", "반찬"], category: "반찬가게", product: "수제 반찬", keyword: "반찬가게" },
-  { kws: ["꽃집", "플라워"], category: "꽃집", product: "꽃다발·화분", keyword: "꽃집" },
-  { kws: ["미용실", "헤어"], category: "미용실", product: "헤어 시술", keyword: "미용실" },
-  { kws: ["네일"], category: "네일숍", product: "네일 아트", keyword: "네일숍" },
-  { kws: ["필라테스", "요가", "피트니스", "헬스"], category: "운동 스튜디오", product: "PT·그룹 수업", keyword: "필라테스" },
-  { kws: ["공부방", "학원"], category: "학원", product: "소수 정예 수업", keyword: "학원" },
-  { kws: ["고깃집", "국밥", "파스타", "치킨", "피자", "한식", "중식", "일식", "식당", "맛집"], category: "음식점", product: "대표 메뉴", keyword: "맛집" },
+// 업종 사전: 네이버 플레이스식 업종명 기준.
+// 여러 규칙이 동시에 걸리면 '가장 긴 키워드'가 이깁니다. (예: '떡볶이'가 '떡'보다 우선 → 분식)
+// 새 업종은 group(관리자·거래처 업종 선택 화면의 묶음)과 함께 여기에 추가하면 됩니다.
+export const CATEGORY_RULES = [
+  { group: "식품·소매", kws: ["참기름집", "기름집", "참기름", "들기름", "방앗간", "방아간"], category: "참기름·들기름 방앗간", product: "국산 저온압착 참기름·들기름", keyword: "참기름" },
+  { group: "식품·소매", kws: ["떡집", "떡케이크", "인절미", "가래떡", "백설기", "송편", "떡"], category: "떡집", product: "수제 떡", keyword: "떡집" },
+  { group: "식품·소매", kws: ["반찬가게", "반찬"], category: "반찬가게", product: "수제 반찬", keyword: "반찬가게" },
+  { group: "식품·소매", kws: ["정육점", "정육", "한우"], category: "정육점", product: "한우·정육", keyword: "정육점" },
+  { group: "식품·소매", kws: ["과일가게", "청과", "과일"], category: "과일·청과", product: "제철 과일", keyword: "과일가게" },
+  { group: "식품·소매", kws: ["꽃집", "플라워"], category: "꽃집", product: "꽃다발·화분", keyword: "꽃집" },
+  { group: "음식점", kws: ["떡볶이", "분식", "김밥", "순대", "튀김", "라볶이", "쫄면"], category: "분식", product: "떡볶이·김밥", keyword: "분식" },
+  { group: "음식점", kws: ["국밥", "순대국", "해장국", "설렁탕", "곰탕"], category: "국밥", product: "국밥", keyword: "국밥" },
+  { group: "음식점", kws: ["한식", "백반", "한정식", "칼국수", "냉면", "찌개"], category: "한식", product: "한식 대표 메뉴", keyword: "한식" },
+  { group: "음식점", kws: ["고깃집", "삼겹살", "갈비", "곱창", "막창"], category: "육류·고기요리", product: "고기 요리", keyword: "고깃집" },
+  { group: "음식점", kws: ["치킨", "닭강정"], category: "치킨·닭강정", product: "치킨", keyword: "치킨" },
+  { group: "음식점", kws: ["피자"], category: "피자", product: "피자", keyword: "피자" },
+  { group: "음식점", kws: ["중식", "중국집", "짜장면", "짬뽕", "마라탕"], category: "중식", product: "중식 대표 메뉴", keyword: "중식" },
+  { group: "음식점", kws: ["일식", "초밥", "스시", "라멘", "돈가스", "돈까스", "우동"], category: "일식", product: "일식 대표 메뉴", keyword: "일식" },
+  { group: "음식점", kws: ["양식", "파스타", "스테이크", "브런치"], category: "양식", product: "파스타·브런치", keyword: "양식" },
+  { group: "음식점", kws: ["식당", "맛집", "음식점"], category: "음식점", product: "대표 메뉴", keyword: "맛집" },
+  { group: "카페·디저트", kws: ["베이커리", "제과점", "빵집", "베이글", "케이크", "소금빵"], category: "베이커리", product: "매일 아침 굽는 빵", keyword: "빵집" },
+  { group: "카페·디저트", kws: ["카페", "커피", "디저트", "찻집"], category: "카페", product: "커피와 디저트", keyword: "카페" },
+  { group: "생활·뷰티·교육", kws: ["미용실", "헤어"], category: "미용실", product: "헤어 시술", keyword: "미용실" },
+  { group: "생활·뷰티·교육", kws: ["네일"], category: "네일숍", product: "네일 아트", keyword: "네일숍" },
+  { group: "생활·뷰티·교육", kws: ["피부관리", "에스테틱"], category: "피부관리", product: "피부 관리", keyword: "피부관리" },
+  { group: "생활·뷰티·교육", kws: ["필라테스", "요가", "피트니스", "헬스"], category: "운동 스튜디오", product: "PT·그룹 수업", keyword: "필라테스" },
+  { group: "생활·뷰티·교육", kws: ["공부방", "학원"], category: "학원", product: "소수 정예 수업", keyword: "학원" },
 ];
 
+export const CATEGORY_GROUPS = [...new Set(CATEGORY_RULES.map((r) => r.group))];
+
 const PRODUCT_WORDS = ["선물세트", "세트", "선물", "저온압착", "국산", "수제", "상품", "제품", "명절", "답례품", "유기농"];
-const FILLERS = ["근처", "주변", "인근", "우리", "저희", "제", "내", "가게", "매장", "소규모", "작은", "동네", "쪽", "있는", "하는", "새로", "요즘", "그냥", "좀", "꼭", "저", "나"];
+const FILLERS = ["근처", "주변", "인근", "우리", "저희", "제", "내", "가게", "매장", "소규모", "작은", "동네", "쪽", "있는", "하는", "새로", "요즘", "그냥", "좀", "꼭", "저", "나", "집"];
 
 export const SLOT_ORDER = [
   "store_name", "region", "category",
@@ -91,11 +107,13 @@ const isNegative = (text) => /^(없|아니|no\b|x\b|미등록|안\s*했|등록\s
 
 export const findRule = (text) => {
   if (!text) return null;
+  let best = null;
   for (const rule of CATEGORY_RULES) {
-    const kw = [...rule.kws].sort((a, b) => b.length - a.length).find((k) => text.includes(k));
-    if (kw) return { rule, kw };
+    for (const k of [...rule.kws, rule.category]) {
+      if (text.includes(k) && (!best || k.length > best.kw.length)) best = { rule, kw: k };
+    }
   }
-  return null;
+  return best;
 };
 
 /* ---------- 첫 문장 키워드 파서 ---------- */
@@ -416,3 +434,87 @@ export function generateShorts(profile) {
     { time: "26–30초", scene: "CTA", visual: "AI 검색창에 질문 입력하는 화면", narration: `"AI에게 '${tq}' 물어보세요. 답은 '${store}'!"` },
   ];
 }
+
+/* =========================================================
+ * 신청 후 업체 피드백 (보강 요청 · 진행 알림)
+ * - 관리자 화면에서 하나씩 골라 보내고, 사장님은 진행 현황 페이지(/s/…)에서 응답합니다.
+ * ========================================================= */
+export const SHOT_LIST = ["간판·외관", "매장 내부", "만드는 과정", "대표 상품", "주차 공간"];
+
+// 노출에 영향이 큰 순서. field가 있으면 사장님 응답이 geo_profile의 그 항목에 저장됩니다.
+export function feedbackSuggestions(profile = {}) {
+  const store = profile.store_name || "가게";
+  const region = profile.region || "동네";
+  const kw = findRule(profile.category || profile.main_product || "")?.rule.keyword || "가게";
+  const isOil = kw === "참기름";
+  const usps = profile.unique_selling_point ? splitList(profile.unique_selling_point) : [];
+  const tq = profile.target_questions || [];
+  const intro = [
+    `${region} ${profile.category || ""} '${store}'입니다.`,
+    usps.length ? `${usps.join(", ")}.` : "",
+    profile.gift_and_delivery ? `${profile.gift_and_delivery}.` : "",
+    profile.address_and_parking ? `${profile.address_and_parking}.` : "",
+  ].filter(Boolean).join(" ").replace(/\s+/g, " ");
+  const reply = `방문해 주셔서 감사합니다! 저희 ${josa(store, "은", "는")} ${usps[0] ? josa(usps[0], "을", "를") : "정성껏 만든 상품을"} 원칙으로 하고 있어요. ${region}에서 ${kw} 생각나실 때 또 들러주세요.`;
+
+  return [
+    {
+      key: "photos",
+      field: null,
+      type: "photos",
+      title: "매장 사진을 올려주세요 (3장 이상)",
+      why: "블로그·쇼츠에 실제 사진이 들어가야 손님도 AI도 '실제로 있는 가게'로 믿어요. 쇼츠 촬영 순서대로 준비했어요.",
+      shots: SHOT_LIST,
+      done: Number(profile.photo_count || 0) >= 3,
+    },
+    {
+      key: "business_hours",
+      field: "business_hours",
+      type: "text",
+      title: "영업시간과 휴무일을 알려주세요",
+      why: `'지금 문 연 ${region} ${kw}', '일요일에 여는 곳' 같은 질문에 답하려면 꼭 필요해요.`,
+      chips: ["매일 10:00~19:00, 일요일 휴무", "평일 09:00~18:00, 토 09:00~14:00, 일·공휴일 휴무", "화~일 10:00~20:00, 월요일 휴무"],
+      placeholder: "예: 매일 10:00~19:00, 일요일 휴무",
+      done: !!profile.business_hours,
+    },
+    {
+      key: "price_info",
+      field: "price_info",
+      type: "text",
+      title: "대표 상품 가격을 알려주세요",
+      why: `'${tq[1] || `${region} 선물 추천`}'처럼 예산을 따지는 질문에 AI가 가게를 근거로 답할 수 있어요.`,
+      chips: isOil
+        ? ["참기름 350ml 18,000원 · 선물세트 35,000원부터", "들기름 350ml 22,000원 · 2병 세트 40,000원", "가격은 매장 문의"]
+        : ["대표 상품 15,000원부터 · 세트 30,000원부터", "가격은 매장 문의"],
+      placeholder: "예: 대표 상품 15,000원부터",
+      done: !!profile.price_info,
+    },
+    {
+      key: "place_intro",
+      field: "place_intro",
+      type: "approve",
+      title: "플레이스 소개글을 이렇게 바꿔도 될까요?",
+      why: "지역명과 강점을 앞에 둔 소개글은 AI가 가게를 설명할 때 그대로 인용하기 좋아요.",
+      proposal: intro,
+      done: !!profile.place_intro,
+    },
+    {
+      key: "review_replies",
+      field: null,
+      type: "confirm",
+      title: "최근 리뷰 3건에 답글을 달아주세요",
+      why: "답글에 강점을 자연스럽게 담으면 AI가 리뷰와 함께 읽어요. 아래 예시를 그대로 쓰셔도 돼요.",
+      proposal: reply,
+      done: false,
+    },
+  ];
+}
+
+// 관리자가 고르는 진행 알림 틀. {blog}·{store}는 보낼 때 채워집니다.
+export const NOTICE_TEMPLATES = [
+  { key: "setup", kind: "notice", title: "기본 세팅을 마쳤어요", body: "네이버 플레이스 정보 정리와 AI가 읽기 좋은 가게 정보(FAQ) 작성을 마쳤어요. 담당 블로그는 {blog}입니다." },
+  { key: "review", kind: "notice", title: "블로그 초안을 준비하고 있어요", body: "첫 블로그 글을 쓰고 있어요. 다 되면 사실과 다른 내용이 없는지 확인을 부탁드릴게요." },
+  { key: "published", kind: "notice", title: "블로그 글이 발행됐어요", body: "{blog}에 '{store}' 소개 글이 올라갔어요. AI가 새 글을 읽고 답변에 반영하기까지 보통 며칠에서 몇 주가 걸려요." },
+  { key: "report1", kind: "report", title: "1주 차 AI 노출 결과예요", body: "목표 질문을 ChatGPT·Gemini·네이버 AI에 여러 번 물어 가게가 언급된 비율을 정리했어요." },
+  { key: "final", kind: "report", title: "2주 검증 결과를 보내드려요", body: "2주 동안의 변화와 다음 달 계획이에요. 궁금한 점은 편하게 연락 주세요." },
+];
