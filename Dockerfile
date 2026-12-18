@@ -12,6 +12,7 @@ COPY package*.json ./
 RUN npm ci --omit=dev
 COPY --from=build /app/dist ./dist
 COPY server ./server
+COPY src/lib ./src/lib
 ENV DATA_DIR=/app/data
 EXPOSE 8787
 CMD ["node", "server/index.js"]
