@@ -1,12 +1,13 @@
 import React, { useEffect, useMemo, useState, useCallback } from "react";
 import {
   Sparkles, RefreshCw, Download, Copy, Check, LogOut, Search, Store, MapPin, Phone,
-  PenLine, Video, Database, ClipboardList, Loader2, AlertCircle, Bell,
+  PenLine, Video, Database, ClipboardList, Loader2, AlertCircle, Bell, Braces,
 } from "lucide-react";
 import { SLOT_ORDER, SLOT_LABELS, generateBlog, generateShorts } from "./lib/geo.js";
 import { adminList, adminUpdate, adminDownloadCsv } from "./lib/api.js";
 import CategoryPicker from "./CategoryPicker.jsx";
 import AdminProgress from "./AdminProgress.jsx";
+import AdminJsonLd from "./AdminJsonLd.jsx";
 
 const TOKEN_KEY = "ezm_admin_token";
 const fmt = (iso) => {
@@ -297,6 +298,7 @@ function Detail({ record, token, onBack, onSaved, onError }) {
   const tabs = [
     { k: "progress", label: "진행·피드백", icon: Bell },
     { k: "info", label: "가게 정보", icon: ClipboardList },
+    { k: "jsonld", label: "AI 검색 JSON", icon: Braces },
     { k: "blog", label: "블로그 초안", icon: PenLine },
     { k: "shorts", label: "쇼츠 대본", icon: Video },
     { k: "json", label: "JSON", icon: Database },
@@ -395,6 +397,8 @@ function Detail({ record, token, onBack, onSaved, onError }) {
               <Row key={k} k={SLOT_LABELS[k]} v={Array.isArray(profile[k]) ? (profile[k].length ? profile[k].join("\n") : "없음") : profile[k]} />
             ))}
             <Row k="대표 상품" v={profile.main_product} />
+            <Row k="도로명 주소" v={profile.street_address} />
+            <Row k="가게 전화번호" v={profile.business_phone} />
             <Row k="영업시간" v={profile.business_hours} />
             <Row k="대표 가격" v={profile.price_info} />
             <Row k="플레이스 소개글" v={profile.place_intro} />
@@ -406,6 +410,10 @@ function Detail({ record, token, onBack, onSaved, onError }) {
 
         {tab === "progress" && (
           <AdminProgress record={record} token={token} onSaved={onSaved} onError={onError} />
+        )}
+
+        {tab === "jsonld" && (
+          <AdminJsonLd key={record.updated_at} record={record} token={token} onSaved={onSaved} onError={onError} />
         )}
 
         {tab === "blog" && (

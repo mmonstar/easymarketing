@@ -468,6 +468,26 @@ export function feedbackSuggestions(profile = {}) {
       done: Number(profile.photo_count || 0) >= 3,
     },
     {
+      key: "street_address",
+      field: "street_address",
+      type: "text",
+      title: "가게 도로명 주소를 알려주세요",
+      why: "AI와 지도가 '어디 있는 가게인지' 확신해야 추천해요. 네이버 플레이스에 적힌 주소와 똑같이 적어주세요.",
+      chips: [],
+      placeholder: "예: 경기 성남시 분당구 운중로 ○○, 1층",
+      done: !!profile.street_address,
+    },
+    {
+      key: "business_phone",
+      field: "business_phone",
+      type: "text",
+      title: "손님이 거는 가게 전화번호를 알려주세요",
+      why: "AI 답변에 '전화로 예약하세요'처럼 연락처가 함께 나가요. 플레이스에 등록된 번호와 같아야 해요.",
+      chips: [],
+      placeholder: "예: 031-000-0000",
+      done: !!profile.business_phone,
+    },
+    {
       key: "business_hours",
       field: "business_hours",
       type: "text",
@@ -518,3 +538,127 @@ export const NOTICE_TEMPLATES = [
   { key: "report1", kind: "report", title: "1주 차 AI 노출 결과예요", body: "목표 질문을 ChatGPT·Gemini·네이버 AI에 여러 번 물어 가게가 언급된 비율을 정리했어요." },
   { key: "final", kind: "report", title: "2주 검증 결과를 보내드려요", body: "2주 동안의 변화와 다음 달 계획이에요. 궁금한 점은 편하게 연락 주세요." },
 ];
+
+
+/* =========================================================
+ * AI 검색용 구조화 데이터 (JSON-LD · schema.org)
+ * - 가게 정보 페이지(/store/…)의 <head>에 넣고, 관리자 화면에서 복사·내려받기
+ * - 화면에 보이는 내용과 똑같은 사실만 담습니다 (다르면 AI·검색엔진이 신뢰하지 않음)
+ * ========================================================= */
+const RESTAURANT_CATS = ["분식", "국밥", "한식", "육류·고기요리", "치킨·닭강정", "피자", "중식", "일식", "양식", "음식점"];
+export function schemaTypeFor(category = "") {
+  const c = findRule(category)?.rule.category || category;
+  if (RESTAURANT_CATS.includes(c)) return "Restaurant";
+  return (
+    {
+      베이커리: "Bakery",
+      카페: "CafeOrCoffeeShop",
+      미용실: "HairSalon",
+      네일숍: "NailSalon",
+      피부관리: "BeautySalon",
+      "운동 스튜디오": "ExerciseGym",
+      꽃집: "Florist",
+      "참기름·들기름 방앗간": "Store",
+      떡집: "Store",
+      반찬가게: "Store",
+      정육점: "Store",
+      "과일·청과": "Store",
+    }[c] || "LocalBusiness"
+  );
+}
+
+const isUrl = (u) => /^https?:\/\/\S+$/i.test(String(u || "").trim());
+
+export function storeFaq(profile = {}) {
+  const store = profile.store_name || "가게";
+  const region = profile.region || "";
+  const category = profile.category || "";
+  const usps = profile.unique_selling_point ? splitList(profile.unique_selling_point) : [];
+  const where = [profile.street_address, profile.address_and_parking].filter(Boolean).join(" · ");
+  const base = `${region ? `${region}의 ` : ""}${category ? `${category} ` : ""}${store}`;
+  const faq = [];
+  (profile.target_questions || []).slice(0, 5).forEach((q) => {
+    const strengths = usps.slice(0, 2).join(", ");
+    const parts = [
+      usps.length
+        ? `${josa(base, "은", "는")} ${josa(strengths, "을", "를")} 내세우는 곳이에요.`
+        : `${josa(base, "을", "를")} 추천해요.`,
+    ];
+    if (profile.main_product) parts.push(`대표 상품은 ${profile.main_product}입니다.`);
+    if (where) parts.push(`위치: ${where}.`);
+    const qq = q.trim();
+    faq.push({ q: /[?？]$/.test(qq) ? qq : `${qq}, 어디가 좋을까요?`, a: parts.join(" ") });
+  });
+  if (where) faq.push({ q: `${store} 위치와 주차는 어떻게 되나요?`, a: where });
+  if (profile.business_hours) faq.push({ q: `${store} 영업시간은 언제인가요?`, a: profile.business_hours });
+  if (profile.price_info) faq.push({ q: `${store} 가격은 어느 정도인가요?`, a: profile.price_info });
+  if (profile.gift_and_delivery) faq.push({ q: `${store} 선물 포장이나 택배, 예약이 되나요?`, a: profile.gift_and_delivery });
+  return faq;
+}
+
+export function storeDescription(profile = {}) {
+  if (profile.place_intro) return profile.place_intro;
+  const usps = profile.unique_selling_point ? splitList(profile.unique_selling_point) : [];
+  return [
+    `${profile.region || ""} ${profile.category || ""} '${profile.store_name || ""}'입니다.`.replace(/\s+/g, " ").trim(),
+    profile.main_product ? `대표 상품은 ${profile.main_product}입니다.` : "",
+    usps.length ? `${usps.join(", ")}.` : "",
+  ].filter(Boolean).join(" ");
+}
+
+// AI가 가게를 확신하는 데 필요한데 아직 비어 있는 항목
+export function jsonLdGaps(profile = {}) {
+  const gaps = [];
+  if (!profile.street_address) gaps.push("도로명 주소");
+  if (!profile.business_phone) gaps.push("가게 전화번호");
+  if (!profile.business_hours) gaps.push("영업시간");
+  if (!profile.price_info) gaps.push("대표 가격");
+  if (!isUrl(profile.naver_place_url)) gaps.push("네이버 플레이스 주소");
+  if (!(profile.target_questions || []).length) gaps.push("노출 희망 질문");
+  return gaps;
+}
+
+export function buildJsonLd(profile = {}, pageUrl = "") {
+  const type = schemaTypeFor(profile.category || "");
+  const id = pageUrl ? `${pageUrl}#business` : undefined;
+  const sameAs = [profile.naver_place_url, ...(profile.other_urls || [])].filter(isUrl);
+  const business = {
+    "@type": type,
+    "@id": id,
+    name: profile.store_name || undefined,
+    description: storeDescription(profile) || undefined,
+    url: pageUrl || undefined,
+    telephone: profile.business_phone || undefined,
+    address: {
+      "@type": "PostalAddress",
+      streetAddress: profile.street_address || undefined,
+      addressLocality: profile.region || undefined,
+      addressCountry: "KR",
+    },
+    areaServed: profile.region || undefined,
+    sameAs: sameAs.length ? sameAs : undefined,
+    servesCuisine: type === "Restaurant" ? profile.category || undefined : undefined,
+    makesOffer: profile.main_product
+      ? [
+          {
+            "@type": "Offer",
+            itemOffered: { "@type": "Product", name: profile.main_product },
+            description: profile.price_info || undefined,
+          },
+        ]
+      : undefined,
+    knowsAbout: profile.unique_selling_point ? splitList(profile.unique_selling_point) : undefined,
+  };
+  const faq = storeFaq(profile);
+  const graph = [business];
+  if (faq.length) {
+    graph.push({
+      "@type": "FAQPage",
+      "@id": pageUrl ? `${pageUrl}#faq` : undefined,
+      about: id ? { "@id": id } : undefined,
+      mainEntity: faq.map((f) => ({ "@type": "Question", name: f.q, acceptedAnswer: { "@type": "Answer", text: f.a } })),
+    });
+  }
+  // undefined 값은 JSON에서 빠짐
+  return JSON.parse(JSON.stringify({ "@context": "https://schema.org", "@graph": graph }));
+}

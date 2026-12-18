@@ -10,6 +10,7 @@ import fs from "node:fs";
 import path from "node:path";
 import crypto from "node:crypto";
 import { fileURLToPath } from "node:url";
+import { buildJsonLd, storeFaq, storeDescription } from "../src/lib/geo.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, "..");
@@ -87,6 +88,8 @@ const EXTRA_PROFILE_FIELDS = {
   business_hours: (v) => str(v, 300),
   price_info: (v) => str(v, 500),
   place_intro: (v) => str(v, 1500),
+  street_address: (v) => str(v, 300),
+  business_phone: (v) => (v === null || v === undefined ? null : String(v).replace(/[^0-9\-+ ]/g, "").trim().slice(0, 30) || null),
 };
 
 const CLIENT_STATUSES = new Set(["onboarding", "ready_to_signup", "trial_2weeks"]);
@@ -263,7 +266,16 @@ app.get("/api/admin/leads", (req, res) => {
 app.patch("/api/admin/leads/:id", async (req, res) => {
   const rec = store[req.params.id];
   if (!rec) return res.status(404).json({ error: "없는 신청이에요." });
-  const { status, memo, profile } = req.body || {};
+  const { status, memo, profile, publish } = req.body || {};
+  if (publish !== undefined) {
+    // AI 검색용 가게 정보 페이지 공개/비공개
+    rec.public = {
+      ...(rec.public || {}),
+      slug: rec.public?.slug || crypto.randomBytes(5).toString("hex"),
+      published: publish === true,
+      published_at: publish === true ? new Date().toISOString() : rec.public?.published_at || null,
+    };
+  }
   if (status !== undefined) {
     if (!ADMIN_STATUSES.has(status)) return res.status(400).json({ error: "알 수 없는 상태값이에요." });
     rec.lead.status = status;
@@ -482,6 +494,87 @@ app.post("/api/status/:token/photos", rateLimit(10, 60 * 1000), async (req, res)
 });
 
 app.use("/api", (req, res) => res.status(404).json({ error: "없는 주소예요." }));
+
+/* ---------------- AI 검색용 가게 정보 페이지 (/store/…) ----------------
+ * 크롤러가 자바스크립트를 실행하지 않아도 읽을 수 있게 서버에서 HTML을 바로 만들고,
+ * 화면에 보이는 내용과 같은 사실을 JSON-LD(schema.org)로 <head>에 넣습니다. */
+const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+const jsonForScript = (obj) => JSON.stringify(obj).replace(/</g, "\\u003c");
+const baseUrl = (req) => `${req.protocol}://${req.get("host")}`;
+const publishedStores = () => Object.values(store).filter((r) => r.public?.published && r.public?.slug);
+
+function storePage(rec, url) {
+  const p = rec.profile || {};
+  const jsonld = buildJsonLd(p, url);
+  const faq = storeFaq(p);
+  const desc = storeDescription(p);
+  const links = [p.naver_place_url, ...(p.other_urls || [])].filter((u) => /^https?:\/\//i.test(u || ""));
+  const rows = [
+    ["업종", p.category],
+    ["대표 상품", p.main_product],
+    ["가격", p.price_info],
+    ["주소", p.street_address],
+    ["찾아오는 길·주차", p.address_and_parking],
+    ["영업시간", p.business_hours],
+    ["전화", p.business_phone],
+    ["선물·택배·예약", p.gift_and_delivery],
+  ].filter(([, v]) => v);
+  const title = `${p.store_name || "가게"} | ${[p.region, p.category].filter(Boolean).join(" ")}`;
+  return `<!DOCTYPE html>
+<html lang="ko"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>${esc(title)}</title>
+<meta name="description" content="${esc(desc.slice(0, 160))}">
+<link rel="canonical" href="${esc(url)}">
+<meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(desc.slice(0, 160))}"><meta property="og:url" content="${esc(url)}"><meta property="og:type" content="website">
+<script type="application/ld+json">${jsonForScript(jsonld)}</script>
+<style>
+body{margin:0;font:16px/1.65 Pretendard,"Apple SD Gothic Neo","Noto Sans KR",system-ui,sans-serif;color:#0f172a;background:#f8fafc}
+main{max-width:720px;margin:0 auto;padding:32px 18px 48px}
+h1{font-size:30px;line-height:1.2;margin:0 0 6px}h2{font-size:19px;margin:32px 0 10px}
+.sub{color:#475569;margin:0 0 18px}.card{background:#fff;border:1px solid #e2e8f0;border-radius:14px;padding:18px}
+dl{display:grid;grid-template-columns:120px 1fr;gap:8px 14px;margin:0}dt{color:#64748b}dd{margin:0}
+.q{font-weight:700;margin:14px 0 4px}.q:first-child{margin-top:0}ul{padding-left:18px}a{color:#1d4ed8;word-break:break-all}
+footer{margin-top:36px;font-size:13px;color:#94a3b8}
+@media(max-width:520px){dl{grid-template-columns:1fr}dt{margin-top:6px}}
+</style>
+</head><body><main>
+<h1>${esc(p.store_name || "")}</h1>
+<p class="sub">${esc([p.region, p.category].filter(Boolean).join(" · "))}</p>
+<div class="card"><p style="margin:0">${esc(desc)}</p></div>
+${p.unique_selling_point ? `<h2>이 가게의 강점</h2><div class="card"><ul>${String(p.unique_selling_point).split(/[,，\n]/).map((x) => x.trim()).filter(Boolean).map((x) => `<li>${esc(x)}</li>`).join("")}</ul></div>` : ""}
+<h2>가게 정보</h2><div class="card"><dl>${rows.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join("")}</dl></div>
+${faq.length ? `<h2>자주 묻는 질문</h2><div class="card">${faq.map((f) => `<p class="q">${esc(f.q)}</p><p style="margin:0">${esc(f.a)}</p>`).join("")}</div>` : ""}
+${links.length ? `<h2>공식 채널</h2><div class="card"><ul>${links.map((u) => `<li><a href="${esc(u)}" rel="noopener">${esc(u)}</a></li>`).join("")}</ul></div>` : ""}
+<footer>사장님 확인을 받아 이지마케팅이 정리한 가게 정보입니다. 마지막 업데이트 ${esc(String(rec.updated_at || "").slice(0, 10))}</footer>
+</main></body></html>`;
+}
+
+app.get("/store/:slug", (req, res) => {
+  const rec = publishedStores().find((r) => r.public.slug === req.params.slug);
+  if (!rec) return res.status(404).send("가게 정보를 찾지 못했어요.");
+  res.setHeader("Content-Type", "text/html; charset=utf-8");
+  res.setHeader("Cache-Control", "public, max-age=300");
+  res.send(storePage(rec, `${baseUrl(req)}/store/${rec.public.slug}`));
+});
+
+app.get("/store/:slug/jsonld.json", (req, res) => {
+  const rec = publishedStores().find((r) => r.public.slug === req.params.slug);
+  if (!rec) return res.status(404).json({ error: "없는 가게예요." });
+  res.setHeader("Content-Type", "application/ld+json; charset=utf-8");
+  res.send(JSON.stringify(buildJsonLd(rec.profile || {}, `${baseUrl(req)}/store/${rec.public.slug}`), null, 2));
+});
+
+app.get("/sitemap.xml", (req, res) => {
+  const b = baseUrl(req);
+  const urls = [`${b}/`, ...publishedStores().map((r) => `${b}/store/${r.public.slug}`)];
+  res.setHeader("Content-Type", "application/xml; charset=utf-8");
+  res.send(`<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.map((u) => `  <url><loc>${esc(u)}</loc></url>`).join("\n")}\n</urlset>\n`);
+});
+
+app.get("/robots.txt", (req, res) => {
+  res.type("text/plain").send(`User-agent: *\nAllow: /\nDisallow: /admin\nDisallow: /api/\nDisallow: /s/\n\nSitemap: ${baseUrl(req)}/sitemap.xml\n`);
+});
 
 /* ---------------- 화면 제공 ---------------- */
 if (fs.existsSync(DIST)) {
