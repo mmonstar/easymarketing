@@ -13,6 +13,5 @@ RUN npm ci --omit=dev
 COPY --from=build /app/dist ./dist
 COPY server ./server
 ENV DATA_DIR=/app/data
-VOLUME ["/app/data"]
 EXPOSE 8787
 CMD ["node", "server/index.js"]
