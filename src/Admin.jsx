@@ -1,13 +1,16 @@
 import React, { useEffect, useMemo, useState, useCallback } from "react";
 import {
   Sparkles, RefreshCw, Download, Copy, Check, LogOut, Search, Store, MapPin, Phone,
-  PenLine, Video, Database, ClipboardList, Loader2, AlertCircle, Bell, Braces,
+  PenLine, Video, Database, ClipboardList, Loader2, AlertCircle, Bell, Braces, Wand2, Radar, KeyRound,
 } from "lucide-react";
 import { SLOT_ORDER, SLOT_LABELS, generateBlog, generateShorts } from "./lib/geo.js";
 import { adminList, adminUpdate, adminDownloadCsv } from "./lib/api.js";
 import CategoryPicker from "./CategoryPicker.jsx";
 import AdminProgress from "./AdminProgress.jsx";
 import AdminJsonLd from "./AdminJsonLd.jsx";
+import AdminAiPages from "./AdminAiPages.jsx";
+import AdminGeoTest from "./AdminGeoTest.jsx";
+import AdminSettings from "./AdminSettings.jsx";
 
 const TOKEN_KEY = "ezm_admin_token";
 const fmt = (iso) => {
@@ -60,6 +63,7 @@ export default function Admin() {
   const [selectedId, setSelectedId] = useState(null);
   const [query, setQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState("submitted");
+  const [showSettings, setShowSettings] = useState(false);
 
   const logout = () => {
     setTokenStore("");
@@ -119,6 +123,9 @@ export default function Admin() {
         <div className="flex-1" />
         <button onClick={load} className="inline-flex items-center gap-1.5 h-9 px-3 rounded-lg border border-slate-200 bg-white text-sm hover:bg-slate-50">
           {loading ? <Loader2 size={15} className="animate-spin" /> : <RefreshCw size={15} />} 새로고침
+        </button>
+        <button onClick={() => setShowSettings(true)} className="inline-flex items-center gap-1.5 h-9 px-3 rounded-lg border border-slate-200 bg-white text-sm hover:bg-slate-50">
+          <KeyRound size={15} /> <span className="hidden sm:inline">AI 설정</span>
         </button>
         <button
           onClick={() => adminDownloadCsv(token).catch((e) => setError(e.message))}
@@ -204,6 +211,7 @@ export default function Admin() {
               onBack={() => setSelectedId(null)}
               onSaved={(rec) => setRecords((rs) => rs.map((x) => (x.id === rec.id ? rec : x)))}
               onError={setError}
+              onOpenSettings={() => setShowSettings(true)}
             />
           ) : (
             <div className="flex-1 grid place-items-center text-sm text-slate-400 p-8 text-center">
@@ -212,6 +220,7 @@ export default function Admin() {
           )}
         </section>
       </div>
+      {showSettings && <AdminSettings token={token} onClose={() => setShowSettings(false)} onError={setError} />}
     </div>
   );
 }
@@ -248,7 +257,7 @@ function Login({ onLogin, error }) {
   );
 }
 
-function Detail({ record, token, onBack, onSaved, onError }) {
+function Detail({ record, token, onBack, onSaved, onError, onOpenSettings }) {
   const { lead = {}, profile = {} } = record;
   const submitted = !["onboarding", "ready_to_signup"].includes(lead.status);
   const [tab, setTab] = useState(submitted ? "progress" : "info");
@@ -299,6 +308,8 @@ function Detail({ record, token, onBack, onSaved, onError }) {
     { k: "progress", label: "진행·피드백", icon: Bell },
     { k: "info", label: "가게 정보", icon: ClipboardList },
     { k: "jsonld", label: "AI 검색 JSON", icon: Braces },
+    { k: "aipages", label: "AI 원고", icon: Wand2 },
+    { k: "geotest", label: "노출 테스트", icon: Radar },
     { k: "blog", label: "블로그 초안", icon: PenLine },
     { k: "shorts", label: "쇼츠 대본", icon: Video },
     { k: "json", label: "JSON", icon: Database },
@@ -414,6 +425,14 @@ function Detail({ record, token, onBack, onSaved, onError }) {
 
         {tab === "jsonld" && (
           <AdminJsonLd key={record.updated_at} record={record} token={token} onSaved={onSaved} onError={onError} />
+        )}
+
+        {tab === "aipages" && (
+          <AdminAiPages record={record} token={token} onSaved={onSaved} onError={onError} />
+        )}
+
+        {tab === "geotest" && (
+          <AdminGeoTest record={record} token={token} onSaved={onSaved} onError={onError} onOpenSettings={onOpenSettings} />
         )}
 
         {tab === "blog" && (

@@ -618,7 +618,7 @@ export function jsonLdGaps(profile = {}) {
   return gaps;
 }
 
-export function buildJsonLd(profile = {}, pageUrl = "") {
+export function buildJsonLd(profile = {}, pageUrl = "", faqOverride = null) {
   const type = schemaTypeFor(profile.category || "");
   const id = pageUrl ? `${pageUrl}#business` : undefined;
   const sameAs = [profile.naver_place_url, ...(profile.other_urls || [])].filter(isUrl);
@@ -649,7 +649,7 @@ export function buildJsonLd(profile = {}, pageUrl = "") {
       : undefined,
     knowsAbout: profile.unique_selling_point ? splitList(profile.unique_selling_point) : undefined,
   };
-  const faq = storeFaq(profile);
+  const faq = faqOverride && faqOverride.length ? faqOverride : storeFaq(profile);
   const graph = [business];
   if (faq.length) {
     graph.push({

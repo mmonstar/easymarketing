@@ -150,3 +150,14 @@ export function shrinkImage(file, maxSide = 1600, quality = 0.85) {
     img.src = url;
   });
 }
+
+// 관리자 → AI 기능 (설정·원고·노출 테스트·게시 점검) 공통 호출
+export async function adminCall(token, method, path, body) {
+  const res = await fetch(`/api/admin${path}`, {
+    method,
+    headers: { ...authHeaders(token), ...(body ? { "Content-Type": "application/json" } : {}) },
+    body: body ? JSON.stringify(body) : undefined,
+    cache: "no-store",
+  });
+  return jsonOrThrow(res, "처리하지 못했어요");
+}

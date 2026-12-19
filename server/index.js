@@ -10,7 +10,11 @@ import fs from "node:fs";
 import path from "node:path";
 import crypto from "node:crypto";
 import { fileURLToPath } from "node:url";
-import { buildJsonLd, storeFaq, storeDescription } from "../src/lib/geo.js";
+import { buildJsonLd, storeFaq, storeDescription, jsonLdGaps } from "../src/lib/geo.js";
+import {
+  createSettings, generatePage, PAGE_TYPES, factsFingerprint, targetQuestions, renderMarkdown, fullMarkdown,
+  ENGINES, askEngine, detectMention, checkCrawlers, submitIndexNow, extractRanking, buildDashboard,
+} from "./ai.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, "..");
@@ -39,6 +43,7 @@ if (!ADMIN_TOKEN || ADMIN_TOKEN.length < 12 || ADMIN_TOKEN.startsWith("change-me
 
 /* ---------------- 저장소 (JSON 파일) ---------------- */
 fs.mkdirSync(DATA_DIR, { recursive: true });
+const settings = createSettings(DATA_DIR);
 let store = {};
 try {
   if (fs.existsSync(DATA_FILE)) store = JSON.parse(fs.readFileSync(DATA_FILE, "utf8"));
@@ -90,7 +95,36 @@ const EXTRA_PROFILE_FIELDS = {
   place_intro: (v) => str(v, 1500),
   street_address: (v) => str(v, 300),
   business_phone: (v) => (v === null || v === undefined ? null : String(v).replace(/[^0-9\-+ ]/g, "").trim().slice(0, 30) || null),
+  // 가게 특징 5가지와 근거 (AI 원고의 재료). 사장님 답변처럼 글로 오면 줄마다 "제목: 설명"으로 읽음
+  features: (v) => parseFeatures(v),
+  // 손님·AI가 부르는 다른 이름 (노출 테스트에서 언급 판정에 사용)
+  aliases: (v) => listFrom(v, 5, 50),
+  target_questions: (v) => listFrom(v, 5, 200, /\r?\n/),
 };
+
+function listFrom(v, max, len, sep = /\r?\n|,/) {
+  if (v === null || v === undefined) return null;
+  const arr = Array.isArray(v) ? v : String(v).split(sep);
+  const out = [...new Set(arr.map((x) => String(x).trim().slice(0, len)).filter(Boolean))].slice(0, max);
+  return out.length ? out : null;
+}
+
+function parseFeatures(v) {
+  if (v === null || v === undefined) return null;
+  const items = Array.isArray(v)
+    ? v
+    : String(v).split(/\r?\n/).map((line) => {
+        const t = line.replace(/^\s*(?:[-*•]|\d+[.)])\s*/, "").trim();
+        const m = t.match(/^([^:：]{1,30})[:：]\s*(.+)$/);
+        return m ? { title: m[1].trim(), description: m[2].trim() } : { title: t.slice(0, 20), description: t };
+      });
+  const out = items
+    .filter((f) => f && typeof f === "object")
+    .map((f) => ({ title: String(f.title || "").trim().slice(0, 50), description: String(f.description || "").trim().slice(0, 300), proof: String(f.proof || "").trim().slice(0, 200) }))
+    .filter((f) => f.title && f.description.length >= 2)
+    .slice(0, 5);
+  return out.length ? out : null;
+}
 
 const CLIENT_STATUSES = new Set(["onboarding", "ready_to_signup", "trial_2weeks"]);
 const ADMIN_STATUSES = new Set(["onboarding", "ready_to_signup", "trial_2weeks", "contacted", "setting_done", "paid", "dropped"]);
@@ -263,6 +297,13 @@ app.get("/api/admin/leads", (req, res) => {
   res.json({ records: Object.values(store) });
 });
 
+app.get("/api/admin/leads/:id", (req, res) => {
+  const rec = store[req.params.id];
+  if (!rec) return res.status(404).json({ error: "없는 신청이에요." });
+  res.setHeader("Cache-Control", "no-store");
+  res.json({ record: rec });
+});
+
 app.patch("/api/admin/leads/:id", async (req, res) => {
   const rec = store[req.params.id];
   if (!rec) return res.status(404).json({ error: "없는 신청이에요." });
@@ -289,6 +330,7 @@ app.patch("/api/admin/leads/:id", async (req, res) => {
   }
   rec.updated_at = new Date().toISOString();
   await persist();
+  if (publish === true) pingIndexNow(req, rec);
   res.json({ ok: true, record: rec });
 });
 
@@ -409,6 +451,8 @@ const publicView = (rec) => ({
   trial_start: rec.lead?.trial_start || "",
   trial_end: rec.lead?.trial_end || "",
   has_channels: Array.isArray(rec.profile?.other_urls) && rec.profile.other_urls.length > 0,
+  store_page: rec.public?.published && rec.public?.slug ? `/store/${rec.public.slug}` : null,
+  dashboard: buildDashboard(rec, { gaps: jsonLdGaps(rec.profile || {}) }),
   progress: (rec.progress || []).map((x) => ({
     id: x.id,
     at: x.at,
@@ -493,6 +537,338 @@ app.post("/api/status/:token/photos", rateLimit(10, 60 * 1000), async (req, res)
   res.json({ ok: true, view: publicView(rec) });
 });
 
+/* ---------------- AI 기능 (설정 · 원고 · 노출 테스트 · 게시 점검) ---------------- */
+const siteBase = (req) => settings.publicBase() || baseUrl(req);
+const storeUrls = (base, rec) => {
+  if (!rec.public?.slug) return [];
+  const urls = [`${base}/store/${rec.public.slug}`];
+  if (livePage(rec, "choice_guide")) urls.push(`${base}/store/${rec.public.slug}/guide`);
+  return urls;
+};
+const aiOf = (rec) => (rec.ai = rec.ai || { pages: {}, tests: [] });
+
+function pingIndexNow(req, rec) {
+  if (!rec.public?.published) return;
+  const base = siteBase(req);
+  submitIndexNow(settings, base, [...storeUrls(base, rec), `${base}/sitemap.xml`])
+    .then(async (r) => {
+      aiOf(rec).indexnow = r;
+      await persist();
+    })
+    .catch((e) => console.error("[IndexNow]", e.message));
+}
+
+// 서버가 다시 켜졌을 때 돌던 작업은 중단 처리
+for (const rec of Object.values(store)) {
+  for (const k of ["job", "test_job"]) {
+    if (rec.ai?.[k]?.state === "running") rec.ai[k] = { ...rec.ai[k], state: "error", message: "서버가 다시 시작되어 중단됐어요. 다시 실행해 주세요.", finished_at: new Date().toISOString() };
+  }
+}
+
+const running = new Set();
+const MAX_JOBS = 3;
+function startJob(rec, kind, work) {
+  const key = `${rec.id}:${kind}`;
+  if (running.has(key)) return "이미 진행 중이에요.";
+  if (running.size >= MAX_JOBS) return "다른 작업이 많이 돌고 있어요. 잠시 후 다시 해 주세요.";
+  running.add(key);
+  const ai = aiOf(rec);
+  const field = kind === "write" ? "job" : "test_job";
+  ai[field] = { state: "running", started_at: new Date().toISOString(), done: 0, total: 0, message: "시작했어요" };
+  const job = ai[field];
+  persist();
+  (async () => {
+    try {
+      await work(job);
+      job.state = "done";
+    } catch (e) {
+      job.state = "error";
+      job.message = e.message || String(e);
+      console.error(`[AI ${kind}]`, rec.profile?.store_name, job.message);
+    } finally {
+      job.finished_at = new Date().toISOString();
+      running.delete(key);
+      rec.updated_at = new Date().toISOString();
+      await persist();
+    }
+  })();
+  return null;
+}
+
+app.get("/api/admin/settings", (req, res) => {
+  res.setHeader("Cache-Control", "no-store");
+  res.json({ ...settings.view(), engines: Object.fromEntries(Object.entries(ENGINES).map(([k, v]) => [k, { label: v.label, ready: !!settings.key(v.key) }])) });
+});
+
+app.put("/api/admin/settings", (req, res) => {
+  const errors = settings.update(req.body || {});
+  res.json({ ok: !errors.length, errors, settings: settings.view(), engines: Object.fromEntries(Object.entries(ENGINES).map(([k, v]) => [k, { label: v.label, ready: !!settings.key(v.key) }])) });
+});
+
+const leadOr404 = (req, res) => {
+  const rec = store[req.params.id];
+  if (!rec) res.status(404).json({ error: "없는 신청이에요." });
+  return rec;
+};
+
+// 원고 만들기 (유형을 고르지 않으면 없는 것·가게 정보가 바뀐 것만)
+app.post("/api/admin/leads/:id/ai/generate", (req, res) => {
+  const rec = leadOr404(req, res);
+  if (!rec) return;
+  if (!settings.key("anthropic")) return res.status(400).json({ error: "Claude API 키가 없어요. 'AI 설정'에서 먼저 저장하세요." });
+  const p = rec.profile || {};
+  if (!p.store_name || !p.region || !p.category) return res.status(400).json({ error: "상호·지역·업종이 있어야 원고를 만들 수 있어요." });
+  const force = req.body?.force === true;
+  const asked = Array.isArray(req.body?.types) ? req.body.types.filter((t) => t in PAGE_TYPES) : [];
+  const fp = factsFingerprint(p);
+  const pages = aiOf(rec).pages || (rec.ai.pages = {});
+  const types = (asked.length ? asked : Object.keys(PAGE_TYPES)).filter((t) => force || asked.length || !pages[t] || pages[t].fingerprint !== fp);
+  if (!types.length) return res.json({ ok: true, record: rec, message: "가게 정보가 바뀌지 않아 새로 만들 원고가 없어요." });
+  const err = startJob(rec, "write", async (job) => {
+    job.total = types.length;
+    const order = Object.keys(PAGE_TYPES);
+    for (const t of types) {
+      job.message = `${PAGE_TYPES[t].label} 쓰는 중`;
+      await persist();
+      try {
+        const page = await generatePage(settings, rec.profile, t, order.indexOf(t));
+        const prev = pages[t];
+        // 승인된 이전 원고는 새 원고를 승인할 때까지 공개 페이지에 그대로 둠
+        pages[t] = { ...page, live: prev?.status === "approved" ? prev : prev?.live || null };
+      } catch (e) {
+        job.errors = [...(job.errors || []), `${PAGE_TYPES[t].label}: ${e.message}`];
+        if (/키|크레딧|잔액/.test(e.message)) throw e;
+      }
+      job.done += 1;
+      await persist();
+    }
+    job.message = job.errors?.length ? `${types.length - job.errors.length}개 완료, ${job.errors.length}개 실패` : `${types.length}개 원고를 만들었어요`;
+  });
+  if (err) return res.status(409).json({ error: err });
+  res.json({ ok: true, record: rec });
+});
+
+app.post("/api/admin/leads/:id/ai/pages/:type/approve", async (req, res) => {
+  const rec = leadOr404(req, res);
+  if (!rec) return;
+  const page = rec.ai?.pages?.[req.params.type];
+  if (!page) return res.status(404).json({ error: "원고가 없어요." });
+  const approve = req.body?.approve !== false;
+  if (approve) {
+    if (page.status === "needs_review") return res.status(400).json({ error: "검수를 통과하지 못한 원고는 승인할 수 없어요. 가게 정보를 고치거나 다시 만들어 주세요." });
+    if (page.fingerprint !== factsFingerprint(rec.profile)) return res.status(400).json({ error: "원고를 만든 뒤 가게 정보가 바뀌었어요. 다시 만든 뒤 승인해 주세요." });
+    page.status = "approved";
+    page.approved_at = new Date().toISOString();
+    page.live = null;
+  } else if (page.status === "approved") {
+    page.status = "draft";
+    page.approved_at = null;
+  }
+  rec.updated_at = new Date().toISOString();
+  await persist();
+  if (approve && PAGE_TYPES[req.params.type]?.public) pingIndexNow(req, rec);
+  res.json({ ok: true, record: rec });
+});
+
+// 리뷰 요청 안내문을 사장님 진행 현황 페이지로 보내기
+app.post("/api/admin/leads/:id/ai/pages/review_guide/send", async (req, res) => {
+  const rec = leadOr404(req, res);
+  if (!rec) return;
+  const page = rec.ai?.pages?.review_guide;
+  if (!page || page.status !== "approved") return res.status(400).json({ error: "승인한 리뷰 요청 안내문이 있어야 보낼 수 있어요." });
+  const plain = page.body_markdown
+    .split("\n")
+    .filter((l) => !/^\s*\|?\s*:?-{3,}/.test(l))
+    .map((l) => (/^\s*\|/.test(l) ? l.split("|").map((c) => c.trim()).filter(Boolean).join(" · ") : l))
+    .join("\n")
+    .replace(/\[([^\]]*)\]\([^)]*\)/g, "$1")
+    .replace(/<[^>]*>/g, "")
+    .replace(/^#{1,6}\s*/gm, "")
+    .replace(/[*`>]/g, "")
+    .replace(/\n{3,}/g, "\n\n");
+  const body = [page.summary_first_paragraph, plain].join("\n\n").slice(0, 4000);
+  rec.status_token = rec.status_token || newToken();
+  rec.progress = [...(rec.progress || []), { id: itemId(), at: new Date().toISOString(), kind: "notice", title: page.title.slice(0, 120) || "손님께 리뷰를 부탁할 때 이렇게 해 보세요", body, response: null }];
+  page.sent_at = new Date().toISOString();
+  rec.updated_at = page.sent_at;
+  await persist();
+  res.json({ ok: true, record: rec });
+});
+
+app.post("/api/admin/leads/:id/crawler-check", async (req, res) => {
+  const rec = leadOr404(req, res);
+  if (!rec) return;
+  if (!rec.public?.published) return res.status(400).json({ error: "가게 정보 페이지를 먼저 공개해 주세요." });
+  const url = `${siteBase(req)}/store/${rec.public.slug}`;
+  aiOf(rec).crawler = await checkCrawlers(url);
+  rec.updated_at = new Date().toISOString();
+  await persist();
+  res.json({ ok: true, record: rec });
+});
+
+app.post("/api/admin/leads/:id/indexnow", async (req, res) => {
+  const rec = leadOr404(req, res);
+  if (!rec) return;
+  if (!rec.public?.published) return res.status(400).json({ error: "가게 정보 페이지를 먼저 공개해 주세요." });
+  const base = siteBase(req);
+  aiOf(rec).indexnow = await submitIndexNow(settings, base, [...storeUrls(base, rec), `${base}/sitemap.xml`]);
+  await persist();
+  res.json({ ok: true, record: rec });
+});
+
+// 노출 테스트: 목표 질문 × 엔진 × 반복
+function runGeoTest(rec, { engines, questions, repeats, base }) {
+  const runId = itemId();
+  const err = startJob(rec, "test", async (job) => {
+    job.run_id = runId;
+    job.total = engines.length * questions.length * repeats;
+    const ai = aiOf(rec);
+    for (let r = 0; r < repeats; r += 1) {
+      for (const q of questions) {
+        await Promise.all(
+          engines.map(async (engine) => {
+            const row = { id: itemId(), run_id: runId, at: new Date().toISOString(), engine, question: q, source: "api" };
+            try {
+              const answer = await askEngine(settings, engine, q);
+              Object.assign(row, detectMention(rec.profile, storeUrls(base, rec), answer), { answer: String(answer.text || "").slice(0, 3000), urls: [...new Set(answer.urls || [])].slice(0, 15) });
+              try {
+                const ranking = await extractRanking(settings, answer.text, rec.profile);
+                if (ranking) {
+                  row.businesses = ranking.businesses;
+                  row.rank = ranking.rank;
+                  if (ranking.rank) row.mentioned = true;
+                }
+              } catch (e) {
+                console.warn("[순위 추출]", e.message);
+              }
+            } catch (e) {
+              row.error = e.message;
+            }
+            ai.tests = [...(ai.tests || []), row].slice(-400);
+            job.done += 1;
+            job.message = `${job.done}/${job.total} 질문 완료`;
+          })
+        );
+        await persist();
+      }
+    }
+    const rows = (ai.tests || []).filter((t) => t.run_id === runId && !t.error);
+    if (!rows.length) throw new Error((ai.tests || []).find((t) => t.run_id === runId && t.error)?.error || "결과를 받지 못했어요.");
+    job.message = `완료: ${rows.length}번 중 ${rows.filter((t) => t.mentioned).length}번 언급`;
+  });
+  return { err, runId };
+}
+
+const readyEngines = (list) => (Array.isArray(list) ? list : []).filter((e) => e in ENGINES && settings.key(ENGINES[e].key));
+
+app.post("/api/admin/leads/:id/geo-test", (req, res) => {
+  const rec = leadOr404(req, res);
+  if (!rec) return;
+  const p = rec.profile || {};
+  if (!p.store_name) return res.status(400).json({ error: "상호가 있어야 테스트할 수 있어요." });
+  const engines = readyEngines(req.body?.engines);
+  if (!engines.length) return res.status(400).json({ error: "API 키가 저장된 엔진을 하나 이상 골라 주세요." });
+  const qsIn = Array.isArray(req.body?.questions) ? req.body.questions.map((q) => String(q).trim().slice(0, 200)).filter(Boolean) : [];
+  const questions = (qsIn.length ? qsIn : targetQuestions(p)).slice(0, 5);
+  const repeats = Math.max(1, Math.min(3, Number(req.body?.repeats) || 1));
+  const { err, runId } = runGeoTest(rec, { engines, questions, repeats, base: siteBase(req) });
+  if (err) return res.status(409).json({ error: err });
+  res.json({ ok: true, record: rec, run_id: runId });
+});
+
+// 주 1회 자동 측정
+const WEEK = 7 * 24 * 60 * 60 * 1000;
+app.put("/api/admin/leads/:id/geo-test/schedule", async (req, res) => {
+  const rec = leadOr404(req, res);
+  if (!rec) return;
+  const ai = aiOf(rec);
+  if (req.body?.enabled === true) {
+    const engines = readyEngines(req.body?.engines);
+    if (!engines.length) return res.status(400).json({ error: "API 키가 저장된 엔진을 하나 이상 골라 주세요." });
+    ai.schedule = { enabled: true, engines, repeats: Math.max(1, Math.min(3, Number(req.body?.repeats) || 1)), base: siteBase(req), next_at: new Date(Date.now() + WEEK).toISOString() };
+  } else {
+    ai.schedule = { ...(ai.schedule || {}), enabled: false, next_at: null };
+  }
+  rec.updated_at = new Date().toISOString();
+  await persist();
+  res.json({ ok: true, record: rec });
+});
+
+function runSchedules() {
+  const now = Date.now();
+  for (const rec of Object.values(store)) {
+    const sc = rec.ai?.schedule;
+    if (!sc?.enabled || !sc.next_at || Date.parse(sc.next_at) > now || !rec.profile?.store_name) continue;
+    const engines = readyEngines(sc.engines);
+    sc.next_at = new Date(now + WEEK).toISOString();
+    if (!engines.length) continue;
+    const { err } = runGeoTest(rec, { engines, questions: targetQuestions(rec.profile), repeats: sc.repeats || 1, base: settings.publicBase() || sc.base });
+    if (err) sc.next_at = new Date(now + 60 * 60 * 1000).toISOString(); // 바쁘면 1시간 뒤 다시
+    else console.log(`[정기 측정] ${rec.profile.store_name}`);
+  }
+  persist();
+}
+setInterval(runSchedules, 30 * 60 * 1000).unref();
+setTimeout(runSchedules, 60 * 1000).unref();
+
+app.get("/api/admin/leads/:id/dashboard", (req, res) => {
+  const rec = leadOr404(req, res);
+  if (!rec) return;
+  res.setHeader("Cache-Control", "no-store");
+  res.json(buildDashboard(rec, { gaps: jsonLdGaps(rec.profile || {}), includeAnswers: true }));
+});
+
+// 앱·웹에서 직접 물어본 결과 기록 (네이버 클로바 X 등 API가 없는 곳)
+app.post("/api/admin/leads/:id/geo-test/manual", async (req, res) => {
+  const rec = leadOr404(req, res);
+  if (!rec) return;
+  const b = req.body || {};
+  const engine = str(b.engine, 30);
+  const question = str(b.question, 200);
+  if (!engine?.trim() || !question?.trim()) return res.status(400).json({ error: "엔진과 질문을 입력해 주세요." });
+  const ai = aiOf(rec);
+  ai.tests = [...(ai.tests || []), { id: itemId(), run_id: `manual-${new Date().toISOString().slice(0, 10)}`, at: new Date().toISOString(), engine: engine.trim(), question: question.trim(), source: "manual", mentioned: b.mentioned === true, excerpt: str(b.note, 300) || "" }].slice(-400);
+  rec.updated_at = new Date().toISOString();
+  await persist();
+  res.json({ ok: true, record: rec });
+});
+
+app.delete("/api/admin/leads/:id/geo-test/:testId", async (req, res) => {
+  const rec = leadOr404(req, res);
+  if (!rec) return;
+  if (rec.ai) rec.ai.tests = (rec.ai.tests || []).filter((t) => t.id !== req.params.testId);
+  await persist();
+  res.json({ ok: true, record: rec });
+});
+
+// 고른 회차 결과를 사장님 리포트로 보내기
+app.post("/api/admin/leads/:id/geo-test/report", async (req, res) => {
+  const rec = leadOr404(req, res);
+  if (!rec) return;
+  const runIds = new Set(Array.isArray(req.body?.run_ids) ? req.body.run_ids.map(String) : []);
+  const rows = (rec.ai?.tests || []).filter((t) => runIds.has(t.run_id) && !t.error);
+  if (!rows.length) return res.status(400).json({ error: "보낼 결과가 없어요." });
+  const hit = rows.filter((t) => t.mentioned).length;
+  const byEngine = {};
+  for (const t of rows) {
+    const k = ENGINES[t.engine]?.label || t.engine;
+    byEngine[k] = byEngine[k] || [0, 0];
+    byEngine[k][1] += 1;
+    if (t.mentioned) byEngine[k][0] += 1;
+  }
+  const qs = [...new Set(rows.map((t) => t.question))];
+  const body = [
+    `물어본 질문: ${qs.map((q) => `"${q}"`).join(", ")}`,
+    `AI별 결과: ${Object.entries(byEngine).map(([k, [h, n]]) => `${k} ${h}/${n}`).join(" · ")}`,
+    "AI 답변은 물을 때마다 달라질 수 있어요. 같은 질문을 주기적으로 다시 확인해 변화를 보여드릴게요.",
+  ].join("\n");
+  rec.status_token = rec.status_token || newToken();
+  rec.progress = [...(rec.progress || []), { id: itemId(), at: new Date().toISOString(), kind: "report", title: str(req.body?.title, 120) || "AI 검색 노출 확인 결과", body, report: { hit, total: rows.length }, response: null }];
+  rec.updated_at = new Date().toISOString();
+  await persist();
+  res.json({ ok: true, record: rec });
+});
+
 app.use("/api", (req, res) => res.status(404).json({ error: "없는 주소예요." }));
 
 /* ---------------- AI 검색용 가게 정보 페이지 (/store/…) ----------------
@@ -503,10 +879,32 @@ const jsonForScript = (obj) => JSON.stringify(obj).replace(/</g, "\\u003c");
 const baseUrl = (req) => `${req.protocol}://${req.get("host")}`;
 const publishedStores = () => Object.values(store).filter((r) => r.public?.published && r.public?.slug);
 
+// 공개 페이지에 쓸 원고: 승인된 원고, 새 원고를 검토 중이면 이전에 승인된 원고
+const livePage = (rec, type) => {
+  const pg = rec.ai?.pages?.[type];
+  if (!pg) return null;
+  return pg.status === "approved" ? pg : pg.live || null;
+};
+
+const PAGE_CSS = `body{margin:0;font:16px/1.65 Pretendard,"Apple SD Gothic Neo","Noto Sans KR",system-ui,sans-serif;color:#0f172a;background:#f8fafc}
+main{max-width:720px;margin:0 auto;padding:32px 18px 48px}
+h1{font-size:30px;line-height:1.2;margin:0 0 6px}h2{font-size:19px;margin:32px 0 10px}h3{font-size:17px;margin:20px 0 6px}
+.sub{color:#475569;margin:0 0 18px}.card{background:#fff;border:1px solid #e2e8f0;border-radius:14px;padding:18px}
+dl{display:grid;grid-template-columns:120px 1fr;gap:8px 14px;margin:0}dt{color:#64748b}dd{margin:0}
+.q{font-weight:700;margin:14px 0 4px}.q:first-child{margin-top:0}ul{padding-left:18px}a{color:#1d4ed8;word-break:break-all}
+.md h2:first-child,.md h3:first-child{margin-top:0}.md table{border-collapse:collapse;width:100%;font-size:14px;margin:10px 0;display:block;overflow-x:auto}
+.md th,.md td{border:1px solid #e2e8f0;padding:6px 8px;text-align:left;vertical-align:top}.md th{background:#f1f5f9}
+footer{margin-top:36px;font-size:13px;color:#94a3b8}
+@media(max-width:520px){dl{grid-template-columns:1fr}dt{margin-top:6px}}`;
+
 function storePage(rec, url) {
   const p = rec.profile || {};
-  const jsonld = buildJsonLd(p, url);
-  const faq = storeFaq(p);
+  const intro = livePage(rec, "store_intro");
+  const faqPage = livePage(rec, "faq_page");
+  const guide = livePage(rec, "choice_guide");
+  const aiFaq = (faqPage?.faq_list || []).map((f) => ({ q: f.question, a: f.answer }));
+  const jsonld = buildJsonLd(p, url, aiFaq);
+  const faq = aiFaq.length ? aiFaq : storeFaq(p);
   const desc = storeDescription(p);
   const links = [p.naver_place_url, ...(p.other_urls || [])].filter((u) => /^https?:\/\//i.test(u || ""));
   const rows = [
@@ -528,23 +926,16 @@ function storePage(rec, url) {
 <link rel="canonical" href="${esc(url)}">
 <meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(desc.slice(0, 160))}"><meta property="og:url" content="${esc(url)}"><meta property="og:type" content="website">
 <script type="application/ld+json">${jsonForScript(jsonld)}</script>
-<style>
-body{margin:0;font:16px/1.65 Pretendard,"Apple SD Gothic Neo","Noto Sans KR",system-ui,sans-serif;color:#0f172a;background:#f8fafc}
-main{max-width:720px;margin:0 auto;padding:32px 18px 48px}
-h1{font-size:30px;line-height:1.2;margin:0 0 6px}h2{font-size:19px;margin:32px 0 10px}
-.sub{color:#475569;margin:0 0 18px}.card{background:#fff;border:1px solid #e2e8f0;border-radius:14px;padding:18px}
-dl{display:grid;grid-template-columns:120px 1fr;gap:8px 14px;margin:0}dt{color:#64748b}dd{margin:0}
-.q{font-weight:700;margin:14px 0 4px}.q:first-child{margin-top:0}ul{padding-left:18px}a{color:#1d4ed8;word-break:break-all}
-footer{margin-top:36px;font-size:13px;color:#94a3b8}
-@media(max-width:520px){dl{grid-template-columns:1fr}dt{margin-top:6px}}
-</style>
+<style>${PAGE_CSS}</style>
 </head><body><main>
 <h1>${esc(p.store_name || "")}</h1>
 <p class="sub">${esc([p.region, p.category].filter(Boolean).join(" · "))}</p>
-<div class="card"><p style="margin:0">${esc(desc)}</p></div>
-${p.unique_selling_point ? `<h2>이 가게의 강점</h2><div class="card"><ul>${String(p.unique_selling_point).split(/[,，\n]/).map((x) => x.trim()).filter(Boolean).map((x) => `<li>${esc(x)}</li>`).join("")}</ul></div>` : ""}
+<div class="card"><p style="margin:0">${esc(intro?.summary_first_paragraph || desc)}</p></div>
+${intro ? `<div class="card md" style="margin-top:14px">${renderMarkdown(intro.body_markdown)}</div>` : ""}
+${!intro && p.unique_selling_point ? `<h2>이 가게의 강점</h2><div class="card"><ul>${String(p.unique_selling_point).split(/[,，\n]/).map((x) => x.trim()).filter(Boolean).map((x) => `<li>${esc(x)}</li>`).join("")}</ul></div>` : ""}
 <h2>가게 정보</h2><div class="card"><dl>${rows.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join("")}</dl></div>
 ${faq.length ? `<h2>자주 묻는 질문</h2><div class="card">${faq.map((f) => `<p class="q">${esc(f.q)}</p><p style="margin:0">${esc(f.a)}</p>`).join("")}</div>` : ""}
+${guide ? `<h2>고르는 법</h2><div class="card"><a href="${esc(url)}/guide">${esc(guide.title)}</a></div>` : ""}
 ${links.length ? `<h2>공식 채널</h2><div class="card"><ul>${links.map((u) => `<li><a href="${esc(u)}" rel="noopener">${esc(u)}</a></li>`).join("")}</ul></div>` : ""}
 <footer>사장님 확인을 받아 이지마케팅이 정리한 가게 정보입니다. 마지막 업데이트 ${esc(String(rec.updated_at || "").slice(0, 10))}</footer>
 </main></body></html>`;
@@ -562,18 +953,53 @@ app.get("/store/:slug/jsonld.json", (req, res) => {
   const rec = publishedStores().find((r) => r.public.slug === req.params.slug);
   if (!rec) return res.status(404).json({ error: "없는 가게예요." });
   res.setHeader("Content-Type", "application/ld+json; charset=utf-8");
-  res.send(JSON.stringify(buildJsonLd(rec.profile || {}, `${baseUrl(req)}/store/${rec.public.slug}`), null, 2));
+  const aiFaq = (livePage(rec, "faq_page")?.faq_list || []).map((f) => ({ q: f.question, a: f.answer }));
+  res.send(JSON.stringify(buildJsonLd(rec.profile || {}, `${baseUrl(req)}/store/${rec.public.slug}`, aiFaq), null, 2));
+});
+
+// 고르는 법 가이드 (승인된 원고만)
+app.get("/store/:slug/guide", (req, res) => {
+  const rec = publishedStores().find((r) => r.public.slug === req.params.slug);
+  const g = rec && livePage(rec, "choice_guide");
+  if (!g) return res.status(404).send("페이지를 찾지 못했어요.");
+  const p = rec.profile || {};
+  const storeUrl = `${baseUrl(req)}/store/${rec.public.slug}`;
+  const url = `${storeUrl}/guide`;
+  const jsonld = { "@context": "https://schema.org", "@type": "Article", headline: g.title, description: g.summary_first_paragraph, url, dateModified: g.approved_at || g.generated_at, about: { "@id": `${storeUrl}#business` }, publisher: { "@type": "Organization", name: p.store_name } };
+  res.setHeader("Content-Type", "text/html; charset=utf-8");
+  res.setHeader("Cache-Control", "public, max-age=300");
+  res.send(`<!DOCTYPE html>
+<html lang="ko"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>${esc(g.title)}</title>
+<meta name="description" content="${esc(String(g.summary_first_paragraph).slice(0, 160))}">
+<link rel="canonical" href="${esc(url)}">
+<script type="application/ld+json">${jsonForScript(jsonld)}</script>
+<style>${PAGE_CSS}</style>
+</head><body><main>
+<h1>${esc(g.title)}</h1>
+<div class="card"><p style="margin:0">${esc(g.summary_first_paragraph)}</p></div>
+<div class="card md" style="margin-top:14px">${renderMarkdown(g.body_markdown)}</div>
+<p><a href="${esc(storeUrl)}">${esc(p.store_name || "가게")} 정보 보기</a></p>
+<footer>${esc(p.store_name || "")}에서 직접 제공하는 안내입니다. 마지막 업데이트 ${esc(String(g.approved_at || g.generated_at || "").slice(0, 10))}</footer>
+</main></body></html>`);
 });
 
 app.get("/sitemap.xml", (req, res) => {
   const b = baseUrl(req);
-  const urls = [`${b}/`, ...publishedStores().map((r) => `${b}/store/${r.public.slug}`)];
+  const urls = [`${b}/`, ...publishedStores().flatMap((r) => [`${b}/store/${r.public.slug}`, ...(livePage(r, "choice_guide") ? [`${b}/store/${r.public.slug}/guide`] : [])])];
   res.setHeader("Content-Type", "application/xml; charset=utf-8");
   res.send(`<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.map((u) => `  <url><loc>${esc(u)}</loc></url>`).join("\n")}\n</urlset>\n`);
 });
 
 app.get("/robots.txt", (req, res) => {
   res.type("text/plain").send(`User-agent: *\nAllow: /\nDisallow: /admin\nDisallow: /api/\nDisallow: /s/\n\nSitemap: ${baseUrl(req)}/sitemap.xml\n`);
+});
+
+// IndexNow 소유 확인 파일
+app.get("/:key.txt", (req, res, next) => {
+  if (req.params.key !== settings.indexnowKey()) return next();
+  res.type("text/plain").send(settings.indexnowKey());
 });
 
 /* ---------------- 화면 제공 ---------------- */

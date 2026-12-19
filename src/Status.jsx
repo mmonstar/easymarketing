@@ -9,6 +9,7 @@ import {
 } from "lucide-react";
 import { BRAND, OFFER } from "./config.js";
 import { statusGet, statusRespond, statusPhotos, shrinkImage } from "./lib/api.js";
+import Dashboard from "./Dashboard.jsx";
 
 const fmt = (iso) => {
   const d = new Date(iso);
@@ -19,6 +20,7 @@ const daysBetween = (a, b) => Math.round((new Date(b) - new Date(a)) / 86400000)
 export default function Status({ token }) {
   const [view, setView] = useState(null);
   const [error, setError] = useState("");
+  const [tab, setTab] = useState(null);
 
   const load = useCallback(async () => {
     try {
@@ -60,6 +62,8 @@ export default function Status({ token }) {
   const timeline = [...view.progress].reverse();
 
   const onUpdated = (v) => setView(v);
+  // 처음 들어오면: 부탁드릴 일이 있으면 진행 현황, 측정 결과가 있으면 대시보드
+  const current = tab || (open.length ? "progress" : view.dashboard?.latest ? "dash" : "progress");
 
   return (
     <div className="min-h-full bg-slate-50">
@@ -87,7 +91,17 @@ export default function Status({ token }) {
       </header>
 
       <main className="max-w-xl mx-auto px-4 py-5 space-y-5">
-        {open.length > 0 && (
+        <div className="flex gap-1 p-1 bg-slate-200/70 rounded-lg text-sm">
+          {[["dash", "AI 검색 대시보드", BarChart3], ["progress", `진행 현황${open.length ? ` (${open.length})` : ""}`, Clock]].map(([k, label, Icon]) => (
+            <button key={k} onClick={() => setTab(k)} className={`flex-1 py-2 rounded-md inline-flex items-center justify-center gap-1.5 ${current === k ? "bg-white shadow-sm font-semibold text-blue-700" : "text-slate-500"}`}>
+              <Icon size={14} /> {label}
+            </button>
+          ))}
+        </div>
+
+        {current === "dash" && <Dashboard data={view.dashboard} storePage={view.store_page} />}
+
+        {current === "progress" && open.length > 0 && (
           <section>
             <h2 className="text-sm font-bold text-amber-800 mb-2 flex items-center gap-1.5"><Bell size={15} /> 사장님께 부탁드려요</h2>
             <div className="space-y-3">
@@ -100,7 +114,7 @@ export default function Status({ token }) {
           </section>
         )}
 
-        <section>
+        {current === "progress" && <section>
           <h2 className="text-sm font-bold text-slate-700 mb-2 flex items-center gap-1.5"><Clock size={15} /> 진행 기록</h2>
           <div className="space-y-3">
             {timeline.map((item) => (
@@ -109,7 +123,7 @@ export default function Status({ token }) {
               </Card>
             ))}
           </div>
-        </section>
+        </section>}
 
         <p className="text-center text-xs text-slate-400 pb-6">
           이 페이지 주소는 사장님만 보실 수 있게 만들어졌어요. 다른 분께 공유하지 말아 주세요.
