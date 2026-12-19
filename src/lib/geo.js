@@ -662,3 +662,35 @@ export function buildJsonLd(profile = {}, pageUrl = "", faqOverride = null) {
   // undefined 값은 JSON에서 빠짐
   return JSON.parse(JSON.stringify({ "@context": "https://schema.org", "@graph": graph }));
 }
+
+/* ---------- 대화 범위 지키기 ----------
+ * 가게 정보를 묻는 중에 조사·상담성 질문(예: "판교에 법률사무소가 몇 개야?")이 오면
+ * 답을 지어내지 않고, 기본 정보부터 완성해야 한다고 안내한 뒤 원래 질문으로 돌아감 */
+const QUESTION_RE =
+  /[?？]\s*$|몇\s*(개|곳|군데|명|분|번|위)|얼마(나|예요|에요|인가|야|죠)|어떻게|어떡해|왜\s|왜$|무엇|뭐(야|예요|에요|가|지|죠|있)|뭔가요|알려\s*(줘|주세요|줄래|줄 수)|가르쳐|조사(해|좀)|분석(해|좀)|비교(해|좀)|찾아\s*(줘|주세요|봐)|추천(해|좀)\s*(줘|주세요|줄래)?|있나요|있을까|인가요|일까|어때|할까요|하나요|되나요|어디(가|야|예요|에요|에 있)/;
+
+export function isOffTopic(text, slot) {
+  const t = String(text || "").trim();
+  if (!t || t.startsWith("__")) return false;
+  if (slot === "target_questions") return false; // 이 단계의 답은 원래 '질문' 형태
+  if (/https?:\/\/|www\.|\.(com|net|kr|me)\b/i.test(t)) return false;
+  return QUESTION_RE.test(t);
+}
+
+export const progressOf = (profile) => {
+  const left = SLOT_ORDER.filter((k) => !isFilled(profile, k)).length;
+  return { pct: calcCompleteness(profile), left };
+};
+
+export function offTopicReply(text, { initial = false, complete = false } = {}) {
+  const q = String(text || "").trim();
+  const short = q.length > 40 ? `${q.slice(0, 40)}…` : q;
+  if (complete) {
+    return `필요한 가게 정보는 모두 모였어요. 위 신청서에 성함과 연락처만 남겨 주시면 AI 검색 노출 세팅을 시작해요.\n말씀하신 "${short}" 같은 조사·상담은 신청 후 진행 현황 페이지에서 담당자에게 따로 요청해 주세요.`;
+  }
+  const intro = initial
+    ? `${BRAND_LINE}\n\n"${short}"처럼 조사나 분석이 필요한 질문은 컨설팅 범위라 여기서 바로 답해 드리기 어려워요.`
+    : `"${short}"처럼 조사나 분석이 필요한 질문은 컨설팅 범위라 여기서 바로 답해 드리기 어려워요.`;
+  return `${intro}\n먼저 AI 검색 노출에 필요한 최초 요건(가게 기본 정보)이 완성되어야 다음 단계로 넘어갈 수 있어요. 아래 질문부터 답해 주세요.${initial ? "" : "\n(방금 적으신 내용이 답변이 맞다면 한 번 더 보내 주세요.)"}`;
+}
+const BRAND_LINE = "이 화면은 사장님 가게가 ChatGPT·네이버 AI 같은 AI 검색에 나오도록 가게 정보를 정리하는 곳이에요.";

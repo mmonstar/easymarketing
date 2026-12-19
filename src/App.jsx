@@ -7,7 +7,7 @@ import {
 import { BRAND, OFFER, PRIVACY } from "./config.js";
 import {
   EXAMPLE_QUERIES, SLOT_ORDER, SLOT_LABELS, parseInitialQuery, emptyProfile, emptyLead,
-  calcCompleteness, nextMissingSlot, blogNameFor, questionFor, chipsFor, applyAnswer,
+  calcCompleteness, nextMissingSlot, blogNameFor, questionFor, chipsFor, applyAnswer, isOffTopic, offTopicReply, progressOf,
   formatPhone, isValidPhone, todayStr, nowStr, isFilled, findRule,
 } from "./lib/geo.js";
 import { saveLead } from "./lib/api.js";
@@ -105,7 +105,9 @@ export default function App() {
     const q = query.trim().slice(0, 300);
     if (!q) return;
     clearTimers();
-    const parsed = parseInitialQuery(q);
+    // 가게 소개가 아니라 조사·상담성 질문으로 시작하면 아무것도 추측해 넣지 않음
+    const offTopic = isOffTopic(q, "initial");
+    const parsed = offTopic ? parseInitialQuery("") : parseInitialQuery(q);
     const newProfile = { ...emptyProfile(), ...parsed };
     newProfile.completeness = calcCompleteness(newProfile);
     const newLead = { ...emptyLead(q), assigned_blog: parsed.region ? blogNameFor(parsed.region) : null };
@@ -120,18 +122,45 @@ export default function App() {
     setTyping(true);
     later(() => {
       const found = ["store_name", "region", "category"].some((k) => parsed[k]);
-      if (found) pushMsg({ role: "bot", type: "extract", found: parsed });
+      if (offTopic) pushMsg({ role: "bot", type: "text", text: offTopicReply(q, { initial: true }), guard: true, progress: progressOf(newProfile) });
+      else if (found) pushMsg({ role: "bot", type: "extract", found: parsed });
       else pushMsg({ role: "bot", type: "text", text: "반갑습니다! 가게 정보를 몇 가지만 차근차근 여쭤볼게요. 3분이면 끝나요." });
       later(() => {
         setTyping(false);
-        askNext(newProfile, !found);
+        askNext(newProfile, !found && !offTopic);
       }, 500);
     }, 650);
   };
 
+  const lastGuard = useRef("");
+  // 답 대신 다른 질문이 오면: 답을 지어내지 않고 범위 안내 + 남은 단계 + 원래 질문 다시
+  const guard = (value) => {
+    pushMsg({ role: "user", type: "text", text: value });
+    setChatInput("");
+    setTyping(true);
+    later(() => {
+      pushMsg({ role: "bot", type: "text", text: offTopicReply(value, { complete: !currentSlot }), guard: true, progress: currentSlot ? progressOf(profile) : null });
+      later(() => {
+        setTyping(false);
+        if (currentSlot) pushMsg({ role: "bot", type: "text", text: questionFor(currentSlot, profile, false), slot: currentSlot });
+      }, 400);
+    }, 550);
+  };
+
   const answer = (raw) => {
     const value = String(raw ?? "").trim();
-    if (!value || typing || !currentSlot) return;
+    if (!value || typing) return;
+    if (!currentSlot) {
+      guard(value);
+      return;
+    }
+    // 같은 내용을 한 번 더 보내면 답변으로 받아들임 (질문처럼 보이는 진짜 답변)
+    if (isOffTopic(value, currentSlot) && lastGuard.current !== value) {
+      lastGuard.current = value;
+      guard(value);
+      return;
+    }
+    lastGuard.current = "";
     const { patch, leadPatch, display, ack } = applyAnswer(currentSlot, value, profile);
     const nextProfile = { ...profile, ...patch };
     nextProfile.completeness = calcCompleteness(nextProfile);
@@ -143,7 +172,7 @@ export default function App() {
     setChatInput("");
     setTyping(true);
     later(() => {
-      pushMsg({ role: "bot", type: "text", text: ack, ack: true });
+      pushMsg({ role: "bot", type: "text", text: ack, ack: true, progress: progressOf(nextProfile) });
       later(() => {
         setTyping(false);
         askNext(nextProfile, false);
@@ -542,12 +571,29 @@ function MessageItem({ msg, profile, lead, form, setForm, submitState, onSubmit,
       <BotAvatar />
       <div
         className={`max-w-[80%] rounded-2xl rounded-tl-sm px-4 py-2.5 text-[15px] leading-relaxed whitespace-pre-wrap break-words ${
-          msg.ack ? "bg-emerald-50 text-emerald-900 border border-emerald-100" : "bg-white border border-slate-200 text-slate-800"
+          msg.ack ? "bg-emerald-50 text-emerald-900 border border-emerald-100" : msg.guard ? "bg-amber-50 text-amber-950 border border-amber-200" : "bg-white border border-slate-200 text-slate-800"
         }`}
       >
         {msg.ack && <Check size={14} className="inline mr-1 -mt-0.5 text-emerald-600" />}
         {msg.text}
+        {msg.progress && <ProgressNote p={msg.progress} />}
       </div>
+    </div>
+  );
+}
+
+// 답할 때마다: AI 검색 노출까지 얼마나 남았는지
+function ProgressNote({ p }) {
+  const msg =
+    p.left === 0
+      ? "AI 검색 노출 준비 완료! 이제 신청만 하시면 돼요."
+      : p.left <= 2
+      ? `${p.left}개만 더 답하시면 AI 검색 노출 세팅을 신청할 수 있어요.`
+      : `AI 검색 노출까지 질문 ${p.left}개 남았어요.`;
+  return (
+    <div className="mt-2 pt-2 border-t border-black/5 text-xs text-slate-600 whitespace-normal">
+      <div className="flex justify-between mb-1"><span>{msg}</span><b className="tabular-nums text-blue-700">{p.pct}%</b></div>
+      <div className="h-1.5 rounded-full bg-slate-200 overflow-hidden"><div className="h-full rounded-full bg-blue-600 transition-all" style={{ width: `${p.pct}%` }} /></div>
     </div>
   );
 }
