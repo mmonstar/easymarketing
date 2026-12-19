@@ -161,3 +161,25 @@ export async function adminCall(token, method, path, body) {
   });
   return jsonOrThrow(res, "처리하지 못했어요");
 }
+
+// 신청 전: 저장해 둔 내용 불러오기 · 사진 올리기/지우기
+export async function resumeGet(id) {
+  const res = await fetch(`/api/leads/${encodeURIComponent(id)}/resume`, { cache: "no-store" });
+  return jsonOrThrow(res, "저장된 내용을 불러오지 못했어요");
+}
+
+export async function draftPhotoUpload(id, kind, files) {
+  const res = await fetch(`/api/leads/${encodeURIComponent(id)}/photos`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ kind, files }),
+  });
+  return jsonOrThrow(res, "사진을 올리지 못했어요");
+}
+
+export async function draftPhotoDelete(id, file) {
+  const res = await fetch(`/api/leads/${encodeURIComponent(id)}/photos/${encodeURIComponent(file)}`, { method: "DELETE" });
+  return jsonOrThrow(res, "사진을 지우지 못했어요");
+}
+
+export const draftPhotoSrc = (id, file) => `/api/leads/${encodeURIComponent(id)}/photos/${encodeURIComponent(file)}`;

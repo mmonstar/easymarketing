@@ -276,7 +276,7 @@ function NoticeComposer({ lead, profile, busy, onSend }) {
   );
 }
 
-function Photos({ token, id, photos }) {
+export function Photos({ token, id, photos }) {
   const [urls, setUrls] = useState({});
   useEffect(() => {
     let alive = true;

@@ -83,6 +83,8 @@ const PROFILE_FIELDS = {
   unique_selling_point: (v) => str(v, 1000),
   gift_and_delivery: (v) => str(v, 1000),
   target_questions: strArr,
+  // 사진 단계: done(올림) / later(나중에). 파일 목록은 서버가 rec.photos로 따로 관리
+  photos: (v) => (v === "done" || v === "later" ? v : null),
   completeness: (v) => Math.max(0, Math.min(100, Number(v) || 0)),
 };
 
@@ -203,7 +205,7 @@ app.disable("x-powered-by");
 const jsonSmall = express.json({ limit: "64kb" });
 const jsonPhotos = express.json({ limit: "25mb" });
 // 사진 업로드 주소만 큰 요청을 받고, 나머지는 작게 제한
-app.use((req, res, next) => (/^\/api\/status\/[^/]+\/photos$/.test(req.path) ? jsonPhotos(req, res, next) : jsonSmall(req, res, next)));
+app.use((req, res, next) => (/^\/api\/(status|leads)\/[^/]+\/photos$/.test(req.path) ? jsonPhotos(req, res, next) : jsonSmall(req, res, next)));
 app.use((req, res, next) => {
   res.setHeader("X-Content-Type-Options", "nosniff");
   res.setHeader("Referrer-Policy", "same-origin");
@@ -243,10 +245,14 @@ app.put("/api/leads/:id", rateLimit(120, 60 * 1000), async (req, res) => {
   }
 
   const now = new Date().toISOString();
+  const photos = existing?.photos || [];
+  if (profile.photos === "done" && !(photos.some((x) => x.kind === "store") && photos.some((x) => x.kind === "product"))) profile.photos = photos.length ? "done" : "later";
+  profile.photo_count = photos.length || null;
   const record = {
     id,
     lead,
     profile,
+    photos,
     admin: existing?.admin || { memo: "" },
     created_at: existing?.created_at || now,
     updated_at: now,
@@ -264,6 +270,17 @@ app.put("/api/leads/:id", rateLimit(120, 60 * 1000), async (req, res) => {
         response: null,
       },
     ];
+    if (photos.length) {
+      record.progress.push({ id: itemId(), at: now, kind: "notice", title: `사진 ${photos.length}장을 받았어요`, body: "블로그·쇼츠와 AI용 가게 페이지에 쓸 사진을 골라 정리할게요.", response: null });
+    }
+    if (profile.photos === "later" || !photos.some((x) => x.kind === "product") || !photos.some((x) => x.kind === "store")) {
+      const missing = [!photos.some((x) => x.kind === "store") && "가게(간판·외관·내부)", !photos.some((x) => x.kind === "product") && "대표 상품"].filter(Boolean).join(", ");
+      record.progress.push({
+        id: itemId(), at: now, kind: "request", title: `${missing} 사진을 올려주세요`,
+        body: "", response: null,
+        request: { key: "photos", type: "photos", field: null, why: "사진은 필수예요. 실제 사진이 있어야 손님도 AI도 '실제로 있는 가게'로 믿어요. 휴대폰으로 바로 찍어 올리셔도 돼요.", chips: null, shots: ["간판·외관", "매장 내부", "대표 상품", "만드는 과정"], placeholder: null, proposal: null },
+      });
+    }
   }
   store[id] = record;
   await persist();
@@ -273,6 +290,66 @@ app.put("/api/leads/:id", rateLimit(120, 60 * 1000), async (req, res) => {
     return res.json({ ok: true, status_url: `/s/${record.status_token}` });
   }
   return res.json({ ok: true });
+});
+
+/* ---------------- 신청 전: 사진 올리기 · 나중에 이어하기 ----------------
+ * lead_id(무작위 UUID)를 아는 사람만 쓸 수 있고, 신청이 끝나면 닫힘 (신청 후에는 진행 현황 페이지로) */
+const draftOf = (id) => (ID_RE.test(id || "") && store[id] && ["onboarding", "ready_to_signup"].includes(store[id].lead.status) ? store[id] : null);
+const MAX_DRAFT_PHOTOS = 12;
+
+app.get("/api/leads/:id/resume", rateLimit(30, 60 * 1000), (req, res) => {
+  const rec = draftOf(req.params.id);
+  if (!rec) return res.status(404).json({ error: "이어서 할 내용을 찾지 못했어요. 이미 신청했거나 링크가 잘못됐어요." });
+  res.setHeader("Cache-Control", "no-store");
+  res.json({ lead: { ...rec.lead, owner_name: null, owner_phone: null }, profile: rec.profile, photos: (rec.photos || []).map((x) => ({ file: x.file, kind: x.kind })) });
+});
+
+app.post("/api/leads/:id/photos", rateLimit(20, 60 * 1000), async (req, res) => {
+  const rec = draftOf(req.params.id);
+  if (!rec) return res.status(404).json({ error: "먼저 가게 정보를 입력해 주세요." });
+  const kind = req.body?.kind === "product" ? "product" : "store";
+  const list = Array.isArray(req.body?.files) ? req.body.files.slice(0, 6) : [];
+  if (!list.length) return res.status(400).json({ error: "사진을 골라 주세요." });
+  if ((rec.photos || []).length + list.length > MAX_DRAFT_PHOTOS) return res.status(400).json({ error: `사진은 ${MAX_DRAFT_PHOTOS}장까지 올릴 수 있어요.` });
+  const dir = path.join(UPLOAD_DIR, rec.id);
+  await fs.promises.mkdir(dir, { recursive: true });
+  const saved = [];
+  for (const f of list) {
+    const m = String(f?.data || "").match(/^data:image\/(jpeg|png|webp);base64,([A-Za-z0-9+/=]+)$/);
+    if (!m) return res.status(400).json({ error: "사진 형식을 확인해 주세요 (JPG·PNG·WEBP)." });
+    const buf = Buffer.from(m[2], "base64");
+    if (buf.length > 6 * 1024 * 1024) return res.status(413).json({ error: "사진 한 장이 너무 커요 (6MB 이하)." });
+    const ext = imageExt(buf);
+    if (!ext) return res.status(400).json({ error: "사진 파일이 아니에요." });
+    const name = `${crypto.randomBytes(8).toString("hex")}.${ext}`;
+    await fs.promises.writeFile(path.join(dir, name), buf);
+    saved.push({ file: name, kind, at: new Date().toISOString() });
+  }
+  rec.photos = [...(rec.photos || []), ...saved];
+  rec.profile.photo_count = rec.photos.length;
+  rec.updated_at = new Date().toISOString();
+  await persist();
+  res.json({ ok: true, photos: rec.photos.map((x) => ({ file: x.file, kind: x.kind })) });
+});
+
+app.delete("/api/leads/:id/photos/:file", rateLimit(30, 60 * 1000), async (req, res) => {
+  const rec = draftOf(req.params.id);
+  if (!rec) return res.status(404).json({ error: "사진을 찾지 못했어요." });
+  const { file } = req.params;
+  if (!/^[0-9a-f]{16}\.(jpg|png|webp)$/.test(file) || !(rec.photos || []).some((x) => x.file === file)) return res.status(404).json({ error: "사진을 찾지 못했어요." });
+  rec.photos = rec.photos.filter((x) => x.file !== file);
+  rec.profile.photo_count = rec.photos.length || null;
+  await fs.promises.unlink(path.join(UPLOAD_DIR, rec.id, file)).catch(() => {});
+  await persist();
+  res.json({ ok: true, photos: rec.photos.map((x) => ({ file: x.file, kind: x.kind })) });
+});
+
+app.get("/api/leads/:id/photos/:file", (req, res) => {
+  const rec = draftOf(req.params.id);
+  const { file } = req.params;
+  if (!rec || !/^[0-9a-f]{16}\.(jpg|png|webp)$/.test(file) || !(rec.photos || []).some((x) => x.file === file)) return res.status(404).end();
+  res.setHeader("Cache-Control", "private, max-age=3600");
+  res.sendFile(path.join(UPLOAD_DIR, rec.id, file));
 });
 
 /* ---------------- 관리자 API ---------------- */

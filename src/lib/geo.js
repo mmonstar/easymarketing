@@ -51,7 +51,7 @@ const FILLERS = ["근처", "주변", "인근", "우리", "저희", "제", "내",
 export const SLOT_ORDER = [
   "store_name", "region", "category",
   "naver_place_url", "other_urls", "address_and_parking",
-  "unique_selling_point", "gift_and_delivery", "target_questions",
+  "unique_selling_point", "photos", "gift_and_delivery", "target_questions",
 ];
 
 export const SLOT_LABELS = {
@@ -62,6 +62,7 @@ export const SLOT_LABELS = {
   other_urls: "기타 판매·홍보 URL",
   address_and_parking: "위치·주차",
   unique_selling_point: "핵심 강점",
+  photos: "가게·상품 사진",
   gift_and_delivery: "선물·택배·예약",
   target_questions: "노출 희망 질문",
 };
@@ -248,7 +249,9 @@ export function questionFor(slot, profile, isFirst) {
     case "naver_place_url":
       return `${isFirst ? "반갑습니다! 먼저" : "다음으로,"} 네이버 플레이스에 등록되어 있나요? 등록되어 있다면 주소를 입력해 주세요. (없다면 '없음' 버튼을 눌러주세요)`;
     case "other_urls":
-      return "스마트스토어, 인스타그램, 블로그, 당근 비즈프로필 등 추가로 운영 중인 사이트 URL이 있나요? 여러 개면 쉼표로 구분해 주세요.";
+      return "(선택) 홈페이지, 스마트스토어, 인스타그램, 블로그, 당근 비즈프로필처럼 운영 중인 주소가 있나요? 여러 개면 쉼표로 구분해 주세요. 없거나 나중에 알려주셔도 돼요.";
+    case "photos":
+      return "(필수) 가게 사진과 대표 상품 사진을 올려주세요. 각각 1장 이상이면 돼요. 실제 사진이 있어야 손님도 AI도 '실제로 있는 가게'로 믿어요. 지금 사진이 없으면 '나중에 올릴게요'를 누르고, 신청 후 진행 현황 페이지에서 올려 주세요.";
     case "address_and_parking":
       return "고객이 찾아오기 쉬운 위치 설명이나 주차 가능 여부를 알려주세요. (예: 운중동 ○○초 건너편, 건물 내 1시간 무료)";
     case "unique_selling_point":
@@ -273,7 +276,10 @@ export function chipsFor(slot, profile) {
     case "naver_place_url":
       return [{ label: "플레이스 없음 (등록 대행 요청)", value: "__PLACE_NONE__", mode: "send", tone: "warn" }];
     case "other_urls":
-      return [{ label: "따로 운영하는 사이트 없음", value: "__URLS_NONE__", mode: "send" }];
+      return [
+        { label: "따로 운영하는 사이트 없음", value: "__URLS_NONE__", mode: "send" },
+        { label: "나중에 등록할게요", value: "__URLS_LATER__", mode: "send" },
+      ];
     case "address_and_parking":
       return [
         { label: "예시: 건너편·무료주차", value: `${region} ○○초등학교 건너편 1층, 건물 내 주차 1시간 무료`, mode: "fill" },
@@ -333,7 +339,24 @@ export function applyAnswer(slot, raw, profile) {
         ack = "플레이스 주소를 저장했어요.";
       }
       break;
+    case "photos":
+      if (text === "__PHOTOS_LATER__") {
+        patch.photos = "later";
+        display = "사진은 나중에 올릴게요";
+        ack = "괜찮아요. 신청 후 진행 현황 페이지에서 올려 주세요. 사진이 있어야 세팅을 마칠 수 있어서 다시 한번 부탁드릴게요.";
+      } else {
+        patch.photos = "done";
+        display = "사진을 올렸어요";
+        ack = "사진을 받았어요! 블로그·쇼츠와 AI용 가게 페이지에 쓸게요.";
+      }
+      break;
     case "other_urls":
+      if (text === "__URLS_LATER__") {
+        patch.other_urls = [];
+        display = "나중에 등록할게요";
+        ack = "알겠어요. 신청 후 진행 현황 페이지에서 언제든 알려주시면 추가해 드릴게요.";
+        break;
+      }
       if (text === "__URLS_NONE__" || isNegative(text)) {
         patch.other_urls = [];
         display = "따로 운영하는 사이트는 없어요";

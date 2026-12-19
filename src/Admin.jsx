@@ -6,7 +6,7 @@ import {
 import { SLOT_ORDER, SLOT_LABELS, generateBlog, generateShorts } from "./lib/geo.js";
 import { adminList, adminUpdate, adminDownloadCsv } from "./lib/api.js";
 import CategoryPicker from "./CategoryPicker.jsx";
-import AdminProgress from "./AdminProgress.jsx";
+import AdminProgress, { Photos } from "./AdminProgress.jsx";
 import AdminJsonLd from "./AdminJsonLd.jsx";
 import AdminAiPages from "./AdminAiPages.jsx";
 import AdminGeoTest from "./AdminGeoTest.jsx";
@@ -405,7 +405,7 @@ function Detail({ record, token, onBack, onSaved, onError, onOpenSettings }) {
           <div className="bg-white rounded-2xl border border-slate-200 divide-y divide-slate-100">
             <Row k="첫 입력 문장" v={lead.initial_query} />
             {SLOT_ORDER.map((k) => (
-              <Row key={k} k={SLOT_LABELS[k]} v={Array.isArray(profile[k]) ? (profile[k].length ? profile[k].join("\n") : "없음") : profile[k]} />
+              <Row key={k} k={SLOT_LABELS[k]} v={k === "photos" ? ({ done: `올림 (${(record.photos || []).length}장)`, later: "나중에 올리기로 함" }[profile.photos] || "") : Array.isArray(profile[k]) ? (profile[k].length ? profile[k].join("\n") : "없음") : profile[k]} />
             ))}
             <Row k="대표 상품" v={profile.main_product} />
             <Row k="도로명 주소" v={profile.street_address} />
@@ -413,7 +413,12 @@ function Detail({ record, token, onBack, onSaved, onError, onOpenSettings }) {
             <Row k="영업시간" v={profile.business_hours} />
             <Row k="대표 가격" v={profile.price_info} />
             <Row k="플레이스 소개글" v={profile.place_intro} />
-            <Row k="받은 사진" v={profile.photo_count ? `${profile.photo_count}장 (진행·피드백 탭에서 보기)` : ""} />
+            <Row k="받은 사진" v={profile.photo_count ? `${profile.photo_count}장 (신청 때 올린 사진은 아래, 그 뒤 사진은 진행·피드백 탭)` : ""} />
+            {(record.photos || []).length > 0 && (
+              <div className="px-4 py-3">
+                <Photos token={token} id={record.id} photos={record.photos.map((x) => ({ ...x, label: x.kind === "product" ? "상품" : "가게" }))} />
+              </div>
+            )}
             <Row k="신청 일시" v={fmt(record.submitted_at)} />
             <Row k="최초 접속" v={fmt(record.created_at)} />
           </div>
