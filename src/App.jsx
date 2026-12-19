@@ -2,15 +2,15 @@ import React, { useState, useEffect, useRef, useCallback } from "react";
 import {
   Search, ArrowRight, Sparkles, RotateCcw, Send, Check, Bot, User, MapPin, Store,
   Gift, ShieldCheck, Video, PenLine, CheckCircle2, MessageSquare, Phone, Calendar,
-  BadgeCheck, Undo2, Loader2, AlertCircle, ChevronDown, Pencil,
+  BadgeCheck, Undo2, Loader2, AlertCircle, ChevronDown, Pencil, Camera, ImagePlus, X, Bookmark, Copy, Share2,
 } from "lucide-react";
 import { BRAND, OFFER, PRIVACY } from "./config.js";
 import {
   EXAMPLE_QUERIES, SLOT_ORDER, SLOT_LABELS, parseInitialQuery, emptyProfile, emptyLead,
-  calcCompleteness, nextMissingSlot, blogNameFor, questionFor, chipsFor, applyAnswer,
+  calcCompleteness, nextMissingSlot, blogNameFor, questionFor, chipsFor, applyAnswer, isOffTopic, offTopicReply, progressOf,
   formatPhone, isValidPhone, todayStr, nowStr, isFilled, findRule,
 } from "./lib/geo.js";
-import { saveLead } from "./lib/api.js";
+import { saveLead, resumeGet, draftPhotoUpload, draftPhotoDelete, draftPhotoSrc, shrinkImage } from "./lib/api.js";
 import CategoryPicker from "./CategoryPicker.jsx";
 
 const STORAGE_KEY = "ezm_geo_session_v1";
@@ -79,6 +79,27 @@ export default function App() {
 
   useEffect(() => () => timers.current.forEach(clearTimeout), []);
 
+  /* 저장 링크(?c=…)로 들어오면 서버에 저장된 내용을 불러와 이어서 진행 */
+  const [showSave, setShowSave] = useState(false);
+  useEffect(() => {
+    const id = new URLSearchParams(window.location.search).get("c");
+    if (!id) return;
+    window.history.replaceState(null, "", window.location.pathname);
+    if (saved?.lead?.lead_id === id && saved?.screen === "onboarding") return; // 같은 기기: 대화까지 그대로
+    resumeGet(id)
+      .then((d) => {
+        const p = { ...emptyProfile(), ...d.profile };
+        p.completeness = calcCompleteness(p);
+        setProfile(p);
+        setLead({ ...emptyLead(d.lead.initial_query || ""), ...d.lead, lead_id: id });
+        setHistory([]);
+        setScreen("onboarding");
+        setMessages([{ id: mid(), role: "bot", type: "text", text: "저장해 둔 내용을 불러왔어요. 이어서 진행할게요.", ack: true, progress: progressOf(p) }]);
+        later(() => askNext(p, false), 400);
+      })
+      .catch((e) => window.alert(e.message));
+  }, []);
+
   const later = (fn, ms) => {
     const t = setTimeout(fn, ms);
     timers.current.push(t);
@@ -105,7 +126,9 @@ export default function App() {
     const q = query.trim().slice(0, 300);
     if (!q) return;
     clearTimers();
-    const parsed = parseInitialQuery(q);
+    // 가게 소개가 아니라 조사·상담성 질문으로 시작하면 아무것도 추측해 넣지 않음
+    const offTopic = isOffTopic(q, "initial");
+    const parsed = offTopic ? parseInitialQuery("") : parseInitialQuery(q);
     const newProfile = { ...emptyProfile(), ...parsed };
     newProfile.completeness = calcCompleteness(newProfile);
     const newLead = { ...emptyLead(q), assigned_blog: parsed.region ? blogNameFor(parsed.region) : null };
@@ -120,18 +143,45 @@ export default function App() {
     setTyping(true);
     later(() => {
       const found = ["store_name", "region", "category"].some((k) => parsed[k]);
-      if (found) pushMsg({ role: "bot", type: "extract", found: parsed });
+      if (offTopic) pushMsg({ role: "bot", type: "text", text: offTopicReply(q, { initial: true }), guard: true, progress: progressOf(newProfile) });
+      else if (found) pushMsg({ role: "bot", type: "extract", found: parsed });
       else pushMsg({ role: "bot", type: "text", text: "반갑습니다! 가게 정보를 몇 가지만 차근차근 여쭤볼게요. 3분이면 끝나요." });
       later(() => {
         setTyping(false);
-        askNext(newProfile, !found);
+        askNext(newProfile, !found && !offTopic);
       }, 500);
     }, 650);
   };
 
+  const lastGuard = useRef("");
+  // 답 대신 다른 질문이 오면: 답을 지어내지 않고 범위 안내 + 남은 단계 + 원래 질문 다시
+  const guard = (value) => {
+    pushMsg({ role: "user", type: "text", text: value });
+    setChatInput("");
+    setTyping(true);
+    later(() => {
+      pushMsg({ role: "bot", type: "text", text: offTopicReply(value, { complete: !currentSlot }), guard: true, progress: currentSlot ? progressOf(profile) : null });
+      later(() => {
+        setTyping(false);
+        if (currentSlot) pushMsg({ role: "bot", type: "text", text: questionFor(currentSlot, profile, false), slot: currentSlot });
+      }, 400);
+    }, 550);
+  };
+
   const answer = (raw) => {
     const value = String(raw ?? "").trim();
-    if (!value || typing || !currentSlot) return;
+    if (!value || typing) return;
+    if (!currentSlot) {
+      guard(value);
+      return;
+    }
+    // 같은 내용을 한 번 더 보내면 답변으로 받아들임 (질문처럼 보이는 진짜 답변)
+    if (isOffTopic(value, currentSlot) && lastGuard.current !== value) {
+      lastGuard.current = value;
+      guard(value);
+      return;
+    }
+    lastGuard.current = "";
     const { patch, leadPatch, display, ack } = applyAnswer(currentSlot, value, profile);
     const nextProfile = { ...profile, ...patch };
     nextProfile.completeness = calcCompleteness(nextProfile);
@@ -143,7 +193,7 @@ export default function App() {
     setChatInput("");
     setTyping(true);
     later(() => {
-      pushMsg({ role: "bot", type: "text", text: ack, ack: true });
+      pushMsg({ role: "bot", type: "text", text: ack, ack: true, progress: progressOf(nextProfile) });
       later(() => {
         setTyping(false);
         askNext(nextProfile, false);
@@ -272,6 +322,13 @@ export default function App() {
             <Undo2 size={15} /> <span className="hidden sm:inline">이전 답변 수정</span>
           </button>
           <button
+            onClick={() => setShowSave(true)}
+            className="shrink-0 inline-flex items-center gap-1.5 text-sm px-3 h-10 rounded-lg border border-slate-200 hover:bg-slate-50 text-slate-600"
+            title="저장하고 나중에 이어하기"
+          >
+            <Bookmark size={15} /> 저장<span className="hidden sm:inline">·나중에</span>
+          </button>
+          <button
             onClick={reset}
             className="shrink-0 inline-flex items-center justify-center text-sm w-10 h-10 rounded-lg border border-slate-200 hover:bg-slate-50 text-slate-600"
             title="처음부터 다시"
@@ -312,8 +369,19 @@ export default function App() {
         </div>
       </main>
 
+      {showSave && <SaveModal lead={lead} profile={profile} onClose={() => setShowSave(false)} />}
+
+      {/* 사진 단계: 글 대신 사진 올리기 */}
+      {!isComplete && currentSlot === "photos" && !typing && (
+        <footer className="border-t border-slate-200 bg-white px-4 sm:px-6 py-3 shrink-0">
+          <div className="max-w-3xl mx-auto">
+            <PhotoStep lead={lead} profile={profile} onDone={() => answer("__PHOTOS_DONE__")} onLater={() => answer("__PHOTOS_LATER__")} />
+          </div>
+        </footer>
+      )}
+
       {/* 입력 */}
-      {!isComplete && (
+      {!isComplete && currentSlot !== "photos" && (
         <footer className="border-t border-slate-200 bg-white px-4 sm:px-6 py-3 shrink-0">
           <div className="max-w-3xl mx-auto">
             {chips.length > 0 && (
@@ -542,11 +610,148 @@ function MessageItem({ msg, profile, lead, form, setForm, submitState, onSubmit,
       <BotAvatar />
       <div
         className={`max-w-[80%] rounded-2xl rounded-tl-sm px-4 py-2.5 text-[15px] leading-relaxed whitespace-pre-wrap break-words ${
-          msg.ack ? "bg-emerald-50 text-emerald-900 border border-emerald-100" : "bg-white border border-slate-200 text-slate-800"
+          msg.ack ? "bg-emerald-50 text-emerald-900 border border-emerald-100" : msg.guard ? "bg-amber-50 text-amber-950 border border-amber-200" : "bg-white border border-slate-200 text-slate-800"
         }`}
       >
         {msg.ack && <Check size={14} className="inline mr-1 -mt-0.5 text-emerald-600" />}
         {msg.text}
+        {msg.progress && <ProgressNote p={msg.progress} />}
+      </div>
+    </div>
+  );
+}
+
+// 답할 때마다: AI 검색 노출까지 얼마나 남았는지
+function ProgressNote({ p }) {
+  const msg =
+    p.left === 0
+      ? "AI 검색 노출 준비 완료! 이제 신청만 하시면 돼요."
+      : p.left <= 2
+      ? `${p.left}개만 더 답하시면 AI 검색 노출 세팅을 신청할 수 있어요.`
+      : `AI 검색 노출까지 질문 ${p.left}개 남았어요.`;
+  return (
+    <div className="mt-2 pt-2 border-t border-black/5 text-xs text-slate-600 whitespace-normal">
+      <div className="flex justify-between mb-1"><span>{msg}</span><b className="tabular-nums text-blue-700">{p.pct}%</b></div>
+      <div className="h-1.5 rounded-full bg-slate-200 overflow-hidden"><div className="h-full rounded-full bg-blue-600 transition-all" style={{ width: `${p.pct}%` }} /></div>
+    </div>
+  );
+}
+
+/* ================= 사진 올리기 (필수, 나중에 가능) ================= */
+function PhotoStep({ lead, profile, onDone, onLater }) {
+  const [photos, setPhotos] = useState([]);
+  const [busy, setBusy] = useState("");
+  const [error, setError] = useState("");
+  const id = lead.lead_id;
+
+  useEffect(() => {
+    resumeGet(id).then((d) => setPhotos(d.photos || [])).catch(() => {});
+  }, [id]);
+
+  const upload = async (kind, fileList) => {
+    const files = [...(fileList || [])].slice(0, 6);
+    if (!files.length) return;
+    setBusy(kind);
+    setError("");
+    try {
+      // 사진을 붙일 신청서가 서버에 먼저 있어야 함
+      await saveLead({ ...lead, owner_name: null, owner_phone: null }, { ...profile, completeness: calcCompleteness(profile) });
+      const data = [];
+      for (const f of files) data.push({ data: await shrinkImage(f) });
+      const r = await draftPhotoUpload(id, kind, data);
+      setPhotos(r.photos);
+    } catch (e) {
+      setError(e.message);
+    } finally {
+      setBusy("");
+    }
+  };
+  const remove = async (file) => {
+    try {
+      setPhotos((await draftPhotoDelete(id, file)).photos);
+    } catch (e) {
+      setError(e.message);
+    }
+  };
+
+  const hasStore = photos.some((x) => x.kind === "store");
+  const hasProduct = photos.some((x) => x.kind === "product");
+  const box = (kind, label, hint, ok) => (
+    <label className={`flex-1 min-w-[140px] cursor-pointer rounded-xl border-2 border-dashed px-3 py-3 text-center ${ok ? "border-emerald-300 bg-emerald-50/50" : "border-blue-200 bg-blue-50/40 hover:bg-blue-50"}`}>
+      <input type="file" accept="image/*" multiple className="hidden" disabled={!!busy} onChange={(e) => { upload(kind, e.target.files); e.target.value = ""; }} />
+      <div className="inline-flex items-center gap-1.5 font-semibold text-sm text-slate-800">
+        {busy === kind ? <Loader2 size={16} className="animate-spin" /> : ok ? <CheckCircle2 size={16} className="text-emerald-600" /> : <ImagePlus size={16} className="text-blue-600" />} {label}
+      </div>
+      <div className="text-[11px] text-slate-500 mt-0.5">{hint}</div>
+    </label>
+  );
+
+  return (
+    <div>
+      <div className="flex gap-2 flex-wrap">
+        {box("store", "가게 사진", "간판·외관·매장 내부", hasStore)}
+        {box("product", "상품 사진", "대표 상품·만드는 과정", hasProduct)}
+      </div>
+      {photos.length > 0 && (
+        <div className="mt-2 flex gap-2 overflow-x-auto pb-1">
+          {photos.map((p) => (
+            <div key={p.file} className="relative shrink-0">
+              <img src={draftPhotoSrc(id, p.file)} alt="" className="w-16 h-16 rounded-lg object-cover border border-slate-200" />
+              <span className="absolute left-1 bottom-1 text-[10px] px-1 rounded bg-black/60 text-white">{p.kind === "store" ? "가게" : "상품"}</span>
+              <button onClick={() => remove(p.file)} className="absolute -right-1.5 -top-1.5 w-5 h-5 rounded-full bg-white border border-slate-300 grid place-items-center" aria-label="사진 지우기"><X size={11} /></button>
+            </div>
+          ))}
+        </div>
+      )}
+      {error && <p className="mt-1 text-xs text-rose-600">{error}</p>}
+      <p className="mt-1.5 text-[11px] text-slate-400">직접 찍은 사진만 올려 주세요. 다른 사람이 찍은 사진은 쓸 수 없어요. 사진 속 위치 정보는 지우고 저장해요.</p>
+      <div className="mt-2 flex gap-2">
+        <button onClick={onLater} disabled={!!busy} className="h-11 px-4 rounded-xl border border-slate-200 text-sm text-slate-600 hover:bg-slate-50">나중에 올릴게요</button>
+        <button onClick={onDone} disabled={!!busy || !hasStore || !hasProduct} className="flex-1 h-11 rounded-xl bg-blue-600 text-white text-sm font-semibold disabled:bg-slate-300">
+          {hasStore && hasProduct ? `사진 ${photos.length}장 올렸어요` : `${!hasStore ? "가게" : ""}${!hasStore && !hasProduct ? "·" : ""}${!hasProduct ? "상품" : ""} 사진이 필요해요`}
+        </button>
+      </div>
+    </div>
+  );
+}
+
+/* ================= 저장하고 나중에 이어하기 ================= */
+function SaveModal({ lead, profile, onClose }) {
+  const [state, setState] = useState("saving");
+  const [copied, setCopied] = useState(false);
+  const link = `${window.location.origin}/?c=${lead.lead_id}`;
+  useEffect(() => {
+    saveLead({ ...lead, owner_name: null, owner_phone: null }, { ...profile, completeness: calcCompleteness(profile) })
+      .then(() => setState("ok"))
+      .catch(() => setState("error"));
+  }, []);
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(link);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1500);
+    } catch {
+      window.prompt("이 주소를 복사해 두세요", link);
+    }
+  };
+  const share = () => navigator.share?.({ title: `${BRAND.name} 이어서 하기`, text: "AI 검색 노출 신청, 여기서 이어서 할 수 있어요.", url: link }).catch(() => {});
+  return (
+    <div className="fixed inset-0 z-50 bg-slate-900/40 grid place-items-center p-4" onClick={onClose}>
+      <div className="bg-white rounded-2xl w-full max-w-md p-5" onClick={(e) => e.stopPropagation()}>
+        <div className="flex items-center gap-2 font-bold"><Bookmark size={17} className="text-blue-600" /> 저장하고 나중에 이어하기<button onClick={onClose} className="ml-auto" aria-label="닫기"><X size={18} /></button></div>
+        {state === "saving" && <p className="mt-3 text-sm text-slate-500 inline-flex items-center gap-1.5"><Loader2 size={14} className="animate-spin" /> 저장하는 중…</p>}
+        {state === "error" && <p className="mt-3 text-sm text-rose-600">저장하지 못했어요. 인터넷 연결을 확인하고 다시 눌러 주세요.</p>}
+        {state === "ok" && (
+          <>
+            <p className="mt-3 text-sm text-slate-700">지금까지 입력한 내용({calcCompleteness(profile)}%)을 저장했어요. 이 기기에서는 다시 들어오면 그대로 이어져요. 다른 기기에서는 아래 링크로 이어서 하세요.</p>
+            <div className="mt-3 flex gap-2">
+              <input readOnly value={link} className="flex-1 min-w-0 h-10 px-3 rounded-lg border border-slate-200 bg-slate-50 text-xs" onFocus={(e) => e.target.select()} />
+              <button onClick={copy} className="h-10 px-3 rounded-lg bg-blue-600 text-white text-sm inline-flex items-center gap-1">{copied ? <Check size={14} /> : <Copy size={14} />}{copied ? "복사됨" : "복사"}</button>
+              {typeof navigator !== "undefined" && navigator.share && <button onClick={share} className="h-10 px-3 rounded-lg border border-slate-200 text-sm" aria-label="공유"><Share2 size={14} /></button>}
+            </div>
+            <p className="mt-2 text-xs text-slate-500">휴대폰에서 링크를 열면 가게·상품 사진을 바로 찍어 올릴 수 있어요. 링크를 아는 사람은 입력 내용을 볼 수 있으니 다른 분께 보내지 마세요.</p>
+          </>
+        )}
       </div>
     </div>
   );

@@ -51,7 +51,7 @@ const FILLERS = ["근처", "주변", "인근", "우리", "저희", "제", "내",
 export const SLOT_ORDER = [
   "store_name", "region", "category",
   "naver_place_url", "other_urls", "address_and_parking",
-  "unique_selling_point", "gift_and_delivery", "target_questions",
+  "unique_selling_point", "photos", "gift_and_delivery", "target_questions",
 ];
 
 export const SLOT_LABELS = {
@@ -62,6 +62,7 @@ export const SLOT_LABELS = {
   other_urls: "기타 판매·홍보 URL",
   address_and_parking: "위치·주차",
   unique_selling_point: "핵심 강점",
+  photos: "가게·상품 사진",
   gift_and_delivery: "선물·택배·예약",
   target_questions: "노출 희망 질문",
 };
@@ -248,7 +249,9 @@ export function questionFor(slot, profile, isFirst) {
     case "naver_place_url":
       return `${isFirst ? "반갑습니다! 먼저" : "다음으로,"} 네이버 플레이스에 등록되어 있나요? 등록되어 있다면 주소를 입력해 주세요. (없다면 '없음' 버튼을 눌러주세요)`;
     case "other_urls":
-      return "스마트스토어, 인스타그램, 블로그, 당근 비즈프로필 등 추가로 운영 중인 사이트 URL이 있나요? 여러 개면 쉼표로 구분해 주세요.";
+      return "(선택) 홈페이지, 스마트스토어, 인스타그램, 블로그, 당근 비즈프로필처럼 운영 중인 주소가 있나요? 여러 개면 쉼표로 구분해 주세요. 없거나 나중에 알려주셔도 돼요.";
+    case "photos":
+      return "(필수) 가게 사진과 대표 상품 사진을 올려주세요. 각각 1장 이상이면 돼요. 실제 사진이 있어야 손님도 AI도 '실제로 있는 가게'로 믿어요. 지금 사진이 없으면 '나중에 올릴게요'를 누르고, 신청 후 진행 현황 페이지에서 올려 주세요.";
     case "address_and_parking":
       return "고객이 찾아오기 쉬운 위치 설명이나 주차 가능 여부를 알려주세요. (예: 운중동 ○○초 건너편, 건물 내 1시간 무료)";
     case "unique_selling_point":
@@ -273,7 +276,10 @@ export function chipsFor(slot, profile) {
     case "naver_place_url":
       return [{ label: "플레이스 없음 (등록 대행 요청)", value: "__PLACE_NONE__", mode: "send", tone: "warn" }];
     case "other_urls":
-      return [{ label: "따로 운영하는 사이트 없음", value: "__URLS_NONE__", mode: "send" }];
+      return [
+        { label: "따로 운영하는 사이트 없음", value: "__URLS_NONE__", mode: "send" },
+        { label: "나중에 등록할게요", value: "__URLS_LATER__", mode: "send" },
+      ];
     case "address_and_parking":
       return [
         { label: "예시: 건너편·무료주차", value: `${region} ○○초등학교 건너편 1층, 건물 내 주차 1시간 무료`, mode: "fill" },
@@ -333,7 +339,24 @@ export function applyAnswer(slot, raw, profile) {
         ack = "플레이스 주소를 저장했어요.";
       }
       break;
+    case "photos":
+      if (text === "__PHOTOS_LATER__") {
+        patch.photos = "later";
+        display = "사진은 나중에 올릴게요";
+        ack = "괜찮아요. 신청 후 진행 현황 페이지에서 올려 주세요. 사진이 있어야 세팅을 마칠 수 있어서 다시 한번 부탁드릴게요.";
+      } else {
+        patch.photos = "done";
+        display = "사진을 올렸어요";
+        ack = "사진을 받았어요! 블로그·쇼츠와 AI용 가게 페이지에 쓸게요.";
+      }
+      break;
     case "other_urls":
+      if (text === "__URLS_LATER__") {
+        patch.other_urls = [];
+        display = "나중에 등록할게요";
+        ack = "알겠어요. 신청 후 진행 현황 페이지에서 언제든 알려주시면 추가해 드릴게요.";
+        break;
+      }
       if (text === "__URLS_NONE__" || isNegative(text)) {
         patch.other_urls = [];
         display = "따로 운영하는 사이트는 없어요";
@@ -618,7 +641,7 @@ export function jsonLdGaps(profile = {}) {
   return gaps;
 }
 
-export function buildJsonLd(profile = {}, pageUrl = "") {
+export function buildJsonLd(profile = {}, pageUrl = "", faqOverride = null) {
   const type = schemaTypeFor(profile.category || "");
   const id = pageUrl ? `${pageUrl}#business` : undefined;
   const sameAs = [profile.naver_place_url, ...(profile.other_urls || [])].filter(isUrl);
@@ -649,7 +672,7 @@ export function buildJsonLd(profile = {}, pageUrl = "") {
       : undefined,
     knowsAbout: profile.unique_selling_point ? splitList(profile.unique_selling_point) : undefined,
   };
-  const faq = storeFaq(profile);
+  const faq = faqOverride && faqOverride.length ? faqOverride : storeFaq(profile);
   const graph = [business];
   if (faq.length) {
     graph.push({
@@ -662,3 +685,35 @@ export function buildJsonLd(profile = {}, pageUrl = "") {
   // undefined 값은 JSON에서 빠짐
   return JSON.parse(JSON.stringify({ "@context": "https://schema.org", "@graph": graph }));
 }
+
+/* ---------- 대화 범위 지키기 ----------
+ * 가게 정보를 묻는 중에 조사·상담성 질문(예: "판교에 법률사무소가 몇 개야?")이 오면
+ * 답을 지어내지 않고, 기본 정보부터 완성해야 한다고 안내한 뒤 원래 질문으로 돌아감 */
+const QUESTION_RE =
+  /[?？]\s*$|몇\s*(개|곳|군데|명|분|번|위)|얼마(나|예요|에요|인가|야|죠)|어떻게|어떡해|왜\s|왜$|무엇|뭐(야|예요|에요|가|지|죠|있)|뭔가요|알려\s*(줘|주세요|줄래|줄 수)|가르쳐|조사(해|좀)|분석(해|좀)|비교(해|좀)|찾아\s*(줘|주세요|봐)|추천(해|좀)\s*(줘|주세요|줄래)?|있나요|있을까|인가요|일까|어때|할까요|하나요|되나요|어디(가|야|예요|에요|에 있)/;
+
+export function isOffTopic(text, slot) {
+  const t = String(text || "").trim();
+  if (!t || t.startsWith("__")) return false;
+  if (slot === "target_questions") return false; // 이 단계의 답은 원래 '질문' 형태
+  if (/https?:\/\/|www\.|\.(com|net|kr|me)\b/i.test(t)) return false;
+  return QUESTION_RE.test(t);
+}
+
+export const progressOf = (profile) => {
+  const left = SLOT_ORDER.filter((k) => !isFilled(profile, k)).length;
+  return { pct: calcCompleteness(profile), left };
+};
+
+export function offTopicReply(text, { initial = false, complete = false } = {}) {
+  const q = String(text || "").trim();
+  const short = q.length > 40 ? `${q.slice(0, 40)}…` : q;
+  if (complete) {
+    return `필요한 가게 정보는 모두 모였어요. 위 신청서에 성함과 연락처만 남겨 주시면 AI 검색 노출 세팅을 시작해요.\n말씀하신 "${short}" 같은 조사·상담은 신청 후 진행 현황 페이지에서 담당자에게 따로 요청해 주세요.`;
+  }
+  const intro = initial
+    ? `${BRAND_LINE}\n\n"${short}"처럼 조사나 분석이 필요한 질문은 컨설팅 범위라 여기서 바로 답해 드리기 어려워요.`
+    : `"${short}"처럼 조사나 분석이 필요한 질문은 컨설팅 범위라 여기서 바로 답해 드리기 어려워요.`;
+  return `${intro}\n먼저 AI 검색 노출에 필요한 최초 요건(가게 기본 정보)이 완성되어야 다음 단계로 넘어갈 수 있어요. 아래 질문부터 답해 주세요.${initial ? "" : "\n(방금 적으신 내용이 답변이 맞다면 한 번 더 보내 주세요.)"}`;
+}
+const BRAND_LINE = "이 화면은 사장님 가게가 ChatGPT·네이버 AI 같은 AI 검색에 나오도록 가게 정보를 정리하는 곳이에요.";
