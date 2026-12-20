@@ -5,9 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>가게나와 체험판</title>
 <meta name="robots" content="noindex">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Noto+Sans+KR:wght@400;500;700;900&display=swap">
 <style>
-:root{--navy:#06222e;--navy-d:#000f17;--orange:#d6125f;--pink:#ff2e7e;--bg:#dff1f7;--card:#FFFFFF;--line:#c4e1ea;--text:#06222e;--body:#2d4a56;--sub:#4d6873;--red:#B42318;--soft:#e9f6fa}
+:root{--navy:#111;--navy-d:#000;--orange:#c80f57;--pink:#ff2e7e;--pinkt:#c80f57;--hero:#ffe14d;--bg:#fffaf0;--card:#FFFFFF;--line:#111;--text:#111;--body:#3a3a3a;--sub:#5c5c5c;--red:#B42318;--soft:#fff3b8;--bw:2.5px;--sh:4px 4px 0 #111;--hf:"Black Han Sans","Noto Sans KR",sans-serif}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--text);font-family:'Noto Sans KR',system-ui,sans-serif;font-size:18px;line-height:1.6;word-break:keep-all}
 .wrap{max-width:720px;margin:0 auto;padding:20px 20px 64px}
@@ -109,14 +109,48 @@ input:focus,select:focus,button:focus-visible,.pick:focus-visible{outline:3px so
 .btn.pink{background:var(--orange)}.btn.pink:hover{background:#b30e50}
 @media (min-width:640px){.addon{grid-template-columns:1fr 1fr 1fr}}
 @media (min-width:640px){.cols{grid-template-columns:1fr 1fr 1fr}}
+/* 데모 첫 화면(간판형: 노랑·검정, 두꺼운 테두리)과 같은 시안 */
+.hero{background:var(--hero);border-bottom:var(--bw) solid var(--line)}
+.hero .wrap{padding-top:14px;padding-bottom:14px}
+.wrap.main{padding-top:4px}
+.logo{font-family:var(--hf);font-weight:400;font-size:26px;color:#111}
+.logo span{font:500 14px/1.2 "Noto Sans KR",sans-serif;color:var(--sub)}
+.demo{color:#111;border:var(--bw) solid #111;font-size:14px}
+h1{font-family:var(--hf);font-weight:400;letter-spacing:-.01em;line-height:1.2}
+.sec h2,.faq h2{font-family:var(--hf);font-weight:400;font-size:22px}
+.steps i{background:#e9dfbf}.steps i.on{background:var(--pink)}
+.card,.price{border:var(--bw) solid var(--line);border-radius:14px;box-shadow:var(--sh)}
+.btn{background:var(--pink);color:#fff;font-weight:900;font-size:19px;border-radius:12px;border:var(--bw) solid #111}
+.btn:hover{background:var(--pinkt)}
+.btn.ghost{background:#fff;color:#111;border:var(--bw) solid #111;box-shadow:none}
+.btn.ghost:hover{background:var(--soft)}
+.btn.pink{background:#111}.btn.pink:hover{background:#000}
+.back{border:var(--bw) solid #111;color:#111}
+.back:hover{background:var(--soft)}
+.link{color:#111}
+.alert{background:var(--soft);border:1.5px solid #111;color:#111}
+.pick{border:var(--bw) solid #111}
+.pick:hover{box-shadow:var(--sh);transform:translate(-1px,-1px)}
+.badge{background:var(--hero);color:#111;border:1.5px solid #111}
+.chip{border:var(--bw) solid #111;color:#111}
+.chip[aria-pressed=true]{background:#111;color:#fff;border-color:#111}
+.hours,.value div{background:var(--soft);border:1.5px solid #111}
+.faq{border:var(--bw) solid #111;box-shadow:var(--sh)}
+.q{border-bottom:1.5px dashed #bbb}
+.bar{background:#eee2bd}.bar i{background:#111}
+.bar i.plan{background:repeating-linear-gradient(45deg,#ffd84d 0 6px,#fff3b8 6px 12px)}
+.chat{background:#111}.chat .ai{background:#2a2a2a}.chat small,.chat .cap{color:#d9d9d9}.chat li{color:#eee}
+.chat .you{color:#111}
+.addr{border:3px solid #111;box-shadow:var(--sh)}.addr b{color:var(--pinkt)}.addr i{border-color:#111}
+.copy{background:var(--soft);border:2px dashed #111}
+input[type=text],input[type=tel],select{border:2px solid #6b6b6b}
 </style>
 </head>
 <body>
-<div class="wrap">
-<header>
-  <div class="logo"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M20 2C11.7 2 5 8.6 5 16.8 5 27.6 20 38 20 38s15-10.4 15-21.2C35 8.6 28.3 2 20 2z" fill="#06222e"/><path d="M12 13h16v9h-8l-4 3.5V22h-4z" fill="#ff2e7e"/><circle cx="16.5" cy="17.5" r="1.5" fill="#fff"/><circle cx="20" cy="17.5" r="1.5" fill="#fff"/><circle cx="23.5" cy="17.5" r="1.5" fill="#fff"/></svg><div>가게나와<span>gagenawa.kr · 이지마케팅</span></div></div>
+<div class="hero"><div class="wrap"><header>
+  <div class="logo"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M20 2C11.7 2 5 8.6 5 16.8 5 27.6 20 38 20 38s15-10.4 15-21.2C35 8.6 28.3 2 20 2z" fill="#111"/><path d="M12 13h16v9h-8l-4 3.5V22h-4z" fill="#ff2e7e"/><circle cx="16.5" cy="17.5" r="1.5" fill="#fff"/><circle cx="20" cy="17.5" r="1.5" fill="#fff"/><circle cx="23.5" cy="17.5" r="1.5" fill="#fff"/></svg><div>가게나와<span>gagenawa.kr · 이지마케팅</span></div></div>
   <div class="demo">체험판</div>
-</header>
+</header></div></div><div class="wrap main">
 <main id="app" aria-live="polite"></main>
 <pre id="dump" hidden></pre>
 </div>
