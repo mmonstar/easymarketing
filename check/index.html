@@ -122,6 +122,11 @@ input:focus,select:focus,button:focus-visible,.pick:focus-visible{outline:3px so
 </div>
 
 <script>
+// 연결 설정: 키·주소가 비어 있으면 지금처럼 규칙만으로 동작한다
+const CFG = {
+  kakaoKey: '',     // 카카오 개발자 'JavaScript 키' (플랫폼 Web에 https://mmonstar.github.io 등록)
+  aiParseUrl: ''    // AI 문장 해석 서버 주소 (예: https://gagenawa-parse.<계정>.workers.dev/parse)
+};
 // 예시 데이터. 실제 서비스에서는 카카오 로컬 키워드 검색(좌표+반경), 구글 Places Text Search로 바꿉니다.
 const PLACES = [
   {id:'k001', name:'두번째방앗간', addr:'경기 성남시 분당구 판교공원로1길 10 (판교동)', dong:'판교동 서판교', cat:'방앗간·참기름', tel:'2122', src:'카카오맵', hours:'10:00~18:00', web:false},
@@ -155,6 +160,63 @@ function splitDong(w, ctx){
 const guessCat = n => { const k=String(n||'').replace(/\s/g,''); const s=guessSub(n); if(s){ const m=k.match(s.re); if(m && m.index+m[0].length===k.length) return s.cat; } const l=kwLabel(n); if(l) return EXCAT[l] || (l.startsWith('EX_')?'기타':l); return s?s.cat:'기타'; };
 const callWord = () => (S.sub && S.sub.cat===S.cat) ? S.sub.call : (CALL[S.cat]||'가게');
 
+function kakaoCat(c){
+  c = c||'';
+  const R = [[/미용|네일|피부관리|왁싱|속눈썹/,'미용·뷰티'],[/병원|의원|치과|한의원|의료/,'의료·약국'],[/약국/,'의료·약국'],[/방앗간|참기름/,'방앗간·참기름'],[/떡,한과|떡집/,'떡·한과'],[/반찬/,'반찬·김치'],[/정육|축산/,'정육·수산'],[/수산|생선|해산물판매/,'정육·수산'],[/과일|청과|농산물|건어물|잡곡/,'농산물·건어물'],
+   [/카페|제과|베이커리|디저트|아이스크림|도넛|떡카페/,'카페·빵·디저트'],[/술집|호프|주점|이자카야|포장마차|와인바|칵테일/,'주점'],[/^음식점/,'식당'],[/꽃집|꽃배달|화원/,'꽃·식물'],[/공방|공예/,'공방·체험'],
+   [/세탁|수선|열쇠|수리|구두/,'생활 수리·세탁'],[/반려동물|애견|펫/,'반려동물'],[/학원|교습|교육/,'교육·학원'],[/세무|회계/,'세무·회계'],[/법률|변호사|법무사|특허/,'법률'],[/노무|행정사|부동산|중개/,'노무·행정·중개'],
+   [/숙박|펜션|호텔|모텔|게스트하우스|민박|캠핑/,'숙박'],[/스포츠|헬스|요가|필라테스|골프|당구|볼링|탁구|PC방|노래방|스터디카페|독서실|수영/,'운동·여가'],[/사진|인테리어|인쇄|간판|현수막/,'사진·인테리어·인쇄'],[/가정,생활|쇼핑|식품판매|슈퍼|마트/,'동네 가게(소매)']];
+  for (const [re,cat] of R) if (re.test(c)) return cat;
+  return '기타';
+}
+// 카카오 결과를 체험판 가게 형식으로
+function fromKakao(d){
+  const levels = (d.category_name||'').split('>').map(x=>x.trim());
+  const brand = levels.length>=4 ? levels[levels.length-1] : '';
+  const nm = (d.place_name||'').replace(/\s/g,'');
+  const chain = !!brand && brand.length>=2 && nm.includes(brand.replace(/\s/g,'')) && /점$/.test(nm);
+  return {id:'kakao:'+d.id, name:d.place_name, addr:d.road_address_name||d.address_name||'', dong:(d.address_name||'').split(' ').find(w=>/(동|읍|면|가)$/.test(w))||'', cat:kakaoCat(d.category_name), kcat:d.category_name, tel:(d.phone||'').replace(/\D/g,'').slice(-4)||'없음', src:'카카오맵', hours:'', web:!!d.place_url, url:d.place_url, chain};
+}
+let kakaoReady = null;
+function loadKakao(){
+  if (!CFG.kakaoKey) return Promise.reject(new Error('no key'));
+  if (kakaoReady) return kakaoReady;
+  kakaoReady = new Promise((ok,no)=>{
+    const s=document.createElement('script');
+    s.src='https://dapi.kakao.com/v2/maps/sdk.js?appkey='+encodeURIComponent(CFG.kakaoKey)+'&libraries=services&autoload=false';
+    s.onload=()=>{ try{ kakao.maps.load(()=>ok(new kakao.maps.services.Places())); }catch(e){ no(e); } };
+    s.onerror=()=>no(new Error('kakao sdk'));
+    document.head.appendChild(s);
+  });
+  return kakaoReady;
+}
+function kakaoSearch(name, dong){
+  const one = (kw) => loadKakao().then(ps=>new Promise(ok=>ps.keywordSearch(kw,(data,status)=>ok(status===kakao.maps.services.Status.OK?data:[]),{size:10})));
+  return one(`${dong} ${name}`).then(a=>a.length?a:one(name)).then(a=>a.map(fromKakao));
+}
+function startKakao(){
+  if (!CFG.kakaoKey) return;
+  const key = S.name+'|'+S.dong; S._kq = key; S._kakao = 'loading';
+  const t = setTimeout(()=>{ if(S._kq===key && S._kakao==='loading'){ S._kakao='error'; if(S.step==='pick') render(true); } }, 6000);
+  kakaoSearch(S.name, S.dong).then(list=>{ clearTimeout(t); if(S._kq!==key) return; S._kakao=list; if(S.step==='pick') render(true); })
+    .catch(()=>{ clearTimeout(t); if(S._kq!==key) return; S._kakao='error'; if(S.step==='pick') render(true); });
+}
+// AI 문장 해석: 규칙이 확신하지 못할 때만 부른다
+function needsAI(raw, r){
+  if (!CFG.aiParseUrl) return false;
+  const w = raw.trim().split(/\s+/).length;
+  return !!(r.faq || r.split || w>=3 || /[.!?？~]|(요|다|죠|까)$/.test(raw.trim()) || !r.name || (r.name.replace(/\s/g,'')!==raw.replace(/\s/g,'') && !S.rawDong));
+}
+async function aiParse(raw, dongIn){
+  const ctl = new AbortController(); const t = setTimeout(()=>ctl.abort(), 5000);
+  try{
+    const res = await fetch(CFG.aiParseUrl,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({text:raw.slice(0,200),dong:dongIn.slice(0,40)}),signal:ctl.signal});
+    if (!res.ok) return null;
+    const j = await res.json();
+    if (typeof j!=='object' || j===null) return null;
+    return {name:String(j.store_name||'').slice(0,40), dong:String(dongIn||j.neighborhood||'').slice(0,40), faq: j.is_question ? raw : ''};
+  } catch(e){ return null; } finally { clearTimeout(t); }
+}
 const S = {step:'find', name:'', dong:'', place:null, sub:null, cat:'', cat2:'', products:[], split:'', hoursOk:null, phone:'', who:'', agree:false, ad:false, manual:false, err:{}, faq:'', addons:[]};
 const app = document.getElementById('app');
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -217,23 +279,28 @@ find(){
     <p class="note">비밀번호·사업자번호는 받지 않아요.</p>
   </form>`;
 },
+reading(){
+  return `${steps(1,'가게 찾기')}<h1>적어 주신 내용을 읽고 있어요</h1><div class="card" role="status" aria-live="polite"><p style="margin:0">가게 이름과 동네를 찾는 중이에요. 잠시만요.</p></div>`;
+},
 pick(){
   const q = norm(S.name), dq = norm(S.dong);
+  const kk = Array.isArray(S._kakao) ? S._kakao : [];
   const all = PLACES.filter(p => norm(p.name).includes(q) || q.includes(norm(p.name)));
   const near = all.filter(p => (p.dong+p.addr).includes(dq) || dq.includes(p.dong));
-  const list = (near.length?near:[]).concat(all.filter(p=>!near.includes(p))).slice(0,5);
+  const list = (near.length?near:[]).concat(all.filter(p=>!near.includes(p))).concat(kk.filter(k=>!PLACES.some(p=>norm(p.name)===norm(k.name)))).slice(0,6);
   S._list = list;
   const same = all.length > 1;
   return `${steps(1,'가게 찾기')}
   <h1>이 가게가 맞나요?</h1>
   ${same?`<div class="alert">‘${esc(S.name)}’ 이름의 가게가 ${all.length}곳 있어요. ${esc(S.dong)}에 가까운 순서로 보여드려요.</div>`:''}
   ${(S.split || (S.raw||'').replace(/\s/g,'')!==S.name.replace(/\s/g,'') || (S.rawDong||'')!==S.dong)?`<div class="alert">이렇게 알아들었어요. 가게 이름 <strong>${esc(S.name)}</strong>, 동네 <strong>${esc(S.dong)}</strong>. 다르면 <button class="link" data-go="find">다시 입력</button>해 주세요.</div>`:''}
-  ${list.length?'':`<div class="alert">체험판은 아직 지도 검색이 연결되지 않아 예시 가게(판교 두번째방앗간)만 찾을 수 있어요. 아래 ‘이 중에 없어요’를 누르면 주소와 업종만으로 결과를 보여드려요.</div>`}
+  ${S._kakao==='loading'?`<div class="alert" role="status">카카오맵에서 찾는 중이에요…</div>`:''}${S._kakao==='error'?`<div class="alert">지도 검색이 잠시 안 돼요. 아래 ‘이 중에 없어요’로 이어서 볼 수 있어요.</div>`:''}
+  ${(list.length||CFG.kakaoKey)?'':`<div class="alert">체험판은 아직 지도 검색이 연결되지 않아 예시 가게(판교 두번째방앗간)만 찾을 수 있어요. 아래 ‘이 중에 없어요’를 누르면 주소와 업종만으로 결과를 보여드려요.</div>`}
   <div class="list" role="list">
     ${list.map((p,i)=>`<button class="pick" role="listitem" data-pick="${i}" ${i===0?'data-focus':''}>
       <strong>${esc(p.name)}</strong><span class="badge">${esc(p.cat)}</span>
       <div class="meta">${esc(p.addr)}</div>
-      <div class="meta">전화 ****-${esc(p.tel)} · ${esc(p.src)}</div>
+      <div class="meta">${p.tel&&p.tel!=='없음'?`전화 ****-${esc(p.tel)} · `:''}${esc(p.src)}</div>
     </button>`).join('')}
     <button class="pick" data-none ${list.length?'':'data-focus'}><strong>이 중에 없어요</strong><div class="meta">주소와 업종만 알려주시면 이어서 볼 수 있어요</div></button>
   </div>
@@ -534,6 +601,13 @@ function parseFind(raw, dongIn){
   return {name, dong, split, faq: ask};
 }
 
+function applyFind(r){
+  S.name = r.name||''; S.dong = r.dong||''; S.split = r.split||''; S.faq = r.faq||''; S.err = {};
+  if (S.faq){ S.step='find'; return; }
+  if (!S.name) S.err.name = S.dong ? `${S.dong} 가게 맞죠? 가게 이름도 알려주세요` : '가게 이름을 넣어주세요';
+  if (!S.dong) S.err.dong = '같은 이름의 가게와 구별하려면 동네가 필요해요';
+  S.step = Object.keys(S.err).length ? 'find' : 'pick';
+}
 app.addEventListener('submit', e => {
   e.preventDefault(); S.err = {};
   const id = e.target.id;
@@ -541,12 +615,14 @@ app.addEventListener('submit', e => {
     S.unblock=false; S.blockSoft=false;
     S.raw = app.querySelector('#name').value.trim(); S.rawDong = app.querySelector('#dong').value.trim();
     const r = parseFind(S.raw, S.rawDong);
-    S.name = r.name; S.dong = r.dong; S.split = r.split||''; S.faq = r.faq||'';
-    if (S.faq && !S.name) return render();
-    if (S.faq){ S.step='find'; return render(); }
-    if (!S.name) S.err.name = S.dong ? `${S.dong} 가게 맞죠? 가게 이름도 알려주세요` : '가게 이름을 넣어주세요';
-    if (!S.dong) S.err.dong = '같은 이름의 가게와 구별하려면 동네가 필요해요';
-    S.step = Object.keys(S.err).length ? 'find' : 'pick';
+    if (needsAI(S.raw, r)){
+      const raw=S.raw, rd=S.rawDong; S.step='reading'; render();
+      aiParse(raw, rd).then(a=>{ if (S.step!=='reading' || S.raw!==raw) return; S.byAI = !!a; applyFind(a ? {...a, split: a.dong && !rd ? a.dong : ''} : r); render(); if (S.step==='pick') startKakao(); });
+      return;
+    }
+    S.byAI = false; applyFind(r);
+    render(); if (S.step==='pick') startKakao();
+    return;
   } else if (id==='f-manual'){
     const addr = app.querySelector('#m-addr').value.trim();
     if (!addr){ S.err.addr='주소를 넣어주세요'; return render(); }
@@ -576,6 +652,7 @@ function startConfirm(){
   if (!S.unblock && EXR[xl]){ S.blockReason=EXR[xl]; S.blockSoft=true; S.step='blocked'; return render(); }
   S.blockSoft=false;
   const branches = PLACES.filter(x=>norm(x.name)===norm(p.name)).length;
+  if (p.chain && !S.unblock && branches<3 && !CHAIN.test(p.name)){ S.blockReason='카카오맵에 프랜차이즈 지점으로 나와요. 지금은 동네 독립 가게만 돕고 있어요.'; S.blockSoft=true; S.step='blocked'; return render(); }
   if (branches>=3 || CHAIN.test(p.name)){ S.blockReason='같은 상호의 지점이 여러 곳이라 본사 운영 매장으로 보여요. 지금은 동네 독립 가게만 돕고 있어요.'; S.step='blocked'; return render(); }
   S.cat = CATS.includes(p.cat)?p.cat:'기타'; S.cat2 = ''; S.sub = guessSub(p.name);
   S.products = p.id==='k001'?['참기름','들기름']:(((S.sub&&S.sub.cat===S.cat)?S.sub.chips:PRODUCTS[S.cat])||[]).slice(0,3); S.hoursOk = null;
