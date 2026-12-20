@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>가게나와 관리</title>
+<meta name="robots" content="noindex,nofollow">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Noto+Sans+KR:wght@400;500;700;900&display=swap">
+<style>
+:root{color-scheme:light;--y:#ffe14d;--bg:#fffaf0;--ink:#111;--pink:#ff2e7e;--sub:#5c5c5c;--line:#111;--soft:#fff3b8;--ok:#13795b;--warn:#b42318}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans KR",system-ui,sans-serif;word-break:keep-all}
+h1,h2{font-family:"Black Han Sans","Noto Sans KR",sans-serif;font-weight:400;margin:0}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--pink);outline-offset:2px}
+.top{background:var(--y);border-bottom:2.5px solid var(--line)}
+.top .w{display:flex;align-items:center;gap:12px;padding:12px 20px;max-width:1240px;margin:0 auto;flex-wrap:wrap}
+.top h1{font-size:26px;flex:1}
+@media(max-width:600px){.top h1 small{display:none}.top h1{font-size:22px;white-space:nowrap}}
+.top h1 small{font:500 14px "Noto Sans KR",sans-serif;color:var(--sub);margin-left:6px}
+.demo{background:var(--ink);color:#fff;border-radius:999px;padding:2px 10px;font-size:13px;font-weight:700}
+.w{max-width:1240px;margin:0 auto;padding:0 20px}
+.btn{min-height:44px;border:2px solid var(--ink);background:#fff;border-radius:10px;padding:0 14px;font-weight:700;cursor:pointer}
+.btn.p{background:var(--pink);border-color:var(--pink);color:#fff}
+.btn.s{min-height:36px;padding:0 10px;font-size:14px}
+.btn[aria-pressed=true]{background:var(--ink);color:#fff}
+.login{max-width:420px;margin:60px auto;background:#fff;border:2.5px solid var(--line);border-radius:14px;box-shadow:4px 4px 0 #111;padding:24px}
+.login label{display:block;font-weight:700;margin:14px 0 4px}
+.login input{width:100%;height:50px;border:2px solid #999;border-radius:10px;padding:0 12px}
+.err{color:var(--warn);font-weight:700;min-height:1.5em;margin:8px 0 0}
+.kpi{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;margin:20px 0}
+@media(max-width:900px){.kpi{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.kpi button{background:#fff;border:2.5px solid var(--line);border-radius:14px;padding:12px 14px;text-align:left;cursor:pointer;box-shadow:3px 3px 0 #111}
+.kpi button[aria-pressed=true]{background:var(--soft)}
+.kpi b{display:block;font:400 32px/1.1 "Black Han Sans",sans-serif}
+.kpi span{font-size:14px;color:var(--sub);font-weight:700}
+.kpi .hot b{color:var(--pink)}
+.bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:0 0 12px}
+.bar input{height:44px;border:2px solid #999;border-radius:10px;padding:0 12px;flex:1;min-width:200px}
+.lay{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:16px;align-items:start;padding-bottom:40px}
+@media(max-width:900px){.lay{grid-template-columns:minmax(0,1fr)}}
+.list{display:grid;gap:8px}
+.row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;background:#fff;border:2px solid #d9d2bd;border-radius:12px;padding:10px 12px;text-align:left;cursor:pointer;width:100%}
+.row[aria-current=true]{border-color:var(--ink);box-shadow:3px 3px 0 #111}
+.row b{font-size:17px}
+.row .m{font-size:14px;color:var(--sub);grid-column:1/-1}
+.st{font-size:13px;font-weight:700;border-radius:999px;padding:2px 10px;border:1.5px solid var(--ink);white-space:nowrap;align-self:start}
+.st[data-s="새 신청"]{background:var(--pink);color:#fff;border-color:var(--pink)}
+.st[data-s="연락 완료"]{background:#e8f0ff}
+.st[data-s="체험 중"]{background:var(--y)}
+.st[data-s="유료"]{background:#d8f5e8;border-color:var(--ok);color:var(--ok)}
+.st[data-s="보류"],.st[data-s="해지"]{background:#eee;color:#555;border-color:#999}
+.flag{color:var(--warn);font-weight:700}
+.panel{background:#fff;border:2.5px solid var(--line);border-radius:14px;box-shadow:4px 4px 0 #111;padding:18px;position:sticky;top:12px}
+.panel h2{font-size:26px;margin-bottom:2px}
+.panel dl{display:grid;grid-template-columns:7.5em minmax(0,1fr);gap:6px 10px;margin:14px 0}
+.panel dt{color:var(--sub);font-weight:700;font-size:14px}
+.panel dd{margin:0}
+.states{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 12px}
+.panel textarea{width:100%;min-height:80px;border:2px solid #999;border-radius:10px;padding:8px 10px}
+.panel input[type=date]{height:40px;border:2px solid #999;border-radius:10px;padding:0 8px}
+.msg{background:var(--soft);border:1.5px dashed var(--ink);border-radius:10px;padding:10px 12px;font-size:15px;white-space:pre-wrap;margin:6px 0}
+.sec{border-top:1.5px solid #e6dfc8;margin-top:14px;padding-top:12px}
+.sec h3{margin:0 0 6px;font-size:16px}
+.note{background:#fafafa;border:1.5px solid #e2e2e2;border-radius:10px;padding:8px 10px;margin:6px 0;font-size:15px}
+.note a{color:#0a58ca}
+.empty{color:var(--sub);padding:24px;text-align:center;background:#fff;border:2px dashed #d9d2bd;border-radius:12px}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:#fff;border-radius:999px;padding:10px 18px;font-weight:700;display:none}
+.toast.on{display:block}
+.hide{display:none!important}
+</style>
+</head>
+<body>
+<div class="top"><div class="w"><h1>가게나와 관리<small>신청 · 체험 · 유료 전환</small></h1><span class="demo hide" id="demoTag">예시 데이터</span><button class="btn s hide" id="refresh" type="button">새로고침</button><button class="btn s hide" id="logout" type="button">나가기</button></div></div>
+
+<form class="login" id="login">
+ <h2>관리자 로그인</h2>
+ <p style="margin:8px 0 0;color:var(--sub)">신청한 사장님 연락처가 들어 있어 관리자 키가 있어야 열려요.</p>
+ <label for="key">관리자 키</label>
+ <input id="key" type="password" autocomplete="current-password" required>
+ <label style="font-weight:500;display:flex;gap:8px;align-items:center"><input type="checkbox" id="remember" style="width:20px;height:20px"> 이 기기에서 기억하기</label>
+ <p class="err" id="lerr" role="alert"></p>
+ <button class="btn p" type="submit" style="width:100%">열기</button>
+ <button class="btn" type="button" id="demoBtn" style="width:100%;margin-top:8px">예시 데이터로 둘러보기</button>
+</form>
+
+<main class="w hide" id="app">
+ <div class="kpi" id="kpi"></div>
+ <div class="bar"><input id="q" type="search" placeholder="가게 이름, 동네, 전화 끝 4자리로 찾기" aria-label="검색"><button class="btn s" type="button" id="csv">엑셀로 받기(CSV)</button></div>
+ <div class="lay"><div class="list" id="list" aria-label="신청 목록"></div><div id="panel"></div></div>
+</main>
+<div class="toast" id="toast" role="status"></div>
+
+<script src="../assets/gn-api.js"></script>
+<script>
+(function(){
+const $=i=>document.getElementById(i);
+const esc=x=>String(x==null?'':x).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const STATES=['새 신청','연락 완료','체험 중','유료','보류','해지'];
+const PRICE={base:9900,'내 도메인':49000,'쇼츠':39000};
+let KEY='',DEMO=false,D={apply:[],notes:[]},filter='all',sel=null;
+const today=()=>new Date(Date.now()+9*36e5).toISOString().slice(0,10);
+const dd=s=>s?Math.round((new Date(s+'T00:00:00Z')-new Date(today()+'T00:00:00Z'))/864e5):null;
+const toast=t=>{const e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('on'),2200)};
+const tel=p=>String(p).replace(/^(\d{3})(\d{3,4})(\d{4})$/,'$1-$2-$3');
+
+// ── 예시 데이터 (서버 연결 전 화면 확인용)
+function demoData(){
+ const t=today(),add=n=>new Date(new Date(t+'T00:00:00Z').getTime()+n*864e5).toISOString().slice(0,10);
+ return {apply:[
+  {접수번호:'GN-1220-001',접수시각:t+' 09:12',경로:'채팅',가게이름:'두번째방앗간',동네:'서판교',업종:'방앗간·참기름',대표상품:'참기름, 들기름, 답례품',홈페이지디자인:'간판 요약형',부가서비스:'',사장님성함:'',휴대폰:'01012345678',상태:'체험 중',체험시작일:add(-5),유료전환일:add(2),담당메모:'답례품 사진 3장 받음',최근수정:t+' 10:00'},
+  {접수번호:'GN-1220-002',접수시각:t+' 10:40',경로:'체험판',가게이름:'하루반찬',동네:'망원동',업종:'반찬·김치',대표상품:'오늘의 반찬, 김치',홈페이지디자인:'벤토 타일형',부가서비스:'',사장님성함:'김OO',휴대폰:'01022223333',상태:'새 신청',체험시작일:'',유료전환일:'',담당메모:'',최근수정:t+' 10:40'},
+  {접수번호:'GN-1220-003',접수시각:t+' 11:05',경로:'채팅',가게이름:'꽃피는날',동네:'정자동',업종:'꽃·식물',대표상품:'꽃다발, 개업 화환',홈페이지디자인:'산뜻 카드형',부가서비스:'쇼츠 제작 주 2회 (월 39,000원)',사장님성함:'',휴대폰:'01044445555',상태:'연락 완료',체험시작일:'',유료전환일:'',담당메모:'오후 3시 이후 통화 선호',최근수정:t+' 11:30'},
+  {접수번호:'GN-1219-004',접수시각:add(-9)+' 14:20',경로:'체험판',가게이름:'정든떡집',동네:'수내동',업종:'떡·한과',대표상품:'답례떡, 백설기',홈페이지디자인:'장인 스토리형',부가서비스:'',사장님성함:'',휴대폰:'01066667777',상태:'유료',체험시작일:add(-9),유료전환일:add(-2),담당메모:'',최근수정:add(-2)+' 09:00'},
+  {접수번호:'GN-1219-005',접수시각:add(-6)+' 16:02',경로:'채팅',가게이름:'고소한집',동네:'운중동',업종:'방앗간·참기름',대표상품:'들기름',홈페이지디자인:'간판 요약형',부가서비스:'내 도메인 + 전용 디자인 (월 49,000원)',사장님성함:'',휴대폰:'01088889999',상태:'체험 중',체험시작일:add(-6),유료전환일:add(1),담당메모:'',최근수정:add(-6)+' 16:30'}
+ ],notes:[
+  {번호:'N-0001',받은시각:t+' 09:30',휴대폰:'01012345678',가게이름:'두번째방앗간',문구:'이번 주 들기름 새로 짰어요',사진:'',처리:'',메모:''}
+ ]};
+}
+
+// ── 서버 호출
+async function call(body){
+ if(DEMO)return {ok:true};
+ const r=await fetch(window.GN_API||'',{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(Object.assign({key:KEY},body))});
+ return r.json();
+}
+async function load(){
+ if(DEMO){D=demoData();return draw()}
+ $('refresh').disabled=true;
+ try{const r=await call({action:'list'});if(!r.ok)throw new Error(r.error);D=r;draw()}
+ catch(e){toast('불러오지 못했어요: '+e.message)}
+ $('refresh').disabled=false;
+}
+
+// ── 그리기
+function needs(a){ // 오늘 할 일
+ if(a.상태==='새 신청')return '연락하기';
+ if(a.상태==='체험 중'){const n=dd(a.유료전환일);if(n!==null&&n<=3)return n<=0?'오늘 전환':'전환 '+n+'일 전 · 안내 보내기'}
+ return '';
+}
+function kpi(){
+ const A=D.apply,c=s=>A.filter(a=>a.상태===s).length,todo=A.filter(a=>needs(a)).length;
+ const paid=A.filter(a=>a.상태==='유료');
+ const mrr=paid.reduce((s,a)=>s+PRICE.base+(/내 도메인/.test(a.부가서비스)?PRICE['내 도메인']:0)+(/쇼츠/.test(a.부가서비스)?PRICE['쇼츠']:0),0);
+ const K=[['todo','오늘 할 일',todo,'hot'],['새 신청','새 신청',c('새 신청')],['체험 중','체험 중',c('체험 중')],['유료','유료',c('유료')],['all','전체',A.length]];
+ $('kpi').innerHTML=K.map(k=>`<button type="button" data-f="${k[0]}" aria-pressed="${filter===k[0]}" class="${k[3]||''}"><span>${k[1]}</span><b>${k[2]}</b>${k[0]==='유료'?`<span>월 ${mrr.toLocaleString()}원</span>`:''}</button>`).join('');
+}
+function draw(){
+ kpi();
+ const q=$('q').value.trim();
+ let A=D.apply.slice().reverse();
+ if(filter==='todo')A=A.filter(needs);else if(filter!=='all')A=A.filter(a=>a.상태===filter);
+ if(q)A=A.filter(a=>[a.가게이름,a.동네,a.업종,a.휴대폰,a.접수번호].join(' ').includes(q.replace(/-/g,'')));
+ $('list').innerHTML=A.length?A.map(a=>`<button type="button" class="row" data-id="${esc(a.접수번호)}" aria-current="${sel===a.접수번호}"><b>${esc(a.가게이름)} <span style="font-weight:500;color:var(--sub);font-size:15px">${esc(a.동네)}</span></b><span class="st" data-s="${esc(a.상태)}">${esc(a.상태)}</span><span class="m">${[a.업종,a.접수시각,'끝번호 '+String(a.휴대폰).slice(-4),a.부가서비스?'부가 '+a.부가서비스.replace(/\s*\(.*?\)/g,''):''].filter(Boolean).map(esc).join(' · ')}${needs(a)?` · <span class="flag">${esc(needs(a))}</span>`:''}</span></button>`).join(''):'<div class="empty">해당하는 신청이 없어요.</div>';
+ panel();
+}
+function tmpl(a){
+ const n=a.가게이름,end=a.유료전환일||'(전환일)';
+ return {
+  '접수 확인':`[가게나와] ${n} 사장님, 신청 고맙습니다.\n오늘 안에 무료 가게 홈페이지를 만들어 보내 드릴게요. 7일 무료로 써 보시고, 이후 월 9,900원이에요. 약정은 없어요.`,
+  '전환 3일 전':`[가게나와] ${n} 사장님, 7일 무료 기간이 ${end}에 끝나요.\n계속 쓰시면 그날부터 월 9,900원이 청구돼요. 그만두시려면 이 메시지에 "그만"이라고 답해 주세요.`,
+  '유료 시작':`[가게나와] ${n} 사장님, 오늘부터 월 9,900원 기본 서비스가 시작됐어요. 매주 AI 검색 리포트를 카톡으로 보내 드릴게요.`
+ };
+}
+function panel(){
+ const a=D.apply.find(x=>x.접수번호===sel);
+ if(!a){$('panel').innerHTML='<div class="empty">왼쪽에서 신청을 고르면 자세히 보여요.</div>';return}
+ const notes=D.notes.filter(n=>n.휴대폰===a.휴대폰);
+ const T=tmpl(a);
+ $('panel').innerHTML=`<div class="panel">
+  <h2>${esc(a.가게이름)}</h2><div style="color:var(--sub)">${esc(a.접수번호)} · ${esc(a.접수시각)} 접수 · ${esc(a.경로)}</div>
+  <dl>
+   <dt>휴대폰</dt><dd><a href="tel:${esc(a.휴대폰)}">${esc(tel(a.휴대폰))}</a>${a.사장님성함?' · '+esc(a.사장님성함):''}</dd>
+   <dt>동네·업종</dt><dd>${esc(a.동네)} · ${esc(a.업종)}${a.주소?'<br><span style="color:var(--sub);font-size:14px">'+esc(a.주소)+'</span>':''}</dd>
+   <dt>대표 상품</dt><dd>${esc(a.대표상품)||'-'}</dd>
+   <dt>홈페이지</dt><dd>${esc(a.홈페이지디자인)||'-'}</dd>
+   <dt>부가 서비스</dt><dd>${esc(a.부가서비스)||'없음'}</dd>
+   <dt>체험·전환</dt><dd>${a.체험시작일?esc(a.체험시작일)+' 시작 → <b>'+esc(a.유료전환일)+'</b> 전환'+(a.상태==='체험 중'&&dd(a.유료전환일)!==null?' (D'+(dd(a.유료전환일)>=0?'-'+dd(a.유료전환일):'+'+(-dd(a.유료전환일)))+')':''):'아직 시작 전'}</dd>
+  </dl>
+  <h3 style="margin:0">상태</h3>
+  <div class="states">${STATES.map(s=>`<button type="button" class="btn s" data-st="${s}" aria-pressed="${a.상태===s}">${s}</button>`).join('')}</div>
+  <label style="font-weight:700;font-size:14px">체험 시작일 <input type="date" id="tstart" value="${esc(a.체험시작일)}"></label>
+  <div class="sec"><h3>담당 메모</h3><textarea id="memo">${esc(a.담당메모)}</textarea><button class="btn s" type="button" id="saveMemo" style="margin-top:6px">메모 저장</button></div>
+  <div class="sec"><h3>카톡 안내 문구 (복사해서 보내기)</h3>${Object.keys(T).map(k=>`<div style="display:flex;justify-content:space-between;align-items:center;margin-top:8px"><b style="font-size:14px">${k}</b><button class="btn s" type="button" data-copy="${k}">복사</button></div><div class="msg">${esc(T[k])}</div>`).join('')}</div>
+  <div class="sec"><h3>받은 사진·문구 ${notes.length}건</h3>${notes.length?notes.map(n=>`<div class="note"><div style="color:var(--sub);font-size:13px">${esc(n.받은시각)} · ${esc(n.번호)} ${n.처리?'· <b style="color:var(--ok)">'+esc(n.처리)+'</b>':''}</div>${esc(n.문구)}${n.사진?'<div>'+String(n.사진).split('\n').map((u,i)=>/^https:\/\//.test(u)?`<a href="${esc(u)}" target="_blank" rel="noopener">사진 ${i+1}</a> `:'').join('')+'</div>':''}<div><button class="btn s" type="button" data-nd="${esc(n.번호)}" data-v="${n.처리?'':'1'}" style="margin-top:6px">${n.처리?'반영 취소':'홈페이지에 반영함'}</button></div></div>`).join(''):'<p style="color:var(--sub);margin:0">아직 없어요.</p>'}</div>
+ </div>`;
+ $("panel")._T=T;
+}
+
+// ── 동작
+async function update(fields,msg){
+ const a=D.apply.find(x=>x.접수번호===sel);
+ const r=await call({action:'update',id:sel,fields});
+ if(!r.ok)return toast(r.error||'저장 못 했어요');
+ if(DEMO){Object.assign(a,fields);if(fields.상태==='체험 중'&&!a.체험시작일)fields.체험시작일=today();if(fields.체험시작일){a.체험시작일=fields.체험시작일;a.유료전환일=new Date(new Date(fields.체험시작일+'T00:00:00Z').getTime()+7*864e5).toISOString().slice(0,10)}draw()}
+ else await load();
+ toast(msg||'저장했어요');
+}
+$('kpi').addEventListener('click',e=>{const b=e.target.closest('[data-f]');if(b){filter=b.dataset.f;draw()}});
+$('q').addEventListener('input',draw);
+$('list').addEventListener('click',e=>{const b=e.target.closest('[data-id]');if(b){sel=b.dataset.id;draw();if(innerWidth<900)$('panel').scrollIntoView({behavior:'smooth'})}});
+$('panel').addEventListener('click',async e=>{
+ const s=e.target.closest('[data-st]');if(s)return update({상태:s.dataset.st},'상태를 ‘'+s.dataset.st+'’로 바꿨어요');
+ if(e.target.id==='saveMemo')return update({담당메모:$('memo').value},'메모를 저장했어요');
+ const c=e.target.closest('[data-copy]');if(c){try{await navigator.clipboard.writeText($('panel')._T[c.dataset.copy]);toast('복사했어요. 카톡에 붙여 넣으세요')}catch(x){toast('복사가 막혀 있어요. 길게 눌러 복사해 주세요')}return}
+ const n=e.target.closest('[data-nd]');if(n){const r=await call({action:'noteDone',id:n.dataset.nd,done:!!n.dataset.v});if(!r.ok)return toast(r.error);if(DEMO){const x=D.notes.find(y=>y.번호===n.dataset.nd);x.처리=n.dataset.v?'반영 '+today():'';draw()}else load()}
+});
+$('panel').addEventListener('change',e=>{if(e.target.id==='tstart'&&e.target.value)update({체험시작일:e.target.value},'체험 시작일을 바꿨어요. 전환일도 7일 뒤로 맞췄어요')});
+$('csv').addEventListener('click',()=>{
+ const h=Object.keys(D.apply[0]||{});if(!h.length)return;
+ const q=v=>'"'+String(v==null?'':v).replace(/"/g,'""')+'"';
+ const csv='\ufeff'+[h.map(q).join(',')].concat(D.apply.map(a=>h.map(k=>q(k==='휴대폰'?'\t'+a[k]:a[k])).join(','))).join('\n');
+ const l=document.createElement('a');l.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));l.download='가게나와_신청_'+today()+'.csv';l.click();
+});
+function enter(){$('login').classList.add('hide');$('app').classList.remove('hide');['refresh','logout'].forEach(i=>$(i).classList.remove('hide'));$('demoTag').classList.toggle('hide',!DEMO);load()}
+$('login').addEventListener('submit',async e=>{
+ e.preventDefault();$('lerr').textContent='';
+ if(!window.GN_API){$('lerr').textContent='아직 접수 서버가 연결되지 않았어요. 예시 데이터로 둘러보세요.';return}
+ KEY=$('key').value.trim();
+ try{const r=await call({action:'list'});if(!r.ok){$('lerr').textContent=r.error;return}
+  if($('remember').checked)localStorage.setItem('gnk',KEY);else sessionStorage.setItem('gnk',KEY);D=r;enter()}
+ catch(x){$('lerr').textContent='서버에 닿지 못했어요. 잠시 뒤 다시 해 주세요.'}
+});
+$('demoBtn').addEventListener('click',()=>{DEMO=true;enter()});
+$('refresh').addEventListener('click',load);
+$('logout').addEventListener('click',()=>{localStorage.removeItem('gnk');sessionStorage.removeItem('gnk');location.reload()});
+const saved=localStorage.getItem('gnk')||sessionStorage.getItem('gnk');
+if(new URLSearchParams(location.search).has('demo')){DEMO=true;enter()}
+else if(saved&&window.GN_API){KEY=saved;enter()}
+})();
+</script>
+</body>
+</html>
