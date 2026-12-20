@@ -31,6 +31,8 @@ input:focus,select:focus,button:focus-visible,.pick:focus-visible{outline:3px so
 .btn{display:inline-flex;align-items:center;justify-content:center;width:100%;min-height:58px;padding:0 24px;font:inherit;font-weight:700;color:#fff;background:var(--navy);border:0;border-radius:12px;cursor:pointer}
 .btn:hover{background:var(--navy-d)}
 .btn.ghost{background:transparent;color:var(--navy);border:2px solid var(--navy)}
+.back{display:inline-flex;align-items:center;gap:4px;min-height:44px;margin:0 0 8px;padding:0 14px 0 10px;font:inherit;font-size:16px;font-weight:700;color:var(--navy);background:#fff;border:2px solid var(--line);border-radius:999px;cursor:pointer}
+.back:hover{border-color:var(--navy)}
 .link{background:none;border:0;padding:0;font:inherit;color:var(--navy);text-decoration:underline;cursor:pointer;font-size:16px}
 .note{font-size:15px;color:var(--sub);text-align:center;margin:12px 0 0}
 .alert{background:#FDF7EC;border:1px solid #F0C48B;color:#8A4B0F;border-radius:12px;padding:12px 16px;margin:0 0 16px;font-size:16px}
@@ -141,9 +143,15 @@ function dump(){
   document.getElementById('dump').textContent = JSON.stringify(d,null,2);
 }
 
-function render(){
+let shown = null, hist = [];
+function render(fromPop){
+  if (!fromPop && shown && S.step !== shown){
+    if (S.step === 'find') hist = [];
+    else { hist.push(shown); try{ history.pushState({s:S.step}, ''); }catch(e){} }
+  }
+  shown = S.step;
   const v = VIEWS[S.step]();
-  app.innerHTML = v;
+  app.innerHTML = (S.step !== 'find' ? `<button class="back" id="back" type="button">← 뒤로</button>` : '') + v;
   dump();
   const f = app.querySelector('[data-focus]'); if (f) f.focus();
 }
@@ -410,6 +418,7 @@ function startConfirm(){
 
 app.addEventListener('click', e => {
   const t = e.target.closest('button'); if (!t) return;
+  if (t.id==='back'){ goBack(); return; }
   if (t.id==='geo'){ S.name = app.querySelector('#name').value; S.dong='판교동'; render(); app.querySelector('#name').focus(); return; }
   if (t.dataset.go){ S.err={}; S.step=t.dataset.go; return render(); }
   if (t.dataset.pick!==undefined){ S.manual=false; S.place=S._list[+t.dataset.pick]; return startConfirm(); }
@@ -431,6 +440,14 @@ app.addEventListener('click', e => {
   }
   if (t.dataset.addon!==undefined){ const i=+t.dataset.addon; S.addons[i]=!S.addons[i]; return render(); }
   if (t.id==='restart'){ Object.assign(S,{step:'find',name:'',dong:'',place:null,cat:'',products:[],hoursOk:null,phone:'',who:'',agree:false,ad:false,manual:false,err:{},faq:'',addons:[]}); return render(); }
+});
+function goBack(){
+  if (hist.length){ try{ history.back(); return; }catch(e){} }
+  S.err={}; S.step='find'; render(true); window.scrollTo(0,0);
+}
+window.addEventListener('popstate', () => {
+  S.err = {}; S.step = hist.pop() || 'find';
+  render(true); window.scrollTo(0,0);
 });
 app.addEventListener('change', e => {
   if (e.target.id==='cat'){ S.cat=e.target.value; S.products=(PRODUCTS[S.cat]||[]).slice(0,3); render(); }
