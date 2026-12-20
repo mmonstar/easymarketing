@@ -14,9 +14,9 @@ body{margin:0;background:var(--bg);color:var(--text);font-family:'Noto Sans KR',
 header{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
 .logo{display:flex;align-items:center;gap:8px;font-weight:900;font-size:22px;color:var(--navy);letter-spacing:-.02em}
 .logo svg{width:34px;height:34px;flex:none}
-.logo span{display:block;font-weight:500;font-size:13px;color:var(--sub);letter-spacing:0;line-height:1.2}
+.logo span{display:block;font-weight:500;font-size:14px;color:var(--sub);letter-spacing:0;line-height:1.2}
 .logo div{line-height:1.15}
-.demo{font-size:13px;color:var(--orange);font-weight:700;background:#fff;border:1px solid var(--orange);border-radius:999px;padding:2px 10px}
+.demo{font-size:14px;color:var(--orange);font-weight:700;background:#fff;border:1px solid var(--orange);border-radius:999px;padding:2px 10px}
 .steps{display:flex;gap:6px;margin:28px 0 8px}
 .steps i{flex:1;height:6px;border-radius:3px;background:var(--line)}
 .steps i.on{background:var(--pink)}
@@ -35,7 +35,7 @@ input:focus,select:focus,button:focus-visible,.pick:focus-visible{outline:3px so
 .btn.ghost{background:transparent;color:var(--navy);border:2px solid var(--navy)}
 .back{display:inline-flex;align-items:center;gap:4px;min-height:44px;margin:0 0 8px;padding:0 14px 0 10px;font:inherit;font-size:16px;font-weight:700;color:var(--navy);background:#fff;border:2px solid var(--line);border-radius:999px;cursor:pointer}
 .back:hover{border-color:var(--navy)}
-.link{background:none;border:0;padding:0;font:inherit;color:var(--navy);text-decoration:underline;cursor:pointer;font-size:16px}
+.link{background:none;border:0;padding:0;min-height:44px;font:inherit;color:var(--navy);text-decoration:underline;cursor:pointer;font-size:16px}
 .note{font-size:15px;color:var(--sub);text-align:center;margin:12px 0 0}
 .alert{background:#FDF7EC;border:1px solid #F0C48B;color:#8A4B0F;border-radius:12px;padding:12px 16px;margin:0 0 16px;font-size:16px}
 .list{display:grid;gap:12px}
@@ -43,7 +43,7 @@ input:focus,select:focus,button:focus-visible,.pick:focus-visible{outline:3px so
 .pick:hover{border-color:var(--navy)}
 .pick strong{font-size:19px}
 .pick .meta{font-size:15px;color:var(--sub);margin-top:2px}
-.badge{display:inline-block;font-size:13px;font-weight:700;padding:1px 8px;border-radius:6px;background:var(--soft);color:var(--navy);margin-left:6px;vertical-align:2px}
+.badge{display:inline-block;font-size:14px;font-weight:700;padding:1px 8px;border-radius:6px;background:var(--soft);color:var(--navy);margin-left:6px;vertical-align:2px}
 .chips{display:flex;flex-wrap:wrap;gap:8px}
 .chip{min-height:44px;padding:0 16px;border-radius:999px;border:2px solid var(--line);background:#fff;font:inherit;font-size:16px;cursor:pointer;color:var(--body)}
 .chip[aria-pressed=true]{border-color:var(--navy);background:var(--soft);color:var(--navy);font-weight:700}
@@ -97,14 +97,16 @@ input:focus,select:focus,button:focus-visible,.pick:focus-visible{outline:3px so
 .chat{background:var(--navy);border-radius:22px;padding:20px;margin:0 0 20px;color:#fff;display:grid;gap:12px}
 .chat .you{justify-self:end;background:#fff;color:var(--navy);border-radius:18px 18px 4px 18px;padding:10px 16px;font-weight:700;max-width:85%}
 .chat .ai{background:#0f3646;border-radius:18px 18px 18px 4px;padding:14px 16px;max-width:92%}
-.chat small{display:block;font-size:13px;color:#9fc0cc;margin-bottom:6px}
+.chat small{display:block;font-size:14px;color:#9fc0cc;margin-bottom:6px}
 .chat ol{margin:0;padding-left:22px}.chat li{margin:4px 0;color:#c9e3ec}
 .chat li.me{color:#fff;font-weight:900}
-.chat li.me em{font-style:normal;font-size:13px;background:var(--pink);color:#fff;border-radius:999px;padding:1px 8px;margin-left:6px;vertical-align:2px}
-.chat .cap{font-size:13px;color:#9fc0cc;margin:0}
+.chat li.me em{font-style:normal;font-size:14px;background:var(--pink);color:#fff;border-radius:999px;padding:1px 8px;margin-left:6px;vertical-align:2px}
+.chat .cap{font-size:14px;color:#9fc0cc;margin:0}
 .addr{background:#fff;border:3px solid var(--pink);border-radius:14px;padding:12px 16px;font-weight:700;font-size:18px;overflow-wrap:anywhere;display:flex;gap:8px;align-items:center}
 .addr b{color:var(--orange)}
 .addr i{width:12px;height:14px;border:2px solid var(--navy);border-radius:3px;flex:none}
+.copy{background:var(--soft);border:2px dashed var(--navy);border-radius:12px;padding:12px 16px;font-weight:700;margin:8px 0;overflow-wrap:anywhere}
+.btn.pink{background:var(--orange)}.btn.pink:hover{background:#b30e50}
 @media (min-width:640px){.addon{grid-template-columns:1fr 1fr 1fr}}
 @media (min-width:640px){.cols{grid-template-columns:1fr 1fr 1fr}}
 </style>
@@ -124,21 +126,31 @@ input:focus,select:focus,button:focus-visible,.pick:focus-visible{outline:3px so
 const PLACES = [
   {id:'k001', name:'두번째방앗간', addr:'경기 성남시 분당구 판교공원로1길 10 (판교동)', dong:'판교동 서판교', cat:'방앗간·참기름', tel:'2122', src:'카카오맵', hours:'10:00~18:00', web:false},
 ];
-const CATS = ['방앗간·참기름','떡·반찬','정육·수산','농산물·건어물','식당·카페','공방·체험','기타'];
+const CATS = ['방앗간·참기름','떡·한과','반찬·김치','정육·수산','농산물·건어물','식당','카페·빵·디저트','꽃·식물','공방·체험','미용·뷰티','기타'];
+const BLOCK_CAT = /미용|뷰티|헤어|네일|피부|왁싱|속눈썹/;
 const PRODUCTS = {
-  '방앗간·참기름':['참기름','들기름','고춧가루','미숫가루','떡'],
-  '떡·반찬':['떡','반찬','김치','전'],
-  '정육·수산':['한우','돼지고기','생선','회'],
-  '농산물·건어물':['멸치','건어물','잡곡','과일'],
-  '식당·카페':['대표 메뉴','커피','디저트'],
+  '방앗간·참기름':['참기름','들기름','고춧가루','미숫가루','답례품'],
+  '떡·한과':['답례떡','백설기','인절미','돌떡','송편'],
+  '반찬·김치':['오늘의 반찬','김치','전','국'],
+  '정육·수산':['한우','한돈','선물세트','생선','회'],
+  '농산물·건어물':['멸치','잡곡','견과','제철 과일','선물세트'],
+  '식당':['대표 메뉴','점심 메뉴','포장'],
+  '카페·빵·디저트':['커피','디저트','케이크','빵'],
+  '꽃·식물':['꽃다발','꽃바구니','화분','개업 화환'],
   '공방·체험':['원데이 클래스','수제품','체험'],
+  '미용·뷰티':[],
   '기타':[]
 };
+// 결과 질문에 쓰는 '손님이 부르는 말'
+const CALL = {'방앗간·참기름':'방앗간','떡·한과':'떡집','반찬·김치':'반찬가게','정육·수산':'정육점','농산물·건어물':'건어물 가게','식당':'맛집','카페·빵·디저트':'카페','꽃·식물':'꽃집','공방·체험':'공방','기타':'가게'};
+// 상호 이름으로 업종 짐작 (직접 등록 기본값)
+const GUESS = [[/방앗간|방아간|기름/,'방앗간·참기름'],[/떡|한과/,'떡·한과'],[/반찬|김치/,'반찬·김치'],[/정육|한우|축산|수산|생선|횟/,'정육·수산'],[/건어물|과일|청과|농산|잡곡/,'농산물·건어물'],[/카페|커피|빵|베이커리|제과|디저트|케이크/,'카페·빵·디저트'],[/꽃|플라워|화원|식물/,'꽃·식물'],[/공방|클래스|스튜디오/,'공방·체험'],[/식당|국수|김밥|밥|분식|국밥|순대/,'식당'],[/미용|헤어|네일|피부|왁싱|뷰티/,'미용·뷰티']];
+const guessCat = n => (GUESS.find(g=>g[0].test(n))||[,'기타'])[1];
 
-const S = {step:'find', name:'', dong:'', place:null, cat:'', products:[], hoursOk:null, phone:'', who:'', agree:false, ad:false, manual:false, err:{}, faq:'', addons:[]};
+const S = {step:'find', name:'', dong:'', place:null, cat:'', cat2:'', products:[], split:'', hoursOk:null, phone:'', who:'', agree:false, ad:false, manual:false, err:{}, faq:'', addons:[]};
 const app = document.getElementById('app');
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const norm = s => s.replace(/\s/g,'').replace(/방아간/g,'방앗간');
+const norm = s => s.replace(/\s/g,'').replace(/방아간/g,'방앗간').replace(/반찬집/g,'반찬가게').replace(/떡방(?!앗간)/g,'떡집');
 
 function steps(n, label){
   return `<div class="steps" aria-hidden="true">${[1,2,3].map(i=>`<i class="${i<=n?'on':''}"></i>`).join('')}</div><p class="stepname">${n}/3 ${label}</p>`;
@@ -149,7 +161,7 @@ function dump(){
     가게이름:S.name, 동네:S.dong,
     선택한가게: S.place ? {장소ID:S.place.id, 상호:S.place.name, 주소:S.place.addr, 출처:S.place.src} : null,
     직접입력: S.manual || undefined,
-    업종:S.cat||null, 대표상품:S.products, 영업시간확인: S.hoursOk,
+    업종:S.cat||null, 함께파는업종:S.cat2||null, 대표상품:S.products, 영업시간확인: S.hoursOk,
     휴대폰: S.phone ? S.phone.replace(/\d(?=\d{4})/g,'*') : null, 호칭:S.who||null,
     개인정보동의:S.agree, 광고수신동의:S.ad
   };
@@ -207,27 +219,29 @@ pick(){
   return `${steps(1,'가게 찾기')}
   <h1>이 가게가 맞나요?</h1>
   ${same?`<div class="alert">‘${esc(S.name)}’ 이름의 가게가 ${all.length}곳 있어요. ${esc(S.dong)}에 가까운 순서로 보여드려요.</div>`:''}
-  ${list.length?'':`<div class="alert">${esc(S.dong)}에서 ‘${esc(S.name)}’을(를) 지도에서 찾지 못했어요.</div>`}
+  ${S.split?`<div class="alert">‘${esc(S.split)}’을(를) 동네로 알아들었어요. 아니면 <button class="link" data-go="find">다시 입력</button>해 주세요.</div>`:''}
+  ${list.length?'':`<div class="alert">체험판은 아직 지도 검색이 연결되지 않아 예시 가게(판교 두번째방앗간)만 찾을 수 있어요. 아래 ‘이 중에 없어요’를 누르면 주소와 업종만으로 결과를 보여드려요.</div>`}
   <div class="list" role="list">
     ${list.map((p,i)=>`<button class="pick" role="listitem" data-pick="${i}" ${i===0?'data-focus':''}>
       <strong>${esc(p.name)}</strong><span class="badge">${esc(p.cat)}</span>
       <div class="meta">${esc(p.addr)}</div>
       <div class="meta">전화 ****-${esc(p.tel)} · ${esc(p.src)}</div>
     </button>`).join('')}
-    <button class="pick" data-none ${list.length?'':'data-focus'}><strong>이 중에 없어요</strong><div class="meta">지도에 아직 없으면 직접 등록부터 도와드려요</div></button>
+    <button class="pick" data-none ${list.length?'':'data-focus'}><strong>이 중에 없어요</strong><div class="meta">주소와 업종만 알려주시면 이어서 볼 수 있어요</div></button>
   </div>
   <p class="note"><button class="link" data-go="find">← 다시 찾기</button></p>`;
 },
 manual(){
   return `${steps(1,'가게 찾기')}
-  <h1>지도에 아직 없는 것 같아요</h1>
-  <p class="lead">손님이 지도와 AI에서 찾을 수 있게 등록부터 도와드릴게요. 세 가지만 알려주세요.</p>
+  <h1>가게 정보를 알려주세요</h1>
+  <p class="lead">세 가지만 알려주시면 바로 결과를 보여드려요. 지도에 아직 없는 가게라면 등록부터 도와드려요.</p>
   <form class="card" id="f-manual" novalidate>
     <div class="field"><label class="f" for="m-addr">가게 주소</label>
       <input type="text" id="m-addr" placeholder="예) 서울 마포구 망원로 00" data-focus>
       ${S.err.addr?`<p class="err">⚠ ${S.err.addr}</p>`:''}</div>
     <div class="field"><label class="f" for="m-cat">업종</label>
-      <select id="m-cat">${CATS.map(c=>`<option>${c}</option>`).join('')}</select></div>
+      <select id="m-cat">${CATS.map(c=>`<option ${c===guessCat(S.name)?'selected':''}>${c}</option>`).join('')}</select>
+      <p class="hint">두 가지를 함께 하시면(예: 방앗간+떡) 주로 파는 쪽을 골라 주세요. 다음 화면에서 함께 파는 것도 넣을 수 있어요.</p></div>
     <div class="field"><label class="f" for="m-tel">가게 전화 (선택)</label>
       <input type="tel" id="m-tel" placeholder="02-000-0000"></div>
     <button class="btn" type="submit">다음</button>
@@ -239,23 +253,26 @@ blocked(){
   <button class="btn ghost" data-go="find">다른 가게 찾기</button></div>`;
 },
 confirm(){
-  const p = S.place, recs = PRODUCTS[S.cat]||[];
+  const p = S.place, recs = [...new Set((PRODUCTS[S.cat]||[]).concat(PRODUCTS[S.cat2]||[]))];
   const extra = S.products.filter(x=>!recs.includes(x));
   return `${steps(2,'가게 확인')}
   <h1>${esc(p.name)}</h1>
-  <p class="lead">${esc(p.addr)}<br>지도 정보로 미리 채워 두었어요. 다른 곳만 고쳐주세요.</p>
+  <p class="lead">${esc(p.addr)}<br>${S.manual?'알려주신 정보로 채워 두었어요. 다른 곳만 고쳐주세요.':'지도 정보로 미리 채워 두었어요. 다른 곳만 고쳐주세요.'}</p>
   <div class="card">
     <div class="field"><label class="f" for="cat">업종</label>
-      <select id="cat">${CATS.map(c=>`<option ${c===S.cat?'selected':''}>${c}</option>`).join('')}</select></div>
+      <select id="cat">${CATS.filter(c=>!BLOCK_CAT.test(c)).map(c=>`<option ${c===S.cat?'selected':''}>${c}</option>`).join('')}</select></div>
+    <div class="field"><label class="f" for="cat2">함께 파는 것이 있나요? (선택)</label>
+      <select id="cat2"><option value="">없어요</option>${CATS.filter(c=>c!==S.cat&&c!=='기타'&&!BLOCK_CAT.test(c)).map(c=>`<option ${c===S.cat2?'selected':''}>${c}</option>`).join('')}</select>
+      <p class="hint">예) 방앗간에서 떡도 하시면 ‘떡·한과’를 고르세요. 상품 칸에 같이 나와요.</p></div>
     <div class="field">
       <p class="f" style="font-weight:700;margin:0 0 4px" id="pl">손님이 주로 찾는 상품 (최대 3개)</p>
-      <p class="hint" style="margin:0 0 10px">AI에 “${esc(S.dong)} ${esc(S.products[0]||'상품')} 파는 곳”처럼 물어볼 때 쓰여요.</p>
+      <p class="hint" style="margin:0 0 10px">AI에 “${esc(S.dong)} ${esc(S.products[0]||'상품')} 파는 곳”처럼 물어볼 때 쓰여요.${recs.length?'':' 아래 칸에 직접 적어 주세요.'}</p>
       <div class="chips" role="group" aria-labelledby="pl">
         ${recs.concat(extra).map(x=>`<button type="button" class="chip" aria-pressed="${S.products.includes(x)}" data-prod="${esc(x)}">${esc(x)}</button>`).join('')}
       </div>
       <div class="row" style="margin-top:10px">
         <label class="sr" for="add">상품 직접 입력</label>
-        <input type="text" id="add" placeholder="직접 입력 (예: 들깨가루)">
+        <input type="text" id="add" placeholder="${S.cat==='방앗간·참기름'?'예: 들깨가루':'상품 직접 입력'}" ${recs.length?'':'data-focus'}>
         <button type="button" class="btn ghost" id="add-btn">추가</button>
       </div>
       ${S.err.prod?`<p class="err">⚠ ${S.err.prod}</p>`:''}
@@ -277,7 +294,7 @@ result(){
   const p = S.place, d = S.dong, pr = S.products;
   const qs = [
     [`${d} ${pr[0]} 파는 곳`, false],
-    [`${d} ${p.cat.split('·')[0]} 추천`, false],
+    [`${d} ${CALL[S.cat]||CALL[p.cat]||'가게'} 추천`, false],
     [`${p.name} 영업시간`, !!p.hours && S.hoursOk!==false],
     [`${p.name} 위치`, !S.manual],
     [`${d} ${pr[1]||pr[0]} 어디서 사?`, false],
@@ -287,14 +304,16 @@ result(){
   const ok = qs.filter(q=>q[1]===true).length;
   const notReady = [];
   if (real) notReady.push('AI가 영업시간을 다른 가게(속초) 정보로 틀리게 답해요','카카오맵 업종이 ‘식품판매’로 되어 있고 전화·월요일 휴무가 없어요','‘두번째방아간’ 철자로 찾으면 안 나와요');
-  if (S.manual) notReady.push('지도에 가게가 등록되어 있지 않아요');
+  if (S.manual) notReady.push('지도 3곳에 가게가 맞게 올라가 있는지 가입 후 확인해요');
   if (!p.hours) notReady.push('지도에 영업시간이 비어 있어요');
   if (S.hoursOk===false) notReady.push('지도 영업시간이 실제와 달라요');
   if (!p.web) notReady.push('AI가 읽을 가게 소개 페이지가 없어요');
   if (real) notReady.push('돌잔치·결혼식 답례품 주문 정보가 검색에 없어요'); else notReady.push(`‘${pr.join(', ')}’를 판다는 정보가 AI에 없어요`);
+  if (S.cat2) notReady.push(`함께 파는 ‘${S.cat2}’ 정보가 따로 정리돼 있지 않아요`);
   return `${steps(3,'결과')}
   <h1>${esc(p.name)}의 AI 노출 결과</h1>
-  <p class="lead">손님이 AI에 물어볼 만한 질문 5개를 확인했어요. <span style="font-size:14px;color:var(--sub)">${real?'(2026년 12월 20일 카카오맵·빙 AI 답변으로 직접 확인)':'(체험용 예시 결과)'}</span></p>
+  <p class="lead">손님이 AI에 물어볼 만한 질문 5개를 확인했어요. <span style="font-size:14px;color:var(--sub)">${real?'(2026년 12월 20일 카카오맵·빙 AI 답변으로 직접 확인)':'(체험용 예시예요. 가입하면 이 질문들을 실제로 확인해 드려요)'}</span></p>
+  <button class="btn pink" data-go="apply" style="margin:0 0 16px">이 결과로 신청하기</button>
   <div class="card">
     <div style="display:flex;align-items:baseline;gap:12px;margin-bottom:8px"><span class="score">${ok}/5</span><span>질문에서 우리 가게가 나왔어요</span></div>
     ${qs.map(q=>`<div class="q"><span>“${esc(q[0])}”</span><span class="${q[1]===true?'ok':'no'}">${q[1]===true?'✓ 나옴':q[1]==='bad'?'⚠ 틀린 답':'✕ 안 나옴'}</span></div>`).join('')}
@@ -312,7 +331,22 @@ result(){
     <div class="addr"><i></i><span>gagenawa.kr/<b>${esc(norm(p.name))}</b></span></div>
     <p class="hint" style="margin:6px 0 16px">명함·전단·QR에 그대로 쓰면 돼요. 카톡으로 보낼 땐 깨지지 않는 영문 주소(gagenawa.kr/${p.id==='k001'?'2ndmill':slug(p.name)})도 같이 드려요.</p>
     <button class="btn" data-go="page">가입하면 보는 ‘내 가게 페이지’ 미리 보기</button>
+    <button class="btn pink" data-go="apply" style="margin-top:10px">신청하기</button>
   </div>`;
+},
+apply(){
+  const p = S.place, msg = `[가게나와 신청] ${p.name} / ${S.dong} / ${S.cat}${S.cat2?'+'+S.cat2:''} / ${S.products.join(', ')}`;
+  S._msg = msg;
+  return `${steps(3,'신청')}
+  <h1>카톡 한 줄이면 신청돼요</h1>
+  <div class="card">
+    <p style="margin:0 0 8px">체험판이라 이 화면에서 바로 접수되지는 않아요. 아래 내용을 복사해서 이 링크를 보내드린 카톡에 붙여 넣어 주세요. Store 매니저가 이어서 도와드려요.</p>
+    <div class="copy" id="msg">${esc(msg)}</div>
+    <button class="btn" id="copy" type="button">복사하기</button>
+    <p class="hint" id="copied" role="status"></p>
+    <div class="alert" style="margin-top:16px">7일 써 보신 뒤 <strong>월 9,900원</strong>으로 바뀌어요. 바뀌기 3일 전에 먼저 알려드리고, 약정은 없어요.</div>
+  </div>
+  <p class="note"><button class="link" data-go="result">← 결과로 돌아가기</button></p>`;
 },
 done(){
   return `<h1 style="margin-top:32px">신청이 접수됐어요</h1>
@@ -390,8 +424,10 @@ function faqBox(){
     <p style="margin-top:12px">답이 없으면 이 링크를 보내드린 카톡으로 물어봐 주세요. 사람이 직접 답해 드려요.</p>
   </div>`;
 }
-const QWORD = /[?？]|얼마|가격|비용|어떻게|무엇|뭐|왜|진짜|정말|보장|되나요|있나요|하나요|인가요|나요|까요|해지|환불|비밀번호|챗\s?gpt|지피티/i;
-const REGION = /(\S+(동|시장|읍|면|리|역|구))$/;
+// 질문인지: 물음표, 질문형 끝말, 질문 단어로 시작하는 문장, 서비스 문의 단어만 질문으로 본다 (상호 속 '진짜·왜·가격'은 질문 아님)
+const QWORD = /[?？]|(나요|까요|가요|예요|에요|어요|해요|돼요|되요|죠|니|래요|할래|인데)\s*$|^(얼마|어떻게|왜|뭐|무엇|진짜|정말|혹시)(\s|$)|해지|환불|비밀번호|챗\s?gpt|지피티/i;
+const REGION = /^(\S{1,8}(동|시장|읍|면|역|구))$/;
+const NOT_REGION = /^(친구|공구|문구|가구|완구|도구|운동|감동|자동|이동|행동|활동|소동|정동진|식구|입구|출구)$/;
 
 app.addEventListener('submit', e => {
   e.preventDefault(); S.err = {};
@@ -400,11 +436,12 @@ app.addEventListener('submit', e => {
     S.name = app.querySelector('#name').value.trim();
     S.dong = app.querySelector('#dong').value.trim();
     S.faq = '';
+    S.split = '';
     if (QWORD.test(S.name)){ S.faq = S.name; S.name = ''; return render(); }
     if (!S.dong){
       const words = S.name.split(/\s+/);
-      const i = words.findIndex(w=>REGION.test(w));
-      if (words.length>1 && i>=0){ S.dong = words.splice(i,1)[0]; S.name = words.join(' '); }
+      const i = words.findIndex(w=>REGION.test(w) && !NOT_REGION.test(w));
+      if (words.length>1 && i>=0){ S.dong = words.splice(i,1)[0]; S.name = words.join(' '); S.split = S.dong; }
     }
     if (!S.name) S.err.name = '가게 이름을 넣어주세요';
     if (!S.dong) S.err.dong = '같은 이름의 가게와 구별하려면 동네가 필요해요';
@@ -430,10 +467,10 @@ app.addEventListener('submit', e => {
 
 function startConfirm(){
   const p = S.place;
-  if (p.cat==='미용실'){ S.blockReason='미용실은 네이버 예약으로 이미 관리하는 곳이 많아 지금은 받지 않고 있어요. 방앗간, 반찬가게, 시장 가게처럼 동네 독립 가게를 먼저 돕고 있어요.'; S.step='blocked'; return render(); }
+  if (BLOCK_CAT.test(p.cat) || BLOCK_CAT.test(p.name)){ S.blockReason='미용실·네일 같은 미용 업종은 네이버 예약으로 이미 관리하는 곳이 많아 지금은 받지 않고 있어요. 방앗간, 반찬가게, 시장 가게처럼 동네 독립 가게를 먼저 돕고 있어요.'; S.step='blocked'; return render(); }
   const branches = PLACES.filter(x=>norm(x.name)===norm(p.name)).length;
   if (branches>=3){ S.blockReason='같은 상호의 지점이 여러 곳이라 본사 운영 매장으로 보여요. 지금은 동네 독립 가게만 돕고 있어요.'; S.step='blocked'; return render(); }
-  S.cat = p.cat; S.products = p.id==='k001'?['참기름','들기름']:(PRODUCTS[S.cat]||[]).slice(0,3); S.hoursOk = null;
+  S.cat = CATS.includes(p.cat)?p.cat:'기타'; S.cat2 = ''; S.products = p.id==='k001'?['참기름','들기름']:(S.cat==='카페·빵·디저트'&&/빵|베이커리|제과/.test(p.name)?['빵','케이크','디저트']:(PRODUCTS[S.cat]||[]).slice(0,3)); S.hoursOk = null;
   S.step = 'confirm'; render();
 }
 
@@ -460,7 +497,8 @@ app.addEventListener('click', e => {
     S.err={}; S.step='result'; render(); window.scrollTo(0,0); return;
   }
   if (t.dataset.addon!==undefined){ const i=+t.dataset.addon; S.addons[i]=!S.addons[i]; return render(); }
-  if (t.id==='restart'){ Object.assign(S,{step:'find',name:'',dong:'',place:null,cat:'',products:[],hoursOk:null,phone:'',who:'',agree:false,ad:false,manual:false,err:{},faq:'',addons:[]}); return render(); }
+  if (t.id==='copy'){ const done=m=>{const c=app.querySelector('#copied'); if(c) c.textContent=m;}; try{ navigator.clipboard.writeText(S._msg).then(()=>done('복사했어요. 카톡에 붙여 넣어 주세요.'),()=>done('길게 눌러 직접 복사해 주세요.')); }catch(err){ done('길게 눌러 직접 복사해 주세요.'); } return; }
+  if (t.id==='restart'){ Object.assign(S,{step:'find',name:'',dong:'',place:null,cat:'',cat2:'',split:'',products:[],hoursOk:null,phone:'',who:'',agree:false,ad:false,manual:false,err:{},faq:'',addons:[]}); return render(); }
 });
 function goBack(){
   if (hist.length){ try{ history.back(); return; }catch(e){} }
@@ -471,7 +509,8 @@ window.addEventListener('popstate', () => {
   render(true); window.scrollTo(0,0);
 });
 app.addEventListener('change', e => {
-  if (e.target.id==='cat'){ S.cat=e.target.value; S.products=(PRODUCTS[S.cat]||[]).slice(0,3); render(); }
+  if (e.target.id==='cat'){ S.cat=e.target.value; if(S.cat2===S.cat) S.cat2=''; if(!S.products.length) S.products=(PRODUCTS[S.cat]||[]).slice(0,3); render(); }
+  if (e.target.id==='cat2'){ S.cat2=e.target.value; render(); }
 });
 
 const H = window.claude?.hot;
