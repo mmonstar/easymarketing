@@ -427,7 +427,7 @@ result(){
   <button class="btn pink" data-go="apply" style="margin:0 0 16px">이 결과로 신청하기</button>
   <div class="card">
     <div style="display:flex;align-items:baseline;gap:12px;margin-bottom:8px"><span class="score">${ok}/5</span><span>질문에서 우리 가게가 나왔어요</span></div>
-    ${qs.map(q=>`<div class="q"><span>“${esc(q[0])}”</span><span class="${q[1]===true?'ok':'no'}">${q[1]===true?'✓ 나옴':q[1]==='bad'?'⚠ 틀린 답':'✕ 안 나옴'}</span></div>`).join('')}
+    ${qs.map(q=>`<div class="q"><span>“${esc(q[0])}”</span><span class="${q[1]===true?'ok':'no'}">${q[1]===true?'✓ 나옴':q[1]==='bad'?'⚠ 틀린 답':'✕ 아직 안 나옴'}</span></div>`).join('')}
     <div class="cols">
       <div><h3>준비 안 된 것</h3><ul>${notReady.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>
       <div><h3>필요한 것</h3><ul><li>지도 3곳 정보 맞추기</li><li>상품·영업시간이 담긴 가게 페이지</li><li>AI가 읽는 가게 정보(JSON-LD)</li></ul></div>
@@ -495,7 +495,7 @@ page(){
   <div class="card sec">
     <h2>AI 질문 5개 중 우리 가게가 나온 수</h2>
     <div class="trend">${weeks.map(w=>`<div><span>${w[0]}</span><span class="bar"><i class="${w[2]?'':'plan'}" style="width:${w[1]*20}%"></i></span><span>${w[2]?w[1]+'/5':'확인 전'}</span></div>`).join('')}</div>
-    <p class="hint">빗금 막대는 아직 확인 전인 주예요. 실제 결과가 나오면 채워지고, 나오지 않으면 이유와 다음 조치를 함께 적어 드려요. AI 답변은 AI 회사가 정하기 때문에 노출을 약속하지는 않아요.</p>
+    <p class="hint">빗금 막대는 아직 확인 전인 주예요. 실제 결과가 나오면 채워지고, 나오지 않으면 이유와 다음 조치를 함께 적어 드려요.</p>
   </div>
   <div class="card sec">
     <h2>매주 월요일 받는 알림톡 리포트</h2>
@@ -545,11 +545,11 @@ const slug = n => 'shop' + (Math.abs([...n].reduce((a,c)=>a*31+c.charCodeAt(0)|0
 
 const FAQ = [
   [/얼마|가격|비용|요금|돈|유료|무료/, '얼마예요?', '진단은 무료예요. 결과를 받아보고 7일 동안 써 보신 뒤 월 9,900원으로 바뀌어요. 바뀌기 3일 전에 먼저 알려드리고, 약정은 없어요.'],
-  [/보장|진짜|정말|확실|나와|노출/, 'AI에 진짜 나오나요?', 'AI 답변은 AI 회사가 정해서 약속은 못 드려요. 대신 AI가 가게를 찾는 데 쓰는 지도 정보와 가게 페이지를 정확하게 갖추고, 매주 실제로 나오는지 확인해서 보여드려요.'],
+  [/보장|진짜|정말|확실|나와|노출/, 'AI에 진짜 나오나요?', '우리 가게가 AI 답에 나올 때까지 반복해서 처리해요. 매주 직접 물어보고, 안 나온 질문은 지도·홈페이지 정보를 보완해서 다시 확인해요. 그 과정과 결과를 매주 카톡으로 보여 드려요.'],
   [/어떻게|뭘|무엇|뭐|하는|방법|원리/, '무엇을 해 주나요?', '지도 3곳(카카오·네이버·구글)의 가게 정보를 맞추고, AI가 읽기 좋은 가게 페이지를 만들고, 매주 AI 질문 5개로 결과를 확인해 리포트로 보내드려요.'],
   [/해지|취소|그만|환불/, '그만두려면요?', '내 가게 페이지나 알림톡에서 바로 해지할 수 있어요. 약정과 위약금은 없어요.'],
   [/비밀번호|아이디|계정|사업자|개인정보/, '비밀번호를 줘야 하나요?', '아니요. 비밀번호는 받지 않아요. 지도 정보를 고칠 때는 사장님께 방법을 안내하거나, 관리자 초대를 받아 처리해요.'],
-  [/챗\s?gpt|지피티|gpt|제미나이|gemini|퍼플렉시티|ai|에이아이/i, '챗GPT 답변을 고쳐 주나요?', 'AI 답변을 직접 고칠 수는 없어요. AI가 참고하는 정보를 바로잡고, 질문했을 때 어떻게 답하는지 매주 기록해서 보여드려요.'],
+  [/챗\s?gpt|지피티|gpt|제미나이|gemini|퍼플렉시티|ai|에이아이/i, '챗GPT 답변을 고쳐 주나요?', '틀리게 답하면 AI가 참고하는 지도·홈페이지 정보를 바로잡고, 맞게 나올 때까지 매주 다시 확인해요.'],
 ];
 function faqBox(){
   const hits = FAQ.filter(f=>f[0].test(S.faq));
