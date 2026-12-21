@@ -52,14 +52,18 @@ body.b .f input{border-color:#9ab3bd}
 .cats{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px;justify-content:center}
 .cats button{min-height:40px;border-radius:999px;border:var(--bw) solid var(--ink);background:#fff;font:inherit;font-size:15px;font-weight:700;padding:0 14px;cursor:pointer;color:var(--ink)}
 body.b .cats button{border-color:var(--line)}
+.cats button{position:relative;overflow:hidden}
 .cats button[aria-pressed=true]{background:var(--ink);color:#fff;border-color:var(--ink)}
+.cats button .pg{position:absolute;left:0;bottom:0;height:4px;width:0;background:var(--pink)}
+.cats button[aria-pressed=true] .pg{width:100%;transition:width var(--dur,9s) linear}
+.cats button.noanim .pg{transition:none}
 .phone{background:var(--ink);border-radius:36px;padding:11px;max-width:380px;margin:0 auto;box-shadow:var(--sh)}
 .scr{background:#f5f7f8;border-radius:26px;height:540px;display:flex;flex-direction:column;overflow:hidden}
 .top{background:#fff;padding:10px 14px;font-size:14px;font-weight:700;display:flex;align-items:center;gap:8px;border-bottom:1px solid #e5eaec}
 .top i{width:22px;height:22px;border-radius:50%;background:conic-gradient(var(--pink),#7a5cff,#2fc6e8,var(--pink));flex:none}
 .top span{flex:1}
 .top button{border:0;background:#eef2f4;border-radius:999px;font:inherit;font-size:13px;padding:0 12px;min-height:32px;cursor:pointer}
-.feed{flex:1;overflow:hidden;padding:12px;display:flex;flex-direction:column;justify-content:flex-end;gap:9px}
+.feed{cursor:pointer;flex:1;overflow:hidden;padding:12px;display:flex;flex-direction:column;justify-content:flex-end;gap:9px}
 .m{opacity:0;transform:translateY(12px);transition:opacity .4s,transform .4s}
 .m.on{opacity:1;transform:none}
 .q{align-self:flex-end;background:#111;color:#fff;border-radius:18px 18px 4px 18px;padding:8px 14px;font-weight:700;font-size:15px;max-width:85%}
@@ -81,6 +85,10 @@ body.b .q{background:#06222e}
 .dots i{width:7px;height:7px;border-radius:50%;background:#aab;animation:bo 1s infinite}
 .dots i:nth-child(2){animation-delay:.15s}.dots i:nth-child(3){animation-delay:.3s}
 @keyframes bo{50%{transform:translateY(-4px)}}
+.feed.sw{animation:sw .45s ease-out}
+@keyframes sw{from{opacity:0;transform:translateX(40px)}to{opacity:1;transform:none}}
+.nx{position:absolute;right:10px;top:50%;transform:translateY(-50%);width:36px;height:36px;border-radius:50%;border:0;background:#111c;color:#fff;font-size:18px;cursor:pointer}
+.scr{position:relative}
 .cap{text-align:center;font-size:13px;color:var(--sub);margin:10px 0 0}
 @media(prefers-reduced-motion:reduce){.m{transition:none}.dots i{animation:none}}
 .strip{background:var(--ink);color:#fff}
@@ -276,10 +284,11 @@ footer{padding:24px 0 90px;font-size:13px;color:var(--sub)}
     <div class="phone" aria-label="손님이 AI에 가게를 묻는 예시 영상">
      <div class="scr">
       <div class="top"><i></i><span>AI에게 물어보기</span><button type="button" id="pp" aria-pressed="false">멈춤</button></div>
-      <div class="feed" id="feed"></div>
+      <div class="feed" id="feed" title="누르면 다음 업종"></div>
+      <button type="button" class="nx" id="nx" aria-label="다음 업종 보기">›</button>
      </div>
     </div>
-    <p class="cap">업종을 누르면 질문이 바뀌어요. 가게 이름은 모두 예시예요.</p>
+    <p class="cap">몇 초마다 다음 업종으로 넘어가요. 화면이나 업종을 누르면 바로 바뀌어요. 가게 이름은 모두 예시예요.</p>
    </div>
   </div>
  </div>
@@ -476,24 +485,33 @@ const C={
 };
 const K=Object.keys(C);let cur=0,t=[],paused=false;
 const feed=document.getElementById('feed'),pp=document.getElementById('pp'),cats=document.getElementById('cats');
-cats.innerHTML=K.map((k,i)=>`<button type="button" data-i="${i}" aria-pressed="${i===0}">${k}</button>`).join('');
+cats.innerHTML=K.map((k,i)=>`<button type="button" data-i="${i}" aria-pressed="${i===0}">${k}<span class="pg"></span></button>`).join('');
 const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
 function el(c,h){const d=document.createElement('div');d.className='m '+c;d.innerHTML=h;feed.appendChild(d);requestAnimationFrame(()=>requestAnimationFrame(()=>d.classList.add('on')));return d}
 function clear(){t.forEach(clearTimeout);t=[]}
-function mark(){cats.querySelectorAll('button').forEach((b,i)=>b.setAttribute('aria-pressed',i===cur))}
+function mark(dur){cats.querySelectorAll('button').forEach((b,i)=>{b.classList.add('noanim');b.setAttribute('aria-pressed',i===cur&&dur>0?'false':i===cur)});
+ if(dur>0){cats.style.setProperty('--dur',dur+'ms');const b=cats.children[cur];void b.offsetWidth;b.classList.remove('noanim');requestAnimationFrame(()=>b.setAttribute('aria-pressed','true'))}}
 function ans(s){return '<div class="a">'+s[1]+'<div class="src">출처 <b>gagenawa.kr/'+s[2]+'</b></div></div>'}
+function next(d){cur=(cur+(d||1)+K.length)%K.length;play()}
 function play(){
- clear();feed.innerHTML='';mark();const S=C[K[cur]];
- if(reduce||paused){S.forEach(s=>{el('q',s[0]);feed.insertAdjacentHTML('beforeend',ans(s))});feed.querySelectorAll('.m').forEach(m=>m.classList.add('on'));return}
- let at=300;
+ clear();feed.innerHTML='';const S=C[K[cur]];
+ feed.classList.remove('sw');void feed.offsetWidth;feed.classList.add('sw');
+ if(reduce||paused){S.forEach(s=>{el('q',s[0]);feed.insertAdjacentHTML('beforeend',ans(s))});feed.querySelectorAll('.m').forEach(m=>m.classList.add('on'));
+  if(paused){mark(0);return}
+  mark(6000);t.push(setTimeout(next,6000));return}
+ let at=250;
  S.forEach(s=>{
-  t.push(setTimeout(()=>el('q',s[0]),at));at+=800;
-  t.push(setTimeout(()=>{const d=el('dots','<i></i><i></i><i></i>');t.push(setTimeout(()=>d.remove(),800))},at));at+=850;
-  t.push(setTimeout(()=>{const d=document.createElement('div');d.className='m';d.innerHTML=ans(s);feed.appendChild(d);requestAnimationFrame(()=>requestAnimationFrame(()=>d.classList.add('on')))},at));at+=2300;
+  t.push(setTimeout(()=>el('q',s[0]),at));at+=600;
+  t.push(setTimeout(()=>{const d=el('dots','<i></i><i></i><i></i>');t.push(setTimeout(()=>d.remove(),550))},at));at+=600;
+  t.push(setTimeout(()=>{const d=document.createElement('div');d.className='m';d.innerHTML=ans(s);feed.appendChild(d);requestAnimationFrame(()=>requestAnimationFrame(()=>d.classList.add('on')))},at));at+=1500;
  });
- t.push(setTimeout(()=>{cur=(cur+1)%K.length;play()},at+700));
+ at+=1200;mark(at);t.push(setTimeout(next,at));
 }
 cats.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;cur=+b.dataset.i;play()});
+feed.addEventListener('click',()=>next());
+document.getElementById('nx').addEventListener('click',()=>next());
+let tx=null;feed.addEventListener('touchstart',e=>{tx=e.touches[0].clientX},{passive:true});
+feed.addEventListener('touchend',e=>{if(tx===null)return;const dx=e.changedTouches[0].clientX-tx;tx=null;if(Math.abs(dx)>40){e.preventDefault();next(dx<0?1:-1)}});
 pp.addEventListener('click',()=>{paused=!paused;pp.setAttribute('aria-pressed',paused);pp.textContent=paused?'다시 보기':'멈춤';play()});
 play();
 document.querySelectorAll('.vbar button').forEach(b=>b.addEventListener('click',()=>{document.body.classList.toggle('b',b.dataset.v==='b');document.querySelectorAll('.vbar button').forEach(x=>x.setAttribute('aria-pressed',x===b));try{localStorage.setItem('gnv',b.dataset.v)}catch(e){}}));
