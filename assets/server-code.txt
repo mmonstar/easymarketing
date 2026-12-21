@@ -1,0 +1,179 @@
+/**
+ * 가게나와 신청 접수 + 관리 어드민 서버 (구글 Apps Script 웹 앱, 무료)
+ *
+ * 저장: 이 스크립트가 만든 구글 시트 '가게나와_신청관리' 의 탭
+ *   - 신청: 서비스·부가 서비스 신청 한 줄씩
+ *   - 사진문구: Store 매니저 채팅으로 받은 문구와 사진(드라이브 폴더 링크)
+ * 관리자 키: 프로젝트 설정 > 스크립트 속성 ADMIN_KEY (setup()이 처음 한 번 만들어 줌)
+ *
+ * 처음 한 번: 편집기에서 setup 실행 → 권한 허용 → 실행 로그에 나온 관리자 키를 대표님만 보관
+ * 배포: 배포 > 새 배포 > 웹 앱 / 실행: 나 / 액세스: 모든 사용자 → 나온 /exec 주소를 사이트에 넣음
+ */
+
+const SHEET_APPLY = '신청';
+const SHEET_NOTE = '사진문구';
+const APPLY_COLS = ['접수번호', '접수시각', '경로', '가게이름', '동네', '주소', '업종', '대표상품', '홈페이지디자인', '부가서비스',
+  '사장님성함', '휴대폰', '개인정보동의', '상태', '체험시작일', '유료전환일', '담당메모', '최근수정', '접수페이지', '현황키'];
+const NOTE_COLS = ['번호', '받은시각', '휴대폰', '가게이름', '문구', '사진', '처리', '메모'];
+const STATES = ['새 신청', '연락 완료', '체험 중', '유료', '보류', '해지'];
+
+function setup() {
+  const p = PropertiesService.getScriptProperties();
+  let id = p.getProperty('SHEET_ID');
+  if (!id) {
+    const ss = SpreadsheetApp.create('가게나와_신청관리');
+    id = ss.getId();
+    p.setProperty('SHEET_ID', id);
+    const a = ss.getSheets()[0]; a.setName(SHEET_APPLY);
+    a.appendRow(APPLY_COLS); a.setFrozenRows(1);
+    a.getRange('A:T').setNumberFormat('@'); // 날짜·번호가 바뀌지 않게 모두 글자로
+    const n = ss.insertSheet(SHEET_NOTE); n.appendRow(NOTE_COLS); n.setFrozenRows(1);
+    n.getRange('A:H').setNumberFormat('@');
+  }
+  // 현황키 칸이 없으면 추가 (2026-12-21 추가)
+  const sa = SpreadsheetApp.openById(id).getSheetByName(SHEET_APPLY);
+  if (sa.getRange(1, APPLY_COLS.length).getDisplayValue() !== '현황키') {
+    sa.getRange(1, APPLY_COLS.length).setValue('현황키');
+    sa.getRange(1, APPLY_COLS.length, sa.getMaxRows(), 1).setNumberFormat('@');
+  }
+  if (!p.getProperty('PHOTO_FOLDER')) p.setProperty('PHOTO_FOLDER', DriveApp.createFolder('가게나와_받은사진').getId());
+  if (!p.getProperty('ADMIN_KEY')) p.setProperty('ADMIN_KEY', Utilities.getUuid().replace(/-/g, '').slice(0, 16));
+  Logger.log('시트: https://docs.google.com/spreadsheets/d/' + id);
+  Logger.log('관리자 키: ' + p.getProperty('ADMIN_KEY'));
+}
+
+function ss_() { return SpreadsheetApp.openById(PropertiesService.getScriptProperties().getProperty('SHEET_ID')); }
+function out_(o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
+function s_(v, n) { return String(v == null ? '' : v).trim().slice(0, n || 200).replace(/^[=+\-@]/, "'$&"); }
+function now_() { return Utilities.formatDate(new Date(), 'Asia/Seoul', 'yyyy-MM-dd HH:mm'); }
+function day_(d) { return Utilities.formatDate(d, 'Asia/Seoul', 'yyyy-MM-dd'); }
+
+function doGet() { return out_({ ok: true, service: '가게나와 접수' }); }
+
+function doPost(e) {
+  let d;
+  try { d = JSON.parse(e.postData.contents); } catch (x) { return out_({ ok: false, error: '형식 오류' }); }
+  const lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  try {
+    if (d.action === 'apply') return out_(apply_(d));
+    if (d.action === 'note') return out_(note_(d));
+    if (d.action === 'status') return out_(status_(d));
+    if (d.action === 'list' || d.action === 'update' || d.action === 'noteDone') {
+      if (!admin_(d.key)) return out_({ ok: false, error: '관리자 키가 맞지 않아요' });
+      if (d.action === 'list') return out_(list_());
+      if (d.action === 'update') return out_(update_(d));
+      return out_(noteDone_(d));
+    }
+    return out_({ ok: false, error: '알 수 없는 요청' });
+  } finally { lock.releaseLock(); }
+}
+
+// 같은 번호 짧은 시간 반복 접수 막기
+function throttle_(k, max) {
+  const c = CacheService.getScriptCache(), n = +(c.get(k) || 0);
+  if (n >= max) return false;
+  c.put(k, String(n + 1), 600); return true;
+}
+
+function admin_(key) {
+  const c = CacheService.getScriptCache(), bad = +(c.get('adminbad') || 0);
+  if (bad >= 20) return false; // 10분에 20번 틀리면 잠깐 잠금
+  const ok = key && key === PropertiesService.getScriptProperties().getProperty('ADMIN_KEY');
+  if (!ok) c.put('adminbad', String(bad + 1), 600);
+  return ok;
+}
+
+function apply_(d) {
+  if (d.hp) return { ok: true, id: 'GN-0' }; // 봇이 채운 숨은 칸
+  const phone = String(d.phone || '').replace(/\D/g, '');
+  if (!s_(d.store)) return { ok: false, error: '가게 이름이 필요해요' };
+  if (!/^01[016789]\d{7,8}$/.test(phone)) return { ok: false, error: '휴대폰 번호를 확인해 주세요' };
+  if (!d.consent) return { ok: false, error: '개인정보 수집·이용에 동의해 주세요' };
+  if (!throttle_('ap' + phone, 5) || !throttle_('apall', 300)) return { ok: false, error: '잠시 뒤 다시 시도해 주세요' };
+  const sh = ss_().getSheetByName(SHEET_APPLY);
+  const k = Utilities.getUuid().replace(/-/g, '').slice(0, 12);
+  const id = 'GN-' + Utilities.formatDate(new Date(), 'Asia/Seoul', 'MMdd') + '-' + String(sh.getLastRow()).padStart(3, '0');
+  sh.appendRow([id, now_(), s_(d.source, 30), s_(d.store, 60), s_(d.dong, 40), s_(d.addr, 120), s_(d.cat, 40), s_(d.products), s_(d.template, 40),
+    s_(d.addons), s_(d.name, 30), "'" + phone, '동의 ' + now_(), '새 신청', '', '', '', now_(), s_(d.page, 80), k]);
+  return { ok: true, id: id, k: k };
+}
+
+function note_(d) {
+  let phone = String(d.phone || '').replace(/\D/g, '');
+  if (d.k) { const a = byKey_(d.k); if (a) { phone = a['휴대폰']; if (!d.store) d.store = a['가게이름']; } }
+  if (!/^01[016789]\d{7,8}$/.test(phone)) return { ok: false, error: '휴대폰 번호를 확인해 주세요' };
+  if (!throttle_('nt' + phone, 20)) return { ok: false, error: '잠시 뒤 다시 시도해 주세요' };
+  const photos = (d.photos || []).slice(0, 3), links = [];
+  if (photos.length) {
+    const folder = DriveApp.getFolderById(PropertiesService.getScriptProperties().getProperty('PHOTO_FOLDER'));
+    photos.forEach((b, i) => {
+      if (String(b).length > 2500000) return; // 약 1.8MB 넘는 건 건너뜀
+      const f = folder.createFile(Utilities.newBlob(Utilities.base64Decode(b), 'image/jpeg', phone.slice(-4) + '_' + Date.now() + '_' + i + '.jpg'));
+      links.push(f.getUrl());
+    });
+  }
+  const sh = ss_().getSheetByName(SHEET_NOTE);
+  const id = 'N-' + String(sh.getLastRow()).padStart(4, '0');
+  sh.appendRow([id, now_(), "'" + phone, s_(d.store, 60), s_(d.text, 1000), links.join('\n'), '', '']);
+  return { ok: true, id: id };
+}
+
+// 사장님 현황: 카톡으로 받은 비밀 링크의 현황키로만 열림. 전화번호·메모는 돌려주지 않음
+function byKey_(k) {
+  if (!/^[0-9a-f]{12}$/.test(String(k))) return null;
+  return rows_(SHEET_APPLY).filter(r => r['현황키'] === k)[0] || null;
+}
+
+function status_(d) {
+  const c = CacheService.getScriptCache(), bad = +(c.get('stbad') || 0);
+  if (bad >= 200) return { ok: false, error: '잠시 뒤 다시 열어 주세요' };
+  const a = byKey_(d.k);
+  if (!a) { c.put('stbad', String(bad + 1), 600); return { ok: false, error: '링크가 맞지 않아요. 카톡으로 받은 링크를 다시 눌러 주세요' }; }
+  const all = rows_(SHEET_APPLY).filter(r => r['휴대폰'] === a['휴대폰']);
+  const notes = rows_(SHEET_NOTE).filter(n => n['휴대폰'] === a['휴대폰']).map(n => ({ 받은시각: n['받은시각'], 문구: n['문구'], 사진수: n['사진'] ? n['사진'].split('\n').length : 0, 처리: n['처리'] }));
+  return { ok: true, 접수번호: a['접수번호'], 접수시각: a['접수시각'], 가게이름: a['가게이름'], 동네: a['동네'], 업종: a['업종'], 대표상품: a['대표상품'],
+    홈페이지디자인: a['홈페이지디자인'], 상태: a['상태'], 체험시작일: a['체험시작일'], 유료전환일: a['유료전환일'],
+    부가서비스: all.map(r => r['부가서비스']).filter(Boolean), notes: notes };
+}
+
+function rows_(name) {
+  const v = ss_().getSheetByName(name).getDataRange().getDisplayValues(), h = v.shift();
+  return v.map(r => Object.fromEntries(h.map((k, i) => [k, r[i]])));
+}
+
+function list_() { return { ok: true, states: STATES, apply: rows_(SHEET_APPLY), notes: rows_(SHEET_NOTE) }; }
+
+function update_(d) {
+  const sh = ss_().getSheetByName(SHEET_APPLY), ids = sh.getRange(2, 1, Math.max(sh.getLastRow() - 1, 1), 1).getValues().flat();
+  const i = ids.indexOf(d.id);
+  if (i < 0) return { ok: false, error: '그 접수번호가 없어요' };
+  const row = i + 2, col = k => APPLY_COLS.indexOf(k) + 1;
+  const f = d.fields || {};
+  if (f['상태'] !== undefined) {
+    if (STATES.indexOf(f['상태']) < 0) return { ok: false, error: '상태 값 오류' };
+    sh.getRange(row, col('상태')).setValue(f['상태']);
+    // 체험 중으로 바꾸면 오늘을 체험 시작일로, 7일 뒤를 유료 전환일로
+    if (f['상태'] === '체험 중' && !sh.getRange(row, col('체험시작일')).getDisplayValue()) {
+      const t = new Date(); sh.getRange(row, col('체험시작일')).setValue(day_(t));
+      sh.getRange(row, col('유료전환일')).setValue(day_(new Date(t.getTime() + 7 * 864e5)));
+    }
+  }
+  if (f['체험시작일'] !== undefined) {
+    const t = new Date(f['체험시작일'] + 'T00:00:00+09:00');
+    if (isNaN(t)) return { ok: false, error: '날짜 형식 오류' };
+    sh.getRange(row, col('체험시작일')).setValue(day_(t));
+    sh.getRange(row, col('유료전환일')).setValue(day_(new Date(t.getTime() + 7 * 864e5)));
+  }
+  ['담당메모', '부가서비스', '사장님성함', '홈페이지디자인'].forEach(k => { if (f[k] !== undefined) sh.getRange(row, col(k)).setValue(s_(f[k], 1000)); });
+  sh.getRange(row, col('최근수정')).setValue(now_());
+  return { ok: true };
+}
+
+function noteDone_(d) {
+  const sh = ss_().getSheetByName(SHEET_NOTE), ids = sh.getRange(2, 1, Math.max(sh.getLastRow() - 1, 1), 1).getValues().flat();
+  const i = ids.indexOf(d.id);
+  if (i < 0) return { ok: false, error: '그 번호가 없어요' };
+  sh.getRange(i + 2, 7).setValue(d.done ? '반영 ' + now_() : '');
+  return { ok: true };
+}

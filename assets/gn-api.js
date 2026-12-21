@@ -30,12 +30,18 @@
     // 서비스 신청: {store, dong, cat, products, template, addons, name, phone, consent, source}
     apply: d => post({action:'apply', store:clean(d.store,60), dong:clean(d.dong,40), addr:clean(d.addr,120), cat:clean(d.cat,40), products:clean(d.products,200),
       template:clean(d.template,40), addons:clean(d.addons,200), name:clean(d.name,30), phone:clean(d.phone,20).replace(/\D/g,''),
-      consent: !!d.consent, source:clean(d.source,30), page:location.pathname, hp:clean(d.hp,50)}),
-    // 사진·문구 보내기: {phone, text, files:[File]}
+      consent: !!d.consent, source:clean(d.source,30), page:location.pathname, hp:clean(d.hp,50)}).then(r => { if(r && r.ok && r.k) GN.saveKey(r.k); return r; }),
+    // 내 가게 현황 (카톡으로 받은 비밀 링크의 키)
+    status: k => post({action:'status', k:clean(k,20)}),
+    // 이 기기에서 신청했거나 현황 링크를 연 적이 있으면 그 키
+    myKey(){ try{ return localStorage.getItem('gn_me')||''; }catch(e){ return ''; } },
+    saveKey(k){ try{ if(k) localStorage.setItem('gn_me', k); }catch(e){} },
+    meUrl: k => 'https://mmonstar.github.io/easymarketing/me/?k=' + encodeURIComponent(k),
+    // 사진·문구 보내기: {phone 또는 k, text, files:[File]}
     async note(d){
       const photos = [];
       for(const f of (d.files || []).slice(0, 3)) photos.push(await shrink(f));
-      return post({action:'note', phone:clean(d.phone,20).replace(/\D/g,''), store:clean(d.store,60), text:clean(d.text,1000), photos});
+      return post({action:'note', k:clean(d.k,20), phone:clean(d.phone,20).replace(/\D/g,''), store:clean(d.store,60), text:clean(d.text,1000), photos});
     }
   };
 })();
