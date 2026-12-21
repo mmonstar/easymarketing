@@ -2,7 +2,7 @@
    API 주소가 비어 있으면 접수하지 않고 false를 돌려준다(체험판 모드).
    서버: 구글 Apps Script 웹 앱 → 구글 시트 '신청'·'사진문구' 탭에 저장 */
 (function(){
-  const API = ''; // 예: https://script.google.com/macros/s/AKfy.../exec
+  const API = 'https://script.google.com/macros/s/AKfycbw08okSrQ7a890nRCkGaZEAYYH2ckxcdjx5xtAMCd4w2apOgbNmggWFlQ0nWIYfcz6Zfw/exec'; // 구글 Apps Script '가게나와 신청접수 서버' (대표 계정)
   const clean = (v, n) => String(v == null ? '' : v).trim().slice(0, n || 200);
   const phoneOk = p => /^01[016789]\d{7,8}$/.test(String(p).replace(/\D/g, ''));
   async function post(body){
