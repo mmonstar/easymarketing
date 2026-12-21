@@ -43,6 +43,8 @@ body.b .what b{color:#ff9ab9}
 body.b .f input{border-color:#9ab3bd}
 .cta{display:inline-flex;align-items:center;justify-content:center;min-height:54px;padding:0 22px;border-radius:12px;background:var(--pink);color:#fff;font:inherit;font-weight:900;font-size:17px;border:0;cursor:pointer;text-decoration:none;white-space:nowrap}
 .cta:hover{background:var(--pinkt)}
+.bigcta{min-height:64px;font-size:20px;padding:0 28px;box-shadow:var(--sh)}
+@media(max-width:620px){.bigcta{width:100%}}
 .fnote{margin:10px 2px 0;font-size:14px;color:var(--body)}
 .ok{margin-top:10px;background:var(--card);border:var(--bw) solid var(--line);border-radius:12px;padding:12px 14px;display:none}
 .ok.on{display:block}
@@ -265,14 +267,8 @@ footer{padding:24px 0 90px;font-size:13px;color:var(--sub)}
     <p class="what">가게나와 = <b>AI에 우리 가게가 제대로 나오게</b> 해 주는 서비스</p>
     <h1>손님이 AI한테 물을 때<br>우리 가게가 나와야<br>찾아와요</h1>
     <p class="lead">챗GPT, 지도에 “어디야? 뭐 팔아? 전화번호?” 물으면 사장님 가게가 정확하게 답으로 나오도록 정리해 드려요.</p>
-    <form class="f" id="f" novalidate>
-     <div><label for="nm">가게 이름</label><input type="text" id="nm" placeholder="예) 하루반찬" autocomplete="organization"></div>
-     <div><label for="dg">동네</label><input type="text" id="dg" placeholder="예) 망원동"></div>
-     <button class="cta" type="submit">무료로 확인</button>
-    </form>
+    <a class="cta bigcta" href="check/" id="startcta">우리 가게 무료로 확인하기 →</a>
     <p class="tplpick">홈페이지 디자인 <b id="tplname">간판 요약형</b> <a href="#tpls">다른 디자인 보기</a></p>
-    <p id="er" role="alert"></p>
-    <div class="ok" id="ok" role="status"></div>
     <p class="fnote">30초면 지금 AI에 어떻게 나오는지 보여 드려요. 7일 무료, 그다음 월 9,900원.</p>
    </div>
    <div>
@@ -451,7 +447,7 @@ footer{padding:24px 0 90px;font-size:13px;color:var(--sub)}
  <div class="w">
   <h2>우리 가게, 지금 AI에 나오는지<br>30초면 알 수 있어요</h2>
   <p>확인은 무료예요.</p>
-  <a class="cta" href="#nm" id="endcta">무료로 확인하기</a>
+  <a class="cta" href="check/" id="endcta">무료로 확인하기</a>
  </div>
 </section>
 
@@ -466,7 +462,7 @@ footer{padding:24px 0 90px;font-size:13px;color:var(--sub)}
  <form class="cbi" id="cbf"><label for="cbfile" title="사진 보내기" aria-label="사진 보내기">📷</label><input type="file" id="cbfile" accept="image/*" multiple><input type="text" id="cbt" placeholder="메시지 입력" aria-label="메시지 입력"><button type="submit">보내기</button></form>
  <p class="cbn">체험판이라 정해진 답만 해요. 사진은 이 화면에서만 보이고 어디에도 보내지 않아요.</p>
 </div>
-<div class="sticky"><a class="cta" href="#nm">우리 가게 무료로 확인</a></div>
+<div class="sticky"><a class="cta" href="check/">우리 가게 무료로 확인</a></div>
 
 <script src="assets/gn-api.js"></script>
 <script>
@@ -611,15 +607,7 @@ document.getElementById('cbfile').addEventListener('change',e=>{
  say('사진 '+fs.length+'장 받았어요. 홈페이지 사진 칸에 넣고, 어떤 상품인지 한 줄 적어 주시면 AI가 읽는 언어로도 번역해 알려 줄게요.');mode='photo';
 });
 }
-document.getElementById('f').addEventListener('submit',e=>{
- e.preventDefault();
- const n=document.getElementById('nm').value.trim(),d=document.getElementById('dg').value.trim(),er=document.getElementById('er'),ok=document.getElementById('ok');
- er.textContent='';ok.classList.remove('on');
- if(!n||!d){er.textContent=!n?'가게 이름을 넣어 주세요':'같은 이름 가게와 구별하려면 동네가 필요해요';return}
- ok.textContent='';const b=document.createElement('b');b.textContent=n;
- const a=document.createElement('a');a.href='check/';a.textContent='체험판에서 우리 가게 결과 보기 →';a.className='cta';a.style.marginTop='10px';ok.append(b,' (',d,') 확인을 시작할게요. 체험판에서 가게 이름과 동네를 한 번 더 넣으면 결과를 보여 드려요. 고르신 홈페이지 디자인: ‘'+TP[tpl][1]+'’',document.createElement('br'),a);
- ok.classList.add('on');
-});
+
 }
 </script>
 <script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
