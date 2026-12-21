@@ -45,6 +45,16 @@ body.b .f input{border-color:#9ab3bd}
 .cta:hover{background:var(--pinkt)}
 .bigcta{min-height:64px;font-size:20px;padding:0 28px;box-shadow:var(--sh)}
 @media(max-width:620px){.bigcta{width:100%}}
+.feat{list-style:none;padding:0;margin:6px 0 18px;display:grid;gap:10px;max-width:30em}
+.feat li{display:flex;gap:12px;align-items:center;background:var(--card);border:var(--bw) solid var(--line);border-radius:var(--rad);padding:10px 14px;box-shadow:var(--sh)}
+.feat .ic{width:44px;height:44px;flex:none;border-radius:12px;background:var(--soft);display:grid;place-items:center;font-size:22px}
+.feat b{display:block;font-size:17px;line-height:1.3}.feat small{font-size:14px;color:var(--sub)}
+.pricechip{display:inline-block;margin:0;background:var(--ink);color:#fff;border-radius:999px;padding:6px 16px;font-size:15px}
+.pricechip b{color:var(--hero);margin-right:6px}
+.steps3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:20px}
+@media(max-width:760px){.steps3{grid-template-columns:minmax(0,1fr)}}
+.pc.one{max-width:720px}
+.lnk{border:0;background:none;padding:0;font:inherit;font-weight:700;color:var(--pinkt);text-decoration:underline;cursor:pointer}
 .fnote{margin:10px 2px 0;font-size:14px;color:var(--body)}
 .ok{margin-top:10px;background:var(--card);border:var(--bw) solid var(--line);border-radius:12px;padding:12px 14px;display:none}
 .ok.on{display:block}
@@ -272,12 +282,15 @@ footer{padding:24px 0 90px;font-size:13px;color:var(--sub)}
   </header>
   <div class="hg">
    <div>
-    <p class="what">가게나와 = <b>AI에 우리 가게가 제대로 나오게</b> 해 주는 서비스</p>
-    <h1>손님이 AI한테 물을 때<br>우리 가게가 나와야<br>찾아와요</h1>
-    <p class="lead">챗GPT, 지도에 “어디야? 뭐 팔아? 전화번호?” 물으면 사장님 가게가 정확하게 답으로 나오도록 정리해 드려요.</p>
-    <a class="cta bigcta" href="check/" id="startcta">우리 가게 무료로 확인하기 →</a>
-    <p class="tplpick">홈페이지 디자인 <b id="tplname">간판 요약형</b> <a href="#tpls">다른 디자인 보기</a></p>
-    <p class="fnote">30초면 지금 AI에 어떻게 나오는지 보여 드려요. 7일 무료, 그다음 월 9,900원.</p>
+    <p class="what">동네 가게 <b>AI 검색 등록</b> 서비스</p>
+    <h1>손님이 AI에 물으면<br>우리 가게가 나와요</h1>
+    <p class="lead">“근처 방앗간 어디야? 뭐 팔아?” 손님이 챗GPT·지도에 물을 때, 사장님 가게가 정확한 답으로 나오게 정리해 드려요.</p>
+    <ul class="feat">
+     <li><span class="ic">🏠</span><div><b>AI가 읽는 가게 홈페이지</b><small>신청 당일 무료로 만들어 드려요</small></div></li>
+     <li><span class="ic">📍</span><div><b>지도 3곳 정보 맞추기</b><small>네이버·카카오·구글 영업시간·주소</small></div></li>
+     <li><span class="ic">💬</span><div><b>매주 카톡 결과 리포트</b><small>AI에 나왔는지, 할 일 딱 하나</small></div></li>
+    </ul>
+    <p class="pricechip"><b>7일 무료</b> 그다음 월 9,900원 · 약정 없음</p>
    </div>
    <div>
     <div class="cats" role="group" aria-label="업종 고르기" id="cats"></div>
@@ -534,7 +547,7 @@ function page(k){
 const gal=document.getElementById('gal'),dlg=document.getElementById('dlg');
 function drawGal(){
  gal.innerHTML=TP.map((t,i)=>`<button type="button" class="tc" data-t="${i}" aria-pressed="${i===tpl}"><div class="th"><div>${page(t[0])}</div></div><em>${i===tpl?'선택됨':(t[3]||'누르면 크게 보기')}</em><b>${t[1]}</b><span>${t[2]}</span></button>`).join('');
- document.getElementById('tplname').textContent=TP[tpl][1];
+ const tn=document.getElementById('tplname');if(tn)tn.textContent=TP[tpl][1];
  document.getElementById('homeprev').innerHTML=page(TP[tpl][0]);
 }
 gal.addEventListener('click',e=>{const b=e.target.closest('.tc');if(!b)return;view=+b.dataset.t;document.getElementById('dlgt').textContent=TP[view][1];document.getElementById('dbody').innerHTML=page(TP[view][0]);dlg.showModal()});
