@@ -107,6 +107,11 @@ li,dl div{border-bottom-color:var(--line)}
 .takeout .btn{display:inline-block}
 .visit{background:var(--coal)}
 @media(max-width:700px){.cover .intro{padding:28px 20px 40px}.takeout{padding:56px 20px}}
+
+/* 메뉴 사진: 가게 사진이 오면 각 li의 img src만 바꾸면 됨 */
+.menu li{display:flex;align-items:center;gap:22px}
+.menu li img{flex:none;width:120px;height:120px;object-fit:cover;border-radius:4px;background:var(--coal)}
+@media(max-width:700px){.menu li{gap:16px}.menu li img{width:92px;height:92px}.menu h4{font-size:21px}}
 </style>
 </head>
 <body>
@@ -152,23 +157,23 @@ li,dl div{border-bottom-color:var(--line)}
     <div class="cols">
       <div><h3>Ramen</h3>
         <ul>
-          <li><h4>Hakata Ramen <span lang="ja">博多ラーメン</span></h4><p>The house bowl. Pork-bone broth with thin, straight noodles.</p></li>
-          <li><h4>Tonkotsu Ramen <span lang="ja">豚骨ラーメン</span></h4><p>Rich, creamy pork broth, Fukuoka style.</p></li>
-          <li><h4>Spicy Miso Ramen <span lang="ja">辛味噌ラーメン</span></h4><p>Savory miso broth with chili heat.</p></li>
-          <li><h4>Kimchi Ramen <span lang="ja">キムチラーメン</span></h4><p>Tangy, spicy kimchi over hot noodles.</p></li>
-          <li><h4>Nagasaki Seafood Ramen <span lang="ja">長崎海鮮ラーメン</span></h4><p>A seafood bowl in the style of Nagasaki.</p></li>
-          <li><h4>Tsukemen <span lang="ja">つけ麺</span></h4><p>Noodles served apart, with a tonkotsu broth for dipping.</p></li>
-          <li><h4>Vegetable Miso Ramen <span lang="ja">野菜味噌ラーメン</span></h4><p>Miso broth without the pork. Ask us about vegan options.</p></li>
+          <li><img src="https://images.unsplash.com/photo-1702782117363-0682ea145ff2?auto=format&amp;fit=crop&amp;crop=entropy&amp;q=75&amp;w=288&amp;h=288" width="144" height="144" alt="Sample photo of hakata ramen" loading="lazy"><div><h4>Hakata Ramen <span lang="ja">博多ラーメン</span></h4><p>The house bowl. Pork-bone broth with thin, straight noodles.</p></div></li>
+          <li><img src="https://images.unsplash.com/photo-1680593180878-e0cd1e99486e?auto=format&amp;fit=crop&amp;crop=entropy&amp;q=75&amp;w=288&amp;h=288" width="144" height="144" alt="Sample photo of tonkotsu ramen" loading="lazy"><div><h4>Tonkotsu Ramen <span lang="ja">豚骨ラーメン</span></h4><p>Rich, creamy pork broth, Fukuoka style.</p></div></li>
+          <li><img src="https://images.unsplash.com/photo-1749957596846-c6595328a118?auto=format&amp;fit=crop&amp;crop=entropy&amp;q=75&amp;w=288&amp;h=288" width="144" height="144" alt="Sample photo of spicy miso ramen" loading="lazy"><div><h4>Spicy Miso Ramen <span lang="ja">辛味噌ラーメン</span></h4><p>Savory miso broth with chili heat.</p></div></li>
+          <li><img src="https://images.unsplash.com/photo-1731460202531-bf8389d565f7?auto=format&amp;fit=crop&amp;crop=entropy&amp;q=75&amp;w=288&amp;h=288" width="144" height="144" alt="Sample photo of kimchi ramen" loading="lazy"><div><h4>Kimchi Ramen <span lang="ja">キムチラーメン</span></h4><p>Tangy, spicy kimchi over hot noodles.</p></div></li>
+          <li><img src="https://images.unsplash.com/photo-1723442388211-1951d84a0b72?auto=format&amp;fit=crop&amp;crop=focalpoint&amp;fp-x=.6&amp;fp-y=.62&amp;fp-z=1.1&amp;q=75&amp;w=288&amp;h=288" width="144" height="144" alt="Sample photo of nagasaki seafood ramen" loading="lazy"><div><h4>Nagasaki Seafood Ramen <span lang="ja">長崎海鮮ラーメン</span></h4><p>A seafood bowl in the style of Nagasaki.</p></div></li>
+          <li><img src="https://images.unsplash.com/photo-1627900440398-5db32dba8db1?auto=format&amp;fit=crop&amp;crop=focalpoint&amp;fp-x=.5&amp;fp-y=.6&amp;fp-z=1&amp;q=75&amp;w=288&amp;h=288" width="144" height="144" alt="Sample photo of tsukemen" loading="lazy"><div><h4>Tsukemen <span lang="ja">つけ麺</span></h4><p>Noodles served apart, with a tonkotsu broth for dipping.</p></div></li>
+          <li><img src="https://images.unsplash.com/photo-1585417791023-a5a6164b2646?auto=format&amp;fit=crop&amp;crop=focalpoint&amp;fp-x=.6&amp;fp-y=.5&amp;fp-z=1.1&amp;q=75&amp;w=288&amp;h=288" width="144" height="144" alt="Sample photo of vegetable miso ramen" loading="lazy"><div><h4>Vegetable Miso Ramen <span lang="ja">野菜味噌ラーメン</span></h4><p>Miso broth without the pork. Ask us about vegan options.</p></div></li>
         </ul></div>
       <div><h3>Small plates and rice</h3>
         <ul>
-          <li><h4>Vegetarian Gyoza <span lang="ja">野菜餃子</span></h4><p>Pan-fried dumplings with a vegetable filling.</p></li>
-          <li><h4>Takoyaki <span lang="ja">たこ焼き</span></h4><p>Round octopus dumplings, crisp outside and soft inside.</p></li>
-          <li><h4>Karaage <span lang="ja">唐揚げ</span></h4><p>Japanese fried chicken.</p></li>
-          <li><h4>Geso Karaage <span lang="ja">ゲソ唐揚げ</span></h4><p>Fried squid legs.</p></li>
-          <li><h4>Okonomiyaki <span lang="ja">お好み焼き</span></h4><p>Savory cabbage pancake.</p></li>
-          <li><h4>Spicy Edamame <span lang="ja">ピリ辛枝豆</span></h4><p>Soybeans in the pod, tossed with chili.</p></li>
-          <li><h4>Tonkatsu Curry Rice Bowl <span lang="ja">カツカレー丼</span></h4><p>Fried pork cutlet and Japanese curry over rice.</p></li>
+          <li><img src="https://images.unsplash.com/photo-1708782341487-6544f0d9efe8?auto=format&amp;fit=crop&amp;crop=entropy&amp;q=75&amp;w=288&amp;h=288" width="144" height="144" alt="Sample photo of vegetarian gyoza" loading="lazy"><div><h4>Vegetarian Gyoza <span lang="ja">野菜餃子</span></h4><p>Pan-fried dumplings with a vegetable filling.</p></div></li>
+          <li><img src="https://images.unsplash.com/photo-1721542062230-ffb613fec213?auto=format&amp;fit=crop&amp;crop=entropy&amp;q=75&amp;w=288&amp;h=288" width="144" height="144" alt="Sample photo of takoyaki" loading="lazy"><div><h4>Takoyaki <span lang="ja">たこ焼き</span></h4><p>Round octopus dumplings, crisp outside and soft inside.</p></div></li>
+          <li><img src="https://images.unsplash.com/photo-1786201188628-db52cdadb037?auto=format&amp;fit=crop&amp;crop=focalpoint&amp;fp-x=.74&amp;fp-y=.7&amp;fp-z=1.7&amp;q=75&amp;w=288&amp;h=288" width="144" height="144" alt="Sample photo of karaage" loading="lazy"><div><h4>Karaage <span lang="ja">唐揚げ</span></h4><p>Japanese fried chicken.</p></div></li>
+          <li><img src="https://images.unsplash.com/photo-1682264895449-f75b342cbab6?auto=format&amp;fit=crop&amp;crop=focalpoint&amp;fp-x=.45&amp;fp-y=.5&amp;fp-z=1.2&amp;q=75&amp;w=288&amp;h=288" width="144" height="144" alt="Sample photo of geso karaage" loading="lazy"><div><h4>Geso Karaage <span lang="ja">ゲソ唐揚げ</span></h4><p>Fried squid legs.</p></div></li>
+          <li><img src="https://images.unsplash.com/photo-1764520406362-b1673b2213bf?auto=format&amp;fit=crop&amp;crop=focalpoint&amp;fp-x=.45&amp;fp-y=.65&amp;fp-z=1.3&amp;q=75&amp;w=288&amp;h=288" width="144" height="144" alt="Sample photo of okonomiyaki" loading="lazy"><div><h4>Okonomiyaki <span lang="ja">お好み焼き</span></h4><p>Savory cabbage pancake.</p></div></li>
+          <li><img src="https://images.unsplash.com/photo-1575262599410-837a72005862?auto=format&amp;fit=crop&amp;crop=focalpoint&amp;fp-x=.8&amp;fp-y=.24&amp;fp-z=2&amp;q=75&amp;w=288&amp;h=288" width="144" height="144" alt="Sample photo of spicy edamame" loading="lazy"><div><h4>Spicy Edamame <span lang="ja">ピリ辛枝豆</span></h4><p>Soybeans in the pod, tossed with chili.</p></div></li>
+          <li><img src="https://images.unsplash.com/photo-1679279726946-a158b8bcaa23?auto=format&amp;fit=crop&amp;crop=focalpoint&amp;fp-x=.5&amp;fp-y=.6&amp;fp-z=1.4&amp;q=75&amp;w=288&amp;h=288" width="144" height="144" alt="Sample photo of tonkatsu curry rice bowl" loading="lazy"><div><h4>Tonkatsu Curry Rice Bowl <span lang="ja">カツカレー丼</span></h4><p>Fried pork cutlet and Japanese curry over rice.</p></div></li>
         </ul></div>
     </div>
   </section>
