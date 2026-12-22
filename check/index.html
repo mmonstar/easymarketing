@@ -7,8 +7,8 @@
 <meta name="description" content="챗GPT와 지도에 우리 가게 정보가 정확히 나오게 정리해 드려요. 7일 무료.">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="가게나와">
-<meta property="og:title" content="가게나와 · AI에 우리 가게가 나오게">
-<meta property="og:description" content="챗GPT와 지도에 우리 가게 정보가 정확히 나오게 정리해 드려요. 7일 무료.">
+<meta property="og:title" content="가게나와 | AI 검색에 나오게 우리 가게를 대신 준비해 드려요">
+<meta property="og:description" content="가게 홈페이지, 지도 3곳 정보, 매주 AI 확인, 카톡 리포트까지 사장님 대신 해 드려요. 7일 무료.">
 <meta property="og:image" content="https://gagenawa.oposs.workers.dev/assets/og-1.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="600">
@@ -311,7 +311,7 @@ find(){
   </div>`}
   <div class="price"><b>월 19,900원</b><span><b style="font:inherit;font-weight:700;color:inherit">홈페이지 포함.</b> 매주 AI 노출 결과를 받아보고 고칠 일은 저희가 처리해요. 우리 가게만의 도메인을 원하시면 구매비는 별도예요. 요금은 부가세 별도예요.</span></div>
   ${S.faq?faqBox():''}
-  ${getTpl()?`<p class="tpln" role="status">✓ 고른 디자인 <b>${getTpl()}</b> <a href="../#tpls">바꾸기</a></p>`:''}
+  ${getTpl()?`<p class="tpln" role="status">✓ 고른 디자인 <b>${getTpl()}</b> <a href="/how/#tpls">바꾸기</a></p>`:''}
   <form class="card" id="f-find" novalidate>
     <div class="field">
       <label class="f" for="name">가게 이름</label>
@@ -546,7 +546,7 @@ function applyLive(){
       <input type="text" id="ap-who" value="${esc(S.who||'')}" placeholder="예) 김 사장님" autocomplete="name"></div>
     <fieldset class="field tplf"><legend class="f" style="font-weight:700">홈페이지 디자인</legend>
       ${TPLS.concat([['','알아서 어울리는 걸로 골라 주세요']]).map(t=>`<label><input type="radio" name="ap-tpl" value="${t[0]}" ${getTpl()===t[0]?'checked':''}> <span>${t[0]?`<b>${t[0]}</b> <small>${t[1]}</small>`:t[1]}</span></label>`).join('')}
-      <p class="hint">디자인 그림은 <a href="../#tpls">첫 화면</a>에서 볼 수 있고, 나중에 바꿔도 돼요.</p></fieldset>
+      <p class="hint">디자인 그림은 <a href="/how/#tpls">'하는 일' 페이지</a>에서 볼 수 있고, 나중에 바꿔도 돼요.</p></fieldset>
     <fieldset class="field" style="border:0;padding:0;margin:0 0 12px"><legend class="f" style="font-weight:700">같이 신청할 부가 서비스 (선택)</legend>
       ${ADDONS.map((a,i)=>`<label style="display:flex;gap:8px;align-items:center;min-height:40px"><input type="checkbox" class="ap-add" value="${i}" ${S.addons[i]?'checked':''} style="width:20px;height:20px;flex:none"> <span>${esc(a[0])}<br><span class="hint" style="margin:0">${esc(a[2])}</span></span></label>`).join('')}
     </fieldset>
