@@ -7,7 +7,7 @@
 <meta name="robots" content="noindex, nofollow">
 <title>Ramen Hakata | Hakata Tonkotsu Ramen in Addison, Dallas</title>
 <meta name="description" content="Traditional Hakata-style tonkotsu ramen in the Dallas area since 2014. Visit us on Belt Line Road in Addison, Texas.">
-<meta name="theme-color" content="#1D2F63">
+<meta name="theme-color" content="#0B0C0F">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Antique&amp;family=Zen+Kaku+Gothic+New:wght@500;700&amp;display=swap">
@@ -77,28 +77,58 @@ section[id]{scroll-margin-top:16px}
 .menu,.visit .wrap{padding-block:64px}.cols{margin-top:32px;gap:48px}.visit .wrap{gap:32px}
 }
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.noren span{animation:none}}
+
+/* 검정 톤 (2026-12-22) */
+:root{--black:#0B0C0F;--coal:#171920;--rose:#F07A8D;--line:rgba(243,245,244,.22)}
+html{scroll-padding-top:72px}
+body{background:var(--black);color:var(--paper)}
+:focus-visible{outline-color:var(--rose)}
+.draft{background:var(--indigo)}
+.bar{position:sticky;top:0;z-index:5;background:var(--black)}
+nav a:hover{color:var(--rose)}
+.cover{height:auto;min-height:min(780px,calc(100svh - 60px));display:flex;flex-direction:column}
+.cover img{object-position:50% 55%}
+.cover::before{content:"";position:absolute;inset:0;z-index:1;background:linear-gradient(180deg,rgba(11,12,15,.35),rgba(11,12,15,.62) 55%,rgba(11,12,15,.9))}
+.noren{z-index:2;border-top-color:var(--black)}
+.noren span{height:clamp(92px,14.5vw,190px);font-size:clamp(42px,8.6vw,116px)}
+.cover .intro{position:relative;z-index:2;flex:1;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:24px;max-width:840px;margin:0 auto;padding:40px 40px 56px;text-align:center}
+.btns{justify-content:center}
+.visit .btns{justify-content:flex-start}
+.btn{border-color:var(--paper);color:var(--paper)}
+.btn:hover{background:var(--paper);color:var(--black)}
+.btn.main{border-color:var(--ginger)}
+.start,footer{background:var(--black)}
+.story img{object-position:25% 50%}
+.cols h3{color:var(--rose)}
+h4 span{color:#AEBCDE}
+li,dl div{border-bottom-color:var(--line)}
+.takeout{background:var(--indigo);text-align:center;padding:80px 40px}
+.takeout p{margin:20px 0 28px}
+.takeout .btn{display:inline-block}
+.visit{background:var(--coal)}
+@media(max-width:700px){.cover .intro{padding:28px 20px 40px}.takeout{padding:56px 20px}}
 </style>
 </head>
 <body>
 <p class="draft">Draft for owner review. Photos are samples, and details are still to be confirmed with the restaurant.</p>
-<header class="wrap top">
+<header class="bar"><div class="wrap top">
   <p class="brand">Ramen Hakata</p>
   <nav aria-label="Main"><a href="#menu">Menu</a><a href="#story">Story</a><a href="#visit">Visit</a></nav>
-</header>
+</div></header>
 <main>
   <div class="cover">
-    <img src="https://images.unsplash.com/photo-1538128844159-f08f41bfb169?auto=format&amp;fit=crop&amp;q=75&amp;w=1200" srcset="https://images.unsplash.com/photo-1538128844159-f08f41bfb169?auto=format&amp;fit=crop&amp;q=75&amp;w=640 640w, https://images.unsplash.com/photo-1538128844159-f08f41bfb169?auto=format&amp;fit=crop&amp;q=75&amp;w=1200 1200w, https://images.unsplash.com/photo-1538128844159-f08f41bfb169?auto=format&amp;fit=crop&amp;q=75&amp;w=2000 2000w" sizes="100vw" alt="Sample photo of a cook working in a ramen kitchen" fetchpriority="high">
+    <img src="https://images.unsplash.com/photo-1702782117363-0682ea145ff2?auto=format&amp;fit=crop&amp;q=75&amp;w=1200" srcset="https://images.unsplash.com/photo-1702782117363-0682ea145ff2?auto=format&amp;fit=crop&amp;q=75&amp;w=640 640w, https://images.unsplash.com/photo-1702782117363-0682ea145ff2?auto=format&amp;fit=crop&amp;q=75&amp;w=1200 1200w, https://images.unsplash.com/photo-1702782117363-0682ea145ff2?auto=format&amp;fit=crop&amp;q=75&amp;w=2000 2000w" sizes="100vw" alt="Sample photo of tonkotsu ramen with sliced pork and green onion" fetchpriority="high">
     <div class="noren" role="img" aria-label="Indigo shop curtain reading Hakata Ramen in Japanese">
       <span style="--i:0" lang="ja" aria-hidden="true">博</span><span style="--i:1" lang="ja" aria-hidden="true">多</span><span style="--i:2" lang="ja" aria-hidden="true">ラ</span><span style="--i:3" lang="ja" aria-hidden="true">ー</span><span style="--i:4" lang="ja" aria-hidden="true">メ</span><span style="--i:5" lang="ja" aria-hidden="true">ン</span>
     </div>
-  </div>
-  <section class="wrap intro">
+  <div class="intro">
     <h1>Hakata ramen, served in Dallas since 2014</h1>
     <div>
       <p>A genuine Japanese ramen restaurant and a Dallas favorite. Rich pork-bone broth, thin straight noodles, and the straightforward style of a ramen counter in Fukuoka. Find us on Belt Line Road in Addison.</p>
       <div class="btns"><a class="btn main" href="#menu">See the menu</a><a class="btn" href="tel:+19722472401">Call (972) 247-2401</a></div>
     </div>
-  </section>
+  </div>
+  </div>
   <section class="start">
     <div class="wrap">
       <h2>Start with one of these</h2>
@@ -110,7 +140,7 @@ section[id]{scroll-margin-top:16px}
     </div>
   </section>
   <section class="story" id="story">
-    <img src="https://images.unsplash.com/photo-1702782117363-0682ea145ff2?auto=format&amp;fit=crop&amp;q=75&amp;w=1200" srcset="https://images.unsplash.com/photo-1702782117363-0682ea145ff2?auto=format&amp;fit=crop&amp;q=75&amp;w=640 640w, https://images.unsplash.com/photo-1702782117363-0682ea145ff2?auto=format&amp;fit=crop&amp;q=75&amp;w=1200 1200w, https://images.unsplash.com/photo-1702782117363-0682ea145ff2?auto=format&amp;fit=crop&amp;q=75&amp;w=2000 2000w" sizes="(max-width:700px) 100vw, 50vw" alt="Sample photo of tonkotsu ramen with sliced pork and green onion" loading="lazy">
+    <img src="https://images.unsplash.com/photo-1538128844159-f08f41bfb169?auto=format&amp;fit=crop&amp;q=75&amp;w=1200" srcset="https://images.unsplash.com/photo-1538128844159-f08f41bfb169?auto=format&amp;fit=crop&amp;q=75&amp;w=640 640w, https://images.unsplash.com/photo-1538128844159-f08f41bfb169?auto=format&amp;fit=crop&amp;q=75&amp;w=1200 1200w, https://images.unsplash.com/photo-1538128844159-f08f41bfb169?auto=format&amp;fit=crop&amp;q=75&amp;w=2000 2000w" sizes="(max-width:700px) 100vw, 50vw" alt="Sample photo of a cook working in a ramen kitchen" loading="lazy">
     <div>
       <h2>A pioneer of tonkotsu ramen in Dallas</h2>
       <p>Tonkotsu ramen comes from the Hakata district of Fukuoka, Japan. Ramen Hakata brought that bowl to Dallas in July 2014, and we still make it the traditional way.</p>
@@ -143,6 +173,11 @@ section[id]{scroll-margin-top:16px}
     </div>
   </section>
   <div class="lanterns"><img src="https://images.unsplash.com/photo-1748919152103-806b3a7ebf8f?auto=format&amp;fit=crop&amp;q=75&amp;w=1200" srcset="https://images.unsplash.com/photo-1748919152103-806b3a7ebf8f?auto=format&amp;fit=crop&amp;q=75&amp;w=640 640w, https://images.unsplash.com/photo-1748919152103-806b3a7ebf8f?auto=format&amp;fit=crop&amp;q=75&amp;w=1200 1200w, https://images.unsplash.com/photo-1748919152103-806b3a7ebf8f?auto=format&amp;fit=crop&amp;q=75&amp;w=2000 2000w" sizes="100vw" alt="Sample photo of paper lanterns glowing outside a ramen shop at night" loading="lazy"></div>
+  <section class="takeout">
+    <h2>Take-out and delivery</h2>
+    <p>Hot ramen to go. Call us to place an order.</p>
+    <a class="btn" href="tel:+19722472401">Call (972) 247-2401</a>
+  </section>
   <section class="visit" id="visit">
     <div class="wrap">
       <div>
