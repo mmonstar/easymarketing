@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <!-- 시안: 가게 확인이 끝나면 아래 noindex 줄과 .draft 안내 띠를 지웁니다 -->
 <meta name="robots" content="noindex, nofollow">
-<title>Ramen Hakata | Hakata Tonkotsu Ramen in Addison, Dallas</title>
-<meta name="description" content="Traditional Hakata-style tonkotsu ramen in the Dallas area since 2014. Visit us on Belt Line Road in Addison, Texas.">
+<title>Ramen Hakata | Hakata Tonkotsu Ramen in Dallas, Texas</title>
+<meta name="description" content="Traditional Hakata-style tonkotsu ramen in the Dallas area since 2014. Visit us in Addison, Allen, Frisco or Lewisville.">
 <meta name="theme-color" content="#0B0C0F">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -167,14 +167,36 @@ h4 span{font-family:"Hiragino Sans","Yu Gothic","Noto Sans JP",sans-serif}
 body{padding-bottom:calc(57px + env(safe-area-inset-bottom))}html{scroll-padding-bottom:72px}
 }
 @media(max-width:380px){.top{gap:10px}.brand{font-size:20px}.top nav{gap:12px}.top nav a{font-size:16px}}
+
+/* 매장 4곳 */
+.note{margin-top:20px;max-width:40em}
+.orders{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;max-width:960px;margin:0 auto}
+.takeout .orders .btn{display:block}.orders span{display:block;font-weight:500}
+.visit .wrap{display:block}
+.shops{display:grid;grid-template-columns:1fr 1fr;gap:56px 64px;margin-top:48px}
+.shops h3{font:400 30px/1.2 var(--display)}
+.now{color:var(--rose);font-weight:700;margin-top:6px;min-height:1.6em}
+.shops address{margin:4px 0 8px}
+.shops dl div{padding-block:12px}
+.shops .btns{margin-top:20px}
+.know{display:grid;grid-template-columns:1fr 1fr;gap:40px 64px;margin-top:72px}
+.know h3{font:400 24px/1.25 var(--display)}.know p{margin-top:10px}
+@media(max-width:900px){.orders{grid-template-columns:1fr 1fr}.shops,.know{column-gap:40px}}
+@media(max-width:700px){.shops,.know{grid-template-columns:1fr}.shops{margin-top:32px;gap:48px}.know{margin-top:56px;gap:32px}.takeout .orders .btn{padding-inline:8px}}
 </style>
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Ramen Hakata">
-<meta property="og:title" content="Ramen Hakata | Hakata Tonkotsu Ramen in Addison, Dallas">
-<meta property="og:description" content="Traditional Hakata-style tonkotsu ramen in the Dallas area since 2014. Visit us on Belt Line Road in Addison, Texas.">
-<meta name="twitter:card" content="summary">
+<meta property="og:title" content="Ramen Hakata | Hakata Tonkotsu Ramen in Dallas, Texas">
+<meta property="og:description" content="Traditional Hakata-style tonkotsu ramen in the Dallas area since 2014. Visit us in Addison, Allen, Frisco or Lewisville.">
+<meta property="og:url" content="https://mmonstar.github.io/easymarketing/store/ramenhakata/">
+<meta property="og:image" content="https://mmonstar.github.io/easymarketing/store/ramenhakata/og.jpg">
+<meta property="og:image:type" content="image/jpeg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Ramen Hakata: an indigo shop curtain over a bowl of tonkotsu ramen">
+<meta name="twitter:card" content="summary_large_image">
 <script type="application/ld+json">
-{"@context":"https://schema.org","@type":"Restaurant","name":"Ramen Hakata","telephone":"+1-972-247-2401","servesCuisine":["Japanese","Ramen"],"address":{"@type":"PostalAddress","streetAddress":"3714 Belt Line Road","addressLocality":"Addison","addressRegion":"TX","postalCode":"75001","addressCountry":"US"}}
+{"@context": "https://schema.org", "@graph": [{"@type": "Restaurant", "name": "Ramen Hakata Addison", "telephone": "+1-972-247-2401", "servesCuisine": ["Japanese", "Ramen"], "address": {"@type": "PostalAddress", "streetAddress": "3714 Belt Line Road", "addressLocality": "Addison", "addressRegion": "TX", "postalCode": "75001", "addressCountry": "US"}, "openingHours": ["Mo-Th 11:00-22:00", "Fr-Sa 11:00-23:00", "Su 12:00-22:00"]}, {"@type": "Restaurant", "name": "Ramen Hakata Allen", "telephone": "+1-972-908-3434", "servesCuisine": ["Japanese", "Ramen"], "address": {"@type": "PostalAddress", "streetAddress": "327 S Central Expressway", "addressLocality": "Allen", "addressRegion": "TX", "postalCode": "75013", "addressCountry": "US"}, "openingHours": ["Mo-Th 11:00-21:30", "Fr-Sa 11:00-22:30", "Su 12:00-21:30"]}, {"@type": "Restaurant", "name": "Ramen Hakata Frisco", "telephone": "+1-469-200-8342", "servesCuisine": ["Japanese", "Ramen"], "address": {"@type": "PostalAddress", "streetAddress": "8300 Gaylord Parkway, Suite 16", "addressLocality": "Frisco", "addressRegion": "TX", "postalCode": "75034", "addressCountry": "US"}, "openingHours": ["Mo-Th 11:00-22:00", "Fr-Sa 11:00-23:00", "Su 11:00-22:00"]}, {"@type": "Restaurant", "name": "Ramen Hakata Lewisville", "telephone": "+1-469-763-9006", "servesCuisine": ["Japanese", "Ramen"], "address": {"@type": "PostalAddress", "streetAddress": "500 E Round Grove Road, Suite 310", "addressLocality": "Lewisville", "addressRegion": "TX", "postalCode": "75067", "addressCountry": "US"}, "openingHours": ["Mo-Th 11:00-21:30", "Fr-Sa 11:00-22:30", "Su 12:00-21:30"]}]}
 </script>
 </head>
 <body>
@@ -192,9 +214,9 @@ body{padding-bottom:calc(57px + env(safe-area-inset-bottom))}html{scroll-padding
   <div class="intro">
     <h1>Hakata ramen, at least 12 hours in the making</h1>
     <div>
-      <p>A Dallas favorite since July 2014. Cloudy pork-bone broth and thin, straight noodles, on Belt Line Road in Addison.</p>
-      <p class="hrs">Mon to Thu 11 am–10 pm<br>Fri and Sat 11 am–11 pm<br>Sun 12 pm–10 pm</p>
-      <div class="btns"><a class="btn main" href="https://www.google.com/maps/search/?api=1&amp;query=Ramen+Hakata+3714+Belt+Line+Rd+Addison+TX+75001">Get directions</a><a class="btn" href="#menu">See the menu</a></div>
+      <p>A Dallas favorite since July 2014. Cloudy pork-bone broth and thin, straight noodles.</p>
+      <p class="hrs">Addison, Allen, Frisco and Lewisville</p>
+      <div class="btns"><a class="btn main" href="#visit">Find a shop</a><a class="btn" href="#menu">See the menu</a></div>
     </div>
   </div>
   </div>
@@ -240,12 +262,13 @@ body{padding-bottom:calc(57px + env(safe-area-inset-bottom))}html{scroll-padding
       <ol>
         <li><h3>Sip the broth first</h3><p>Taste it on its own before you mix anything in.</p></li>
         <li><h3>Eat the noodles while they’re hot</h3><p>Thin noodles soften quickly in hot soup, so don’t wait.</p></li>
-        <li><h3>Save some broth for the end</h3><p>It’s the part that took at least 12 hours.</p></li>
+        <li><h3>Save some broth for more noodles</h3><p>Ask for kaedama, a second serving of noodles for the broth you have left.</p></li>
       </ol>
     </div>
   </section>
   <section class="wrap menu" id="menu">
     <h2>From the menu</h2>
+    <p class="note">Don’t eat meat? We have a vegetarian broth. Ask for it when you order, and tell us about any allergies.</p>
     <div class="cols">
       <div><h3>Ramen</h3>
         <ul>
@@ -255,7 +278,7 @@ body{padding-bottom:calc(57px + env(safe-area-inset-bottom))}html{scroll-padding
           <li><img src="https://images.unsplash.com/photo-1731460202531-bf8389d565f7?auto=format&amp;fit=crop&amp;crop=entropy&amp;q=75&amp;w=288&amp;h=288" width="144" height="144" alt="Sample photo of kimchi ramen" loading="lazy"><div><h4>Kimchi Ramen <span lang="ja">キムチラーメン</span></h4><p>Tangy, spicy kimchi over hot noodles.</p></div></li>
           <li><img src="https://images.unsplash.com/photo-1723442388211-1951d84a0b72?auto=format&amp;fit=crop&amp;crop=focalpoint&amp;fp-x=.6&amp;fp-y=.62&amp;fp-z=1.1&amp;q=75&amp;w=288&amp;h=288" width="144" height="144" alt="Sample photo of nagasaki seafood ramen" loading="lazy"><div><h4>Nagasaki Seafood Ramen <span lang="ja">長崎海鮮ラーメン</span></h4><p>A seafood bowl in the style of Nagasaki.</p></div></li>
           <li><img src="https://images.unsplash.com/photo-1627900440398-5db32dba8db1?auto=format&amp;fit=crop&amp;crop=focalpoint&amp;fp-x=.5&amp;fp-y=.6&amp;fp-z=1&amp;q=75&amp;w=288&amp;h=288" width="144" height="144" alt="Sample photo of tsukemen" loading="lazy"><div><h4>Tsukemen <span lang="ja">つけ麺</span></h4><p>Noodles on the side. Dip them in the tonkotsu broth, then eat.</p></div></li>
-          <li><img src="https://images.unsplash.com/photo-1585417791023-a5a6164b2646?auto=format&amp;fit=crop&amp;crop=focalpoint&amp;fp-x=.6&amp;fp-y=.5&amp;fp-z=1.1&amp;q=75&amp;w=288&amp;h=288" width="144" height="144" alt="Sample photo of vegetable miso ramen" loading="lazy"><div><h4>Vegetable Miso Ramen <span lang="ja">野菜味噌ラーメン</span></h4><p>Miso broth with vegetables. If you don’t eat pork, ask us about the broth.</p></div></li>
+          <li><img src="https://images.unsplash.com/photo-1585417791023-a5a6164b2646?auto=format&amp;fit=crop&amp;crop=focalpoint&amp;fp-x=.6&amp;fp-y=.5&amp;fp-z=1.1&amp;q=75&amp;w=288&amp;h=288" width="144" height="144" alt="Sample photo of vegetable miso ramen" loading="lazy"><div><h4>Vegetable Miso Ramen <span lang="ja">野菜味噌ラーメン</span></h4><p>Miso ramen topped with vegetables.</p></div></li>
         </ul></div>
       <div><h3>Small plates and rice</h3>
         <ul>
@@ -270,34 +293,78 @@ body{padding-bottom:calc(57px + env(safe-area-inset-bottom))}html{scroll-padding
     </div>
   </section>
   <div class="obi" aria-hidden="true"></div>
-  <section class="takeout">
+  <section class="takeout" id="order">
     <h2>Take-out and delivery</h2>
-    <p>Hot ramen to go, from our kitchen on Belt Line Road.</p>
-    <a class="btn" href="tel:+19722472401">Call to order: (972) 247-2401</a>
+    <p>We take delivery orders by phone only. Call the shop nearest you.</p>
+    <div class="orders"><a class="btn" href="tel:+19722472401">Addison<span>(972) 247-2401</span></a><a class="btn" href="tel:+19729083434">Allen<span>(972) 908-3434</span></a><a class="btn" href="tel:+14692008342">Frisco<span>(469) 200-8342</span></a><a class="btn" href="tel:+14697639006">Lewisville<span>(469) 763-9006</span></a></div>
   </section>
   <section class="visit" id="visit">
     <div class="wrap">
-      <div>
-        <h2>Come in for a bowl</h2>
-        <address>3714 Belt Line Road, Addison, TX 75001</address>
-        <div class="btns"><a class="btn main" href="https://www.google.com/maps/search/?api=1&amp;query=Ramen+Hakata+3714+Belt+Line+Rd+Addison+TX+75001">Get directions</a><a class="btn" href="tel:+19722472401">Call (972) 247-2401</a></div>
+      <h2>Four shops around Dallas</h2>
+      <div class="shops">
+        <article>
+          <h3>Addison</h3>
+          <p class="now" data-hours="a"></p>
+          <address>3714 Belt Line Road, Addison, TX 75001</address>
+          <dl><div><dt>Monday to Thursday</dt><dd>11 am to 10 pm</dd></div><div><dt>Friday and Saturday</dt><dd>11 am to 11 pm</dd></div><div><dt>Sunday</dt><dd>12 pm to 10 pm</dd></div></dl>
+          <div class="btns"><a class="btn" href="https://www.google.com/maps/search/?api=1&amp;query=Ramen+Hakata+3714+Belt+Line+Road+Addison+TX+75001" aria-label="Directions to Addison">Directions</a><a class="btn" href="tel:+19722472401" aria-label="Call Addison">(972) 247-2401</a></div>
+        </article>
+        <article>
+          <h3>Allen</h3>
+          <p class="now" data-hours="b"></p>
+          <address>327 S Central Expressway, Allen, TX 75013</address>
+          <dl><div><dt>Monday to Thursday</dt><dd>11 am to 9:30 pm</dd></div><div><dt>Friday and Saturday</dt><dd>11 am to 10:30 pm</dd></div><div><dt>Sunday</dt><dd>12 pm to 9:30 pm</dd></div></dl>
+          <div class="btns"><a class="btn" href="https://www.google.com/maps/search/?api=1&amp;query=Ramen+Hakata+327+S+Central+Expressway+Allen+TX+75013" aria-label="Directions to Allen">Directions</a><a class="btn" href="tel:+19729083434" aria-label="Call Allen">(972) 908-3434</a></div>
+        </article>
+        <article>
+          <h3>Frisco</h3>
+          <p class="now" data-hours="c"></p>
+          <address>8300 Gaylord Parkway, Suite 16, Frisco, TX 75034</address>
+          <dl><div><dt>Monday to Thursday</dt><dd>11 am to 10 pm</dd></div><div><dt>Friday and Saturday</dt><dd>11 am to 11 pm</dd></div><div><dt>Sunday</dt><dd>11 am to 10 pm</dd></div></dl>
+          <div class="btns"><a class="btn" href="https://www.google.com/maps/search/?api=1&amp;query=Ramen+Hakata+8300+Gaylord+Parkway+Suite+16+Frisco+TX+75034" aria-label="Directions to Frisco">Directions</a><a class="btn" href="tel:+14692008342" aria-label="Call Frisco">(469) 200-8342</a></div>
+        </article>
+        <article>
+          <h3>Lewisville</h3>
+          <p class="now" data-hours="b"></p>
+          <address>500 E Round Grove Road, Suite 310, Lewisville, TX 75067</address>
+          <dl><div><dt>Monday to Thursday</dt><dd>11 am to 9:30 pm</dd></div><div><dt>Friday and Saturday</dt><dd>11 am to 10:30 pm</dd></div><div><dt>Sunday</dt><dd>12 pm to 9:30 pm</dd></div></dl>
+          <div class="btns"><a class="btn" href="https://www.google.com/maps/search/?api=1&amp;query=Ramen+Hakata+500+E+Round+Grove+Road+Suite+310+Lewisville+TX+75067" aria-label="Directions to Lewisville">Directions</a><a class="btn" href="tel:+14697639006" aria-label="Call Lewisville">(469) 763-9006</a></div>
+        </article>
       </div>
-      <div>
-      <dl>
-        <div><dt>Monday to Thursday</dt><dd>11 am to 10 pm</dd></div>
-        <div><dt>Friday and Saturday</dt><dd>11 am to 11 pm</dd></div>
-        <div><dt>Sunday</dt><dd>12 pm to 10 pm</dd></div>
-      </dl>
-      <div class="rsv">
-        <h3>Reservations</h3>
-        <p>Four or more? Call ahead and we’ll hold your table for 15 minutes.</p>
-        <p>Friday to Sunday, we don’t take reservations from 12 pm to 1:30 pm or 7 pm to 8 pm.</p>
-      </div>
+      <div class="know">
+        <div><h3>Before you come</h3><p>Last orders are 15 minutes before closing. We’re closed on Thanksgiving and Christmas. Park in the restaurant’s lot.</p></div>
+        <div><h3>Reservations</h3><p>Four or more? Call ahead and we’ll hold your table for 15 minutes. Friday to Sunday, we don’t take reservations from 12 pm to 1:30 pm or 7 pm to 8 pm.</p></div>
       </div>
     </div>
   </section>
 </main>
-<footer><div class="wrap"><p class="brand">Ramen Hakata</p><p>3714 Belt Line Road, Addison, TX 75001</p></div></footer>
-<nav class="quick" aria-label="Quick actions"><a href="https://www.google.com/maps/search/?api=1&amp;query=Ramen+Hakata+3714+Belt+Line+Rd+Addison+TX+75001">Directions</a><a href="tel:+19722472401">Call</a><a href="#menu">Menu</a></nav>
+<footer><div class="wrap"><p class="brand">Ramen Hakata</p><p>Addison, Allen, Frisco and Lewisville, Texas</p></div></footer>
+<nav class="quick" aria-label="Quick actions"><a href="#visit">Find a shop</a><a href="#order">Order</a><a href="#menu">Menu</a></nav>
+<script>
+(() => {
+  // 영업시간이 바뀌면 여기, 매장 목록, 검색용 정보(ld+json) 세 곳을 함께 고칩니다. [분 단위: 일, 월~목, 금~토]
+  const T = {a:[[720,1320],[660,1320],[660,1380]], b:[[720,1290],[660,1290],[660,1350]], c:[[660,1320],[660,1320],[660,1380]]};
+  const DAYS = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+  const fmt = new Intl.DateTimeFormat('en-US', {timeZone:'America/Chicago', hourCycle:'h23', year:'numeric', month:'2-digit', day:'2-digit', hour:'2-digit', minute:'2-digit'});
+  const clock = m => `${Math.floor(m/60)%12||12}${m%60?':'+String(m%60).padStart(2,'0'):''} ${m<720?'am':'pm'}`;
+  // 추수감사절(11월 넷째 목요일)과 크리스마스는 휴무
+  const closed = d => (d.getUTCMonth()===11 && d.getUTCDate()===25) || (d.getUTCMonth()===10 && d.getUTCDay()===4 && d.getUTCDate()>21 && d.getUTCDate()<29);
+  const status = (k, now) => {
+    const p = Object.fromEntries(fmt.formatToParts(now).map(x => [x.type, x.value])), mins = +p.hour*60 + +p.minute;
+    for (let i = 0; i < 8; i++) {
+      const d = new Date(Date.UTC(+p.year, p.month-1, +p.day+i)), w = d.getUTCDay();
+      if (closed(d)) continue;
+      const h = T[k][w===0 ? 0 : w<5 ? 1 : 2];
+      if (i === 0 && mins >= h[1]-15) continue;
+      if (i === 0 && mins >= h[0]) return `Open now. Last order ${clock(h[1]-15)}`;
+      return `Opens ${i===0?'today':i===1?'tomorrow':DAYS[w]} at ${clock(h[0])}`;
+    }
+    return '';
+  };
+  if (typeof document === 'undefined') { globalThis.status = status; return; }
+  const show = () => document.querySelectorAll('[data-hours]').forEach(el => { try { el.textContent = status(el.dataset.hours, new Date()); } catch { el.textContent = ''; } });
+  show(); setInterval(show, 60000);
+})();
+</script>
 </body>
 </html>
