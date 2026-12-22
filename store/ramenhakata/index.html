@@ -44,6 +44,14 @@ nav a:hover{color:var(--ginger);text-decoration:underline}
 .story{display:grid;grid-template-columns:1fr 1fr;background:var(--indigo);color:var(--paper)}
 .story img{display:block;width:100%;height:100%;min-height:560px;max-height:760px;object-fit:cover}
 .story div{align-self:center;max-width:640px;padding:64px clamp(40px,6vw,72px);display:grid;gap:24px}
+.start{background:var(--ink);color:var(--paper)}
+.start .wrap{padding-block:88px 96px}
+.dishes{display:grid;grid-template-columns:1.5fr 1fr 1fr;gap:20px;margin-top:40px}
+figure img{display:block;width:100%;height:440px;object-fit:cover}
+figcaption{margin-top:16px}
+figcaption h3{font:400 24px/1.25 var(--display)}
+figcaption p{font-size:15px;line-height:1.5;margin-top:4px}
+.lanterns img{display:block;width:100%;height:clamp(260px,43vw,600px);object-fit:cover}
 .menu{padding-block:96px}
 .cols{display:grid;grid-template-columns:1fr 1fr;gap:64px;margin-top:56px}
 .cols h3{font-size:17px;font-weight:700;color:var(--ginger)}
@@ -60,12 +68,12 @@ dd{white-space:nowrap}
 footer{background:var(--ink);color:var(--paper);font-size:15px}
 footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px 32px;padding-block:40px}
 section[id]{scroll-margin-top:16px}
-@media(max-width:900px){.intro,.cols,.visit .wrap{gap:40px}}
+@media(max-width:900px){figure img{height:300px}.intro,.cols,.visit .wrap{gap:40px}}
 @media(max-width:700px){
 :root{--pad:20px}nav{gap:16px}
 .intro,.story,.cols,.visit .wrap{grid-template-columns:1fr}
 .intro{gap:24px;padding-block:40px 56px}
-.story img{min-height:0;height:320px}.story div{padding:48px 20px 56px}
+.start .wrap{padding-block:56px 64px}.dishes{grid-template-columns:1fr;gap:36px}figure img{height:280px}.story img{min-height:0;height:320px}.story div{padding:48px 20px 56px}
 .menu,.visit .wrap{padding-block:64px}.cols{margin-top:32px;gap:48px}.visit .wrap{gap:32px}
 }
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.noren span{animation:none}}
@@ -89,6 +97,16 @@ section[id]{scroll-margin-top:16px}
     <div>
       <p>A genuine Japanese ramen restaurant and a Dallas favorite. Rich pork-bone broth, thin straight noodles, and the straightforward style of a ramen counter in Fukuoka. Find us on Belt Line Road in Addison.</p>
       <div class="btns"><a class="btn main" href="#menu">See the menu</a><a class="btn" href="tel:+19722472401">Call (972) 247-2401</a></div>
+    </div>
+  </section>
+  <section class="start">
+    <div class="wrap">
+      <h2>Start with one of these</h2>
+      <div class="dishes">
+        <figure><img src="https://images.unsplash.com/photo-1680593180878-e0cd1e99486e?auto=format&amp;fit=crop&amp;q=75&amp;w=1200" srcset="https://images.unsplash.com/photo-1680593180878-e0cd1e99486e?auto=format&amp;fit=crop&amp;q=75&amp;w=640 640w, https://images.unsplash.com/photo-1680593180878-e0cd1e99486e?auto=format&amp;fit=crop&amp;q=75&amp;w=1200 1200w, https://images.unsplash.com/photo-1680593180878-e0cd1e99486e?auto=format&amp;fit=crop&amp;q=75&amp;w=2000 2000w" sizes="(max-width:700px) 100vw, 45vw" alt="Sample photo of tonkotsu ramen" loading="lazy"><figcaption><h3>Tonkotsu Ramen</h3><p>Rich, creamy pork broth, Fukuoka style.</p></figcaption></figure>
+        <figure><img src="https://images.unsplash.com/photo-1749957596846-c6595328a118?auto=format&amp;fit=crop&amp;q=75&amp;w=1200" srcset="https://images.unsplash.com/photo-1749957596846-c6595328a118?auto=format&amp;fit=crop&amp;q=75&amp;w=640 640w, https://images.unsplash.com/photo-1749957596846-c6595328a118?auto=format&amp;fit=crop&amp;q=75&amp;w=1200 1200w, https://images.unsplash.com/photo-1749957596846-c6595328a118?auto=format&amp;fit=crop&amp;q=75&amp;w=2000 2000w" sizes="(max-width:700px) 100vw, 45vw" alt="Sample photo of spicy miso ramen" loading="lazy"><figcaption><h3>Spicy Miso Ramen</h3><p>Savory miso broth with chili heat.</p></figcaption></figure>
+        <figure><img src="https://images.unsplash.com/photo-1708782341487-6544f0d9efe8?auto=format&amp;fit=crop&amp;q=75&amp;w=1200" srcset="https://images.unsplash.com/photo-1708782341487-6544f0d9efe8?auto=format&amp;fit=crop&amp;q=75&amp;w=640 640w, https://images.unsplash.com/photo-1708782341487-6544f0d9efe8?auto=format&amp;fit=crop&amp;q=75&amp;w=1200 1200w, https://images.unsplash.com/photo-1708782341487-6544f0d9efe8?auto=format&amp;fit=crop&amp;q=75&amp;w=2000 2000w" sizes="(max-width:700px) 100vw, 45vw" alt="Sample photo of vegetarian gyoza" loading="lazy"><figcaption><h3>Vegetarian Gyoza</h3><p>Dumplings with a vegetable filling.</p></figcaption></figure>
+      </div>
     </div>
   </section>
   <section class="story" id="story">
@@ -124,6 +142,7 @@ section[id]{scroll-margin-top:16px}
         </ul></div>
     </div>
   </section>
+  <div class="lanterns"><img src="https://images.unsplash.com/photo-1748919152103-806b3a7ebf8f?auto=format&amp;fit=crop&amp;q=75&amp;w=1200" srcset="https://images.unsplash.com/photo-1748919152103-806b3a7ebf8f?auto=format&amp;fit=crop&amp;q=75&amp;w=640 640w, https://images.unsplash.com/photo-1748919152103-806b3a7ebf8f?auto=format&amp;fit=crop&amp;q=75&amp;w=1200 1200w, https://images.unsplash.com/photo-1748919152103-806b3a7ebf8f?auto=format&amp;fit=crop&amp;q=75&amp;w=2000 2000w" sizes="100vw" alt="Sample photo of paper lanterns glowing outside a ramen shop at night" loading="lazy"></div>
   <section class="visit" id="visit">
     <div class="wrap">
       <div>
