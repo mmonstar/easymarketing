@@ -301,7 +301,7 @@ footer{padding:24px 0 90px;font-size:13px;color:var(--sub)}
      <li><span class="ic">📍</span><div><b>지도 3곳 정보 맞추기</b><small>네이버·카카오·구글 영업시간·주소</small></div></li>
      <li><span class="ic">💬</span><div><b>매주 카톡 결과 리포트</b><small>AI에 나왔는지, 할 일 딱 하나</small></div></li>
     </ul>
-    <p class="pricechip"><b>7일 무료</b> 계속 쓰실 때만 월 19,900원 · 홈페이지 포함 · 약정 없음</p>
+    <p class="pricechip"><b>7일 무료</b> 계속 쓰실 때만 월 19,900원(부가세 별도) · 홈페이지 포함 · 약정 없음</p>
    </div>
    <div>
     <div class="cats" role="group" aria-label="업종 고르기" id="cats"></div>
@@ -450,12 +450,12 @@ footer{padding:24px 0 90px;font-size:13px;color:var(--sub)}
 <section class="band" id="upgrade">
  <div class="w">
   <h2>더 빨리 알리고 싶다면, 업그레이드</h2>
-  <p class="lead">기본 서비스(월 19,900원, 홈페이지 포함)에 필요한 것만 더하세요. 신청은 Store 매니저 채팅으로 하면 돼요.</p>
+  <p class="lead">기본 서비스(월 19,900원, 부가세 별도, 홈페이지 포함)에 필요한 것만 더하세요. 신청은 Store 매니저 채팅으로 하면 돼요.</p>
   <div class="up2">
-   <div class="uc"><span class="tg">홈페이지 업그레이드</span><h3>내 도메인 + 전용 디자인</h3><div class="pr">월 49,000원 <small>기본 별도</small></div>
+   <div class="uc"><span class="tg">홈페이지 업그레이드</span><h3>내 도메인 + 전용 디자인</h3><div class="pr">월 49,000원 <small>기본·부가세 별도</small></div>
     <ul><li>gagenawa.oposs.workers.dev/가게이름 대신 <b>우리가게.com</b> 같은 내 주소</li><li>템플릿이 아닌 우리 가게만의 디자인</li><li>사진·메뉴 칸 넉넉하게, 바뀐 내용은 채팅으로 요청</li></ul>
     <button class="cta" type="button" data-up="내 도메인 + 전용 디자인 (월 49,000원)">채팅으로 신청</button></div>
-   <div class="uc"><span class="tg">영상 업그레이드</span><h3>쇼츠 제작 주 2회</h3><div class="pr">월 39,000원 <small>기본 별도</small></div>
+   <div class="uc"><span class="tg">영상 업그레이드</span><h3>쇼츠 제작 주 2회</h3><div class="pr">월 39,000원 <small>기본·부가세 별도</small></div>
     <ul><li>한 달 데이터로 고른 주제로 짧은 영상을 매주 2편</li><li>인스타그램 릴스·유튜브 쇼츠에 맞는 크기</li><li>사장님은 사진·영상 몇 장만 채팅으로 보내 주세요</li></ul>
     <button class="cta" type="button" data-up="쇼츠 제작 주 2회 (월 39,000원)">채팅으로 신청</button></div>
   </div>
@@ -466,7 +466,7 @@ footer{padding:24px 0 90px;font-size:13px;color:var(--sub)}
  <div class="w">
   <h2>홈페이지까지 한 번에, <span style="white-space:nowrap">월 19,900원</span></h2>
   <div class="price">
-   <div class="pc"><div class="small">7일 무료 후</div><div class="big">월 19,900원</div><ul><li><b>홈페이지 제작·관리 포함</b></li><li>약정 없음, 언제든 해지</li><li>끝나기 3일 전에 여쭤보고, 동의하실 때만 이어져요</li><li>비밀번호·사업자번호는 받지 않아요</li></ul></div>
+   <div class="pc"><div class="small">7일 무료 후</div><div class="big">월 19,900원</div><div class="small">부가세 별도 (부가세 더하면 월 21,890원)</div><ul><li><b>홈페이지 제작·관리 포함</b></li><li>약정 없음, 언제든 해지</li><li>끝나기 3일 전에 여쭤보고, 동의하실 때만 이어져요</li><li>비밀번호·사업자번호는 받지 않아요</li></ul></div>
    <div class="pc"><div class="small">월 19,900원에 들어 있는 것</div><ul class="inc"><li>고른 디자인으로 만든 우리 가게 홈페이지</li><li>AI가 읽는 가게 정보 등록</li><li>매주 AI에 직접 물어보고 카톡으로 리포트</li><li>안 나온 질문은 정보를 보완해 다시 확인</li></ul><p class="dom"><b>홈페이지 주소는 그냥 드려요.</b> 우리 가게만의 도메인을 원하시면 <b>도메인 구매비 별도</b>예요.</p></div>
   </div>
   <div style="max-width:720px;margin-top:28px">
@@ -609,7 +609,7 @@ async function send(){
   if(!r.ok){say(esc(r.error||'접수하지 못했어요')+'. 다시 해 볼까요?');return qr(['서비스 신청하기','처음으로'])}
   A.done=r.id;
   if(A.up&&!A.tpl)say('<b>'+esc(A.up)+'</b> 신청이 접수됐어요. 접수번호 <b>'+esc(r.id)+'</b>. 담당자가 '+esc(A.p.replace(/^(\d{3})(\d{3,4})(\d{4})$/,'$1-$2-$3'))+'로 연락드려 필요한 사진과 주소를 여쭤볼게요. 결제는 확인 뒤에 안내해요.');
-  else say('<b>'+esc(A.n)+'</b> 신청이 접수됐어요. 접수번호 <b>'+esc(r.id)+'</b>. 오늘 안에 gagenawa.oposs.workers.dev/'+esc(A.n.replace(/\s/g,''))+' 홈페이지를 만들어 카톡으로 보내 드릴게요. 7일은 무료예요. 끝나기 3일 전에 계속 쓰실지 여쭤보고, 동의하신 경우에만 월 19,900원으로 이어져요. 홈페이지 포함, 도메인 구매비는 별도예요.');
+  else say('<b>'+esc(A.n)+'</b> 신청이 접수됐어요. 접수번호 <b>'+esc(r.id)+'</b>. 오늘 안에 gagenawa.oposs.workers.dev/'+esc(A.n.replace(/\s/g,''))+' 홈페이지를 만들어 카톡으로 보내 드릴게요. 7일은 무료예요. 끝나기 3일 전에 계속 쓰실지 여쭤보고, 동의하신 경우에만 월 19,900원(부가세 별도)으로 이어져요. 홈페이지 포함, 도메인 구매비는 별도예요.');
   if(r.k)say('진행 상황은 <a href="me/?k='+encodeURIComponent(r.k)+'">내 가게 현황</a>에서 언제든 볼 수 있어요. 같은 링크를 카톡으로도 보내 드려요.');
   qr(['사진·문구 보내기','부가 서비스 신청','처음으로']);
  }catch(e){w.remove();say('연결이 잠깐 끊겼어요. 다시 눌러 주세요.');qr(['다시 접수하기','처음으로'])}
@@ -630,10 +630,10 @@ function act(x){
  if(x==='사진·문구 보내기'){if(live()&&!A.p&&!GN.myKey())return askPhone('photo');mode='photo';return say('홍보하고 싶은 사진은 아래 📷 버튼으로, 알리고 싶은 말은 그냥 적어 주세요. 예) “이번 주 들기름 새로 짰어요”')}
  if(x==='내 가게 현황'){mode='';const k=live()&&GN.myKey();if(k){say('<a href="me/?k='+encodeURIComponent(k)+'">내 가게 현황 열기</a>. 신청 상태, 무료 체험 남은 날, 보낸 사진이 반영됐는지 볼 수 있어요.');return qr(['처음으로'])}say('신청하신 뒤 카톡으로 보내 드린 ‘내 가게 현황’ 링크를 누르면 볼 수 있어요. 아직 신청 전이면 먼저 신청해 주세요.');return qr(['서비스 신청하기','처음으로'])}
  if(x==='궁금한 점'){mode='';say('자주 묻는 질문이에요.');return qr(['얼마예요?','AI에 꼭 나와요?','처음으로'])}
- if(x==='얼마예요?'){say('7일은 무료예요. 끝나기 3일 전에 계속 쓰실지 여쭤보고, 동의하신 경우에만 월 19,900원으로 이어져요. 홈페이지가 포함된 값이고 약정은 없어요. 우리 가게만의 도메인을 원하시면 구매비는 별도예요.');return qr(['서비스 신청하기','처음으로'])}
+ if(x==='얼마예요?'){say('7일은 무료예요. 끝나기 3일 전에 계속 쓰실지 여쭤보고, 동의하신 경우에만 월 19,900원(부가세 별도)으로 이어져요. 홈페이지가 포함된 값이고 약정은 없어요. 우리 가게만의 도메인을 원하시면 구매비는 별도예요.');return qr(['서비스 신청하기','처음으로'])}
  if(x==='AI에 꼭 나와요?'){say('우리 가게가 AI 답에 나올 때까지 반복해서 처리해요. 매주 직접 물어보고, 안 나온 질문은 지도·홈페이지 정보를 보완해서 다시 확인해요. 그 과정과 결과를 매주 카톡으로 보여 드려요.');return qr(['서비스 신청하기','처음으로'])}
  if(x==='처음으로')return menu();
- if(x==='부가 서비스 신청'){mode='up';say('어떤 걸 더할까요? 기본 서비스(월 19,900원)와 따로 신청돼요.');return qr(['내 도메인 + 전용 디자인 (월 49,000원)','쇼츠 제작 주 2회 (월 39,000원)','처음으로'])}
+ if(x==='부가 서비스 신청'){mode='up';say('어떤 걸 더할까요? 기본 서비스(월 19,900원)와 따로 신청돼요. 모두 부가세 별도예요.');return qr(['내 도메인 + 전용 디자인 (월 49,000원)','쇼츠 제작 주 2회 (월 39,000원)','처음으로'])}
  if(/^(내 도메인|쇼츠 제작)/.test(x)){
   if(!live()){mode='';say('<b>'+esc(x)+'</b> 신청을 받았어요. 실제 서비스에서는 담당자가 채팅으로 필요한 사진과 원하는 주소를 여쭤보고 시작해요. 결제는 확인 뒤에 안내해요. (체험판이라 아직 접수되지 않아요. 카톡으로 “신청”이라고 남겨 주세요)');return qr(['사진·문구 보내기','처음으로'])}
   A.up=x;if(A.done){A.tpl='';return send()}
