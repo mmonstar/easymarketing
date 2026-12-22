@@ -3,6 +3,7 @@
   "name": "gagenawa",
   "compatibility_date": "2026-12-01",
   "workers_dev": true,
+  "preview_urls": false,
   // 정적 파일만 올립니다. 서버 코드 없음.
   "assets": {
     "directory": "./",
