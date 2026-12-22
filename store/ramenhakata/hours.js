@@ -108,7 +108,7 @@
 // 그릇 속 재료: 점이나 이름을 누르면 그 재료만 밝게 보입니다
 (() => {
   const b = document.querySelector('.bowl'); if (!b) return;
-  const pot = b.querySelector('.pot'), names = [...b.querySelectorAll('.say2 button')], pts = [...b.querySelectorAll('.pt')]; let now = '';
+  const pot = b.querySelector('.pot'), names = [...b.querySelectorAll('.say2 button')], pts = [...b.querySelectorAll('.pt, .lead2 path')]; let now = '';
   const pick = k => {
     now = k === now ? '' : k;
     names.forEach(n => {
@@ -117,5 +117,5 @@
     });
     pts.forEach(p => p.classList.toggle('on', p.dataset.k === now)); pot.style.setProperty('--sd', now ? 1 : 0);
   };
-  [...names, ...pts].forEach(x => x.addEventListener('click', () => pick(x.dataset.k)));
+  [...names, ...b.querySelectorAll('.pt')].forEach(x => x.addEventListener('click', () => pick(x.dataset.k)));
 })();
