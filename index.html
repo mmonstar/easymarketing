@@ -143,10 +143,7 @@ body.b .band{border:0}
 .pc{background:var(--card);border:var(--bw) solid var(--line);border-radius:var(--rad);padding:22px;box-shadow:var(--sh)}
 .big{font-family:var(--hf);font-weight:var(--hw);font-size:clamp(38px,6vw,54px);line-height:1.05;color:var(--pinkt)}
 .pc ul{margin:10px 0 0;padding-left:20px;color:var(--body)}
-.cmp{display:grid;gap:10px;margin-top:10px}
-.cmp div{display:grid;grid-template-columns:7.5em minmax(0,1fr);gap:10px;align-items:center;font-size:14px}
-.cmp .bb{height:30px;border-radius:6px;background:#ddd;display:flex;align-items:center;padding:0 8px;font-weight:900;font-size:13px;white-space:nowrap}
-.cmp .bb.me{background:var(--pink);color:#fff}
+.pc .dom{margin:14px 0 0;padding-top:12px;border-top:2px dashed var(--line);font-size:15px}
 details{background:var(--card);border:var(--bw) solid var(--line);border-radius:12px;padding:14px 18px;margin-top:10px}
 summary{font-weight:700;cursor:pointer}
 details p{margin:8px 0 0;color:var(--body)}
@@ -158,9 +155,9 @@ details p{margin:8px 0 0;color:var(--body)}
 .sticky{position:sticky;bottom:0;background:color-mix(in srgb,var(--bg) 92%,transparent);padding:10px 20px;display:flex;justify-content:center;border-top:1px solid #0002;z-index:5}
 .sticky .cta{width:100%;max-width:520px}
 .gal{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:14px;margin-top:18px}
-.tc{background:var(--card);border:var(--bw) solid var(--line);border-radius:var(--rad);padding:10px;display:grid;gap:8px;align-content:start;text-align:left;color:var(--ink);position:relative}
+.tc{background:var(--card);border:var(--bw) solid var(--line);border-radius:var(--rad);padding:10px;display:grid;gap:8px;grid-template-rows:1fr auto;text-align:left;color:var(--ink);position:relative}
 .tc.sel{outline:5px solid var(--pink);outline-offset:2px}
-.tc .big{border:0;background:none;padding:0;font:inherit;color:inherit;text-align:left;display:grid;gap:8px;cursor:pointer}
+.tc .big{border:0;background:none;padding:0;font:inherit;color:inherit;text-align:left;display:grid;gap:8px;align-content:start;cursor:pointer}
 .tc .pickb{min-height:48px;border-radius:12px;border:var(--bw) solid #111;background:#fff;color:#111;font:inherit;font-weight:900;font-size:16px;cursor:pointer}
 .tc.sel .pickb{background:var(--pinkt);border-color:var(--pinkt);color:#fff}
 .tc .ck{position:absolute;top:18px;right:18px;z-index:1;background:var(--pinkt);color:#fff;border-radius:999px;padding:4px 14px;font-weight:900;font-size:15px}
@@ -168,8 +165,8 @@ details p{margin:8px 0 0;color:var(--body)}
 .picked p{margin:0;font-size:16px}.picked p b{color:#ffe14d;font-size:18px}.picked .cta{flex:none}
 .picked[hidden]{display:none}
 .tc .th{height:230px;overflow:hidden;border-radius:10px;position:relative;pointer-events:none}
-.tc .th>div{width:400px;transform:scale(.56);transform-origin:0 0}
-.tc b{font-size:17px}.tc span{font-size:14px;color:var(--sub)}
+.tc .th>div{width:calc(100%/.56);transform:scale(.56);transform-origin:0 0}
+.tc .big>b{font-size:17px}.tc .big>span{font-size:14px;color:var(--sub)}
 .tc em{font-style:normal;font-size:13px;font-weight:900;color:var(--pinkt)}
 .tplpick{margin:10px 2px 0;font-size:15px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .tplpick b{background:var(--ink);color:#fff;border-radius:999px;padding:2px 12px}
@@ -185,27 +182,30 @@ dialog::backdrop{background:#000a}
 .sp{font-family:"Noto Sans KR",sans-serif;font-size:15px;line-height:1.55}
 .sp h4{margin:0}.sp p{margin:0}
 .sp .s{padding:16px}
-.sp .pl{display:flex;flex-wrap:wrap;gap:6px}
-.sp .pl span{border-radius:999px;padding:3px 12px;font-size:14px}
 .sp .bt{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .sp .bt span{text-align:center;padding:12px;font-weight:700;border-radius:10px}
 .sp .mp{height:90px;border-radius:10px;background:linear-gradient(90deg,transparent 46%,#fff 46% 50%,transparent 50%),linear-gradient(0deg,transparent 40%,#fff 40% 46%,transparent 46%),#cfe7d8}
 .sp .fq b{display:block}
+.sp .ex{background:#141414;color:#fff;font:400 13px/1.4 "Noto Sans KR",sans-serif;padding:6px 14px}.sp .ex b{color:#FFD43B;margin-right:4px}
+.sp .pic{overflow:hidden}.sp .pic img,.sp .pic svg{display:block;width:100%;height:190px;object-fit:cover}
+.sp .it{list-style:none;margin:6px 0 0;padding:0}.sp .it li{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:8px 0;border-top:1px solid #0002}.sp .it li:first-child{border-top:0}
+.sp .it b,.sp .it small{display:block}.sp .it small{font-size:13px;opacity:.8}.sp .it i{font-style:normal;font-weight:700;white-space:nowrap}
+.t1 .pic{background:#2f2217}.t1 .it li{border-color:#4A3826}.t1 .it b{color:#E3B04B}.t2 .pw{padding:0!important;overflow:hidden}.t2 .pic,.t2 .pic img{height:100%}.t2 .pic img{min-height:120px}
+.t2 .it{display:grid;grid-template-columns:1fr 1fr;gap:6px}.t2 .it li{background:#EFE7D6;border:0;border-radius:10px;padding:9px 11px}.t3 .pic{border-bottom:3px solid #141414}.t3 .it li{border-top:2px solid #141414}.t3 .it li:first-child{border-top:0}.t3 .it i{background:#FFD43B;padding:0 6px}.t4 .pic{margin:0 12px;border-radius:18px}.t4 .it i{color:#1f8a70}
 .t1{background:#241A12;color:#F3E9D7}.t1 h4{font-family:"Nanum Myeongjo",serif;font-weight:800;font-size:34px;color:#E3B04B}
 .t1 .hdr{padding:34px 18px 22px;border-bottom:1px solid #4A3826}.t1 .k{font-size:12px;letter-spacing:.1em;color:#CDBDA3}
-.t1 .pl span{border:1px solid #E3B04B;color:#F3E9D7}.t1 .bt span{background:#E3B04B;color:#241A12}.t1 .bt span+span{background:transparent;border:1px solid #CDBDA3;color:#F3E9D7}
+.t1 .bt span{background:#E3B04B;color:#241A12}.t1 .bt span+span{background:transparent;border:1px solid #CDBDA3;color:#F3E9D7}
 .t1 .s+.s{border-top:1px solid #3A2C1F}.t1 .story{font-family:"Nanum Myeongjo",serif;font-size:16px}
 .t2{background:#EFE7D6;color:#2A1F14;font-family:"Gothic A1","Noto Sans KR",sans-serif}.t2 .g{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:10px}
 .t2 .g>div{background:#fff;border-radius:16px;padding:14px}.t2 .g .w2{grid-column:1/-1}.t2 h4{font-size:28px;font-weight:800}
-.t2 .or{background:#E2552B!important;color:#fff}.t2 .pl span{background:#EFE7D6}.t2 .bt span{background:#2A1F14;color:#fff}.t2 .bt span+span{background:#E2552B}
+.t2 .or{background:#E2552B!important;color:#fff}.t2 .bt span{background:#2A1F14;color:#fff}.t2 .bt span+span{background:#E2552B}
 .t3{background:#fff;color:#141414}.t3 .hdr{background:#FFD43B;padding:22px 16px;border-bottom:3px solid #141414}
 .t3 h4{font-family:"Black Han Sans",sans-serif;font-weight:400;font-size:38px;line-height:1.1}
-.t3 .s{border-bottom:3px solid #141414}.t3 .pl span{border:2px solid #141414;font-weight:700}.t3 .bt span{background:#141414;color:#FFD43B}.t3 .bt span+span{background:#FFD43B;color:#141414;border:2px solid #141414}
+.t3 .s{border-bottom:3px solid #141414}.t3 .bt span{background:#141414;color:#FFD43B}.t3 .bt span+span{background:#FFD43B;color:#141414;border:2px solid #141414}
 .t3 .lb{display:inline-block;background:#141414;color:#FFD43B;font-weight:900;font-size:13px;padding:1px 8px;margin-bottom:6px}
 .t4{background:#f6fbf9;color:#17352d;font-family:"Gowun Dodum","Noto Sans KR",sans-serif}.t4 .hdr{padding:26px 16px 18px;text-align:center}
-.t4 .ph{height:120px;border-radius:18px;margin:0 12px;background:radial-gradient(circle at 30% 40%,#ffd1dc 0 18%,transparent 19%),radial-gradient(circle at 65% 55%,#ffe6a8 0 16%,transparent 17%),radial-gradient(circle at 48% 30%,#c8ead9 0 20%,transparent 21%),#e3f3ec}
 .t4 h4{font-size:32px;color:#1f8a70}.t4 .c{background:#fff;border-radius:18px;margin:10px 12px;box-shadow:0 6px 16px -10px #17352d55}
-.t4 .pl span{background:#e3f3ec;color:#17352d}.t4 .bt span{background:#1f8a70;color:#fff;border-radius:999px}.t4 .bt span+span{background:#fff;color:#1f8a70;border:2px solid #1f8a70}
+.t4 .bt span{background:#1f8a70;color:#fff;border-radius:999px}.t4 .bt span+span{background:#fff;color:#1f8a70;border:2px solid #1f8a70}
 .how{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr) auto minmax(0,1fr);gap:12px;align-items:stretch;margin-top:20px}
 @media(max-width:860px){.how{grid-template-columns:minmax(0,1fr)}.how .ar{transform:rotate(90deg);justify-self:center}}
 .how .ar{align-self:center;font-size:30px;font-weight:900;color:var(--pinkt)}
@@ -301,7 +301,7 @@ footer{padding:24px 0 90px;font-size:13px;color:var(--sub)}
      <li><span class="ic">📍</span><div><b>지도 3곳 정보 맞추기</b><small>네이버·카카오·구글 영업시간·주소</small></div></li>
      <li><span class="ic">💬</span><div><b>매주 카톡 결과 리포트</b><small>AI에 나왔는지, 할 일 딱 하나</small></div></li>
     </ul>
-    <p class="pricechip"><b>7일 무료</b> 계속 쓰실 때만 월 9,900원 · 약정 없음</p>
+    <p class="pricechip"><b>7일 무료</b> 계속 쓰실 때만 월 19,900원 · 홈페이지 포함 · 약정 없음</p>
    </div>
    <div>
     <div class="cats" role="group" aria-label="업종 고르기" id="cats"></div>
@@ -380,7 +380,7 @@ footer{padding:24px 0 90px;font-size:13px;color:var(--sub)}
   <p class="lead">어떤 동네 가게든 가장 먼저 AI가 읽을 수 있는 우리 가게 홈페이지부터 만들어 드려요.</p>
   <div class="ben">
    <div class="bn home">
-    <div><p class="when">신청 당일</p><h3>무료 가게 홈페이지</h3><p>상품, 영업시간, 위치, 전화, 자주 묻는 질문을 한 장에. AI와 검색이 읽는 가게 정보도 같이 넣어요. 명함·전단·QR에 바로 쓰세요.</p><div class="url">gagenawa.oposs.workers.dev/<b>하루반찬</b></div></div>
+    <div><p class="when">신청 당일</p><h3>무료 가게 홈페이지</h3><p>상품, 영업시간, 위치, 전화, 자주 묻는 질문을 한 장에. AI와 검색이 읽는 가게 정보도 같이 넣어요. 명함·전단·QR에 바로 쓰세요.</p><div class="url">gagenawa.oposs.workers.dev/<b id="homeurl">하루반찬</b></div></div>
     <div style="border-radius:14px;overflow:hidden;max-height:300px;border:var(--bw) solid var(--line)" id="homeprev" aria-label="선택한 디자인 미리보기"></div>
    </div>
    <div class="bn"><p class="when">첫 주</p><h3>지도 3곳 정보 맞추기</h3><p>카카오·네이버·구글 지도의 주소·영업시간·업종이 다르면 찾아서 고치는 방법을 알려 드려요.</p></div>
@@ -450,7 +450,7 @@ footer{padding:24px 0 90px;font-size:13px;color:var(--sub)}
 <section class="band" id="upgrade">
  <div class="w">
   <h2>더 빨리 알리고 싶다면, 업그레이드</h2>
-  <p class="lead">기본 서비스(월 9,900원)에 필요한 것만 더하세요. 신청은 Store 매니저 채팅으로 하면 돼요.</p>
+  <p class="lead">기본 서비스(월 19,900원, 홈페이지 포함)에 필요한 것만 더하세요. 신청은 Store 매니저 채팅으로 하면 돼요.</p>
   <div class="up2">
    <div class="uc"><span class="tg">홈페이지 업그레이드</span><h3>내 도메인 + 전용 디자인</h3><div class="pr">월 49,000원 <small>기본 별도</small></div>
     <ul><li>gagenawa.oposs.workers.dev/가게이름 대신 <b>우리가게.com</b> 같은 내 주소</li><li>템플릿이 아닌 우리 가게만의 디자인</li><li>사진·메뉴 칸 넉넉하게, 바뀐 내용은 채팅으로 요청</li></ul>
@@ -464,10 +464,10 @@ footer{padding:24px 0 90px;font-size:13px;color:var(--sub)}
 
 <section>
  <div class="w">
-  <h2>최저시급 1시간보다 적게</h2>
+  <h2>홈페이지까지 한 번에, <span style="white-space:nowrap">월 19,900원</span></h2>
   <div class="price">
-   <div class="pc"><div class="small">7일 무료 후</div><div class="big">월 9,900원</div><ul><li>약정 없음, 언제든 해지</li><li>끝나기 3일 전에 여쭤보고, 동의하실 때만 이어져요</li><li>비밀번호·사업자번호는 받지 않아요</li></ul></div>
-   <div class="pc"><div class="small">한 달에 드는 돈 비교</div><div class="cmp"><div><span>가게나와</span><span class="bb me" style="width:48%">9,900원</span></div><div><span>최저시급 1시간</span><span class="bb" style="width:52%">10,700원 (2027년)</span></div></div></div>
+   <div class="pc"><div class="small">7일 무료 후</div><div class="big">월 19,900원</div><ul><li><b>홈페이지 제작·관리 포함</b></li><li>약정 없음, 언제든 해지</li><li>끝나기 3일 전에 여쭤보고, 동의하실 때만 이어져요</li><li>비밀번호·사업자번호는 받지 않아요</li></ul></div>
+   <div class="pc"><div class="small">월 19,900원에 들어 있는 것</div><ul class="inc"><li>고른 디자인으로 만든 우리 가게 홈페이지</li><li>AI가 읽는 가게 정보 등록</li><li>매주 AI에 직접 물어보고 카톡으로 리포트</li><li>안 나온 질문은 정보를 보완해 다시 확인</li></ul><p class="dom"><b>홈페이지 주소는 그냥 드려요.</b> 우리 가게만의 도메인을 원하시면 <b>도메인 구매비 별도</b>예요.</p></div>
   </div>
   <div style="max-width:720px;margin-top:28px">
    <details><summary>AI에 꼭 나오나요?</summary><p>우리 가게가 AI 답에 나올 때까지 반복해서 처리해요. 매주 직접 물어보고, 안 나온 질문은 지도·홈페이지 정보를 보완해서 다시 확인해요. 그 과정과 결과를 매주 카톡으로 보여 드려요.</p></details>
@@ -542,26 +542,39 @@ pp.addEventListener('click',()=>{paused=!paused;pp.setAttribute('aria-pressed',p
 play();
 document.querySelectorAll('.vbar button').forEach(b=>b.addEventListener('click',()=>{document.body.classList.toggle('b',b.dataset.v==='b');document.querySelectorAll('.vbar button').forEach(x=>x.setAttribute('aria-pressed',x===b));try{localStorage.setItem('gnv',b.dataset.v)}catch(e){}}));
 try{if(localStorage.getItem('gnv')==='b')document.querySelector('.vbar [data-v=b]').click()}catch(e){}
-const ST={n:'하루반찬',tag:'망원시장 반찬가게',story:'매일 아침 직접 무친 나물과 끓인 국을 팔아요.',pr:['나물 반찬','국·찌개','명절 전 세트'],hr:'매일 09:00~20:00 · 월요일 쉼',ad:'망원시장 입구에서 30m',fq:[['포장 용기 가져가도 되나요?','네, 가져오시면 100원 빼 드려요.'],['주문 예약 되나요?','명절 전 세트는 3일 전 예약이에요.']]};
+// 디자인마다 다른 업종으로 내용을 채운 본보기. 두번째방앗간만 실제 가게(공개된 정보 기준, 사장님 확인 중)이고 나머지는 지어낸 예시라 화면에 '예시'라고 밝힌다
+const ST={
+ t3:{n:'하루반찬',tag:'시장 골목 반찬가게',ex:1,img:'banchan',alt:'반찬이 가득 담긴 진열대',story:'매일 아침 무치고 볶아서 그날 내놓아요.',lb:'오늘의 반찬',it:[['나물 3팩','시금치·고사리·콩나물','10,000원'],['멸치볶음','아이도 먹는 순한 맛','5,000원'],['열무김치 1kg','주 2회 담가요','12,000원'],['소고기미역국','2인분 포장','8,000원']],hr:'화~일 09:00~20:00',off:'월요일 쉼',ad:'시장 입구에서 걸어서 1분',fq:[['주문 예약 되나요?','전화로 하루 전에 말씀해 주시면 담아 둘게요.'],['명절 반찬도 하나요?','전과 나물 세트를 명절 일주일 전부터 받아요.']]},
+ t2:{n:'든든 세무회계',tag:'동네 세무사 사무소',ex:1,img:'tax',alt:'계산기와 서류가 놓인 책상',story:'가게 사장님 세금 일정, 차근차근 같이 챙겨요.',lb:'맡아 드리는 일',it:[['장부 기장','매달 매출·비용 정리'],['부가가치세 신고','1월·7월'],['종합소득세 신고','5월'],['상속·증여 상담','예약 후 방문']],hr:'평일 09:00~18:00',off:'점심 12:00~13:00',ad:'구청 사거리 2층, 주차 가능',fq:[['처음 상담 때 뭘 가져가나요?','사업자등록증과 최근 신고서를 가져오시면 좋아요.'],['방문하지 않고도 되나요?','서류를 보내 주시면 전화로도 상담해요.']]},
+ t1:{n:'두번째방앗간',tag:'판교도서관 앞 방앗간',img:'',story:'국산 참깨와 들깨만, 세 배 느리게 낮은 온도로 짜요.',lb:'파는 것',it:[['국산 참기름','국산 참깨 100% 저온압착'],['국산 들기름','국산 들깨 100% 저온압착'],['조미김'],['식혜·오미자차'],['답례품 세트','돌잔치·결혼식 대량 주문']],hr:'화~일 10:00~18:00',off:'월요일 쉼',ad:'경기 성남시 분당구 판교공원로1길 10',fq:[['답례품 대량 주문 되나요?','네, 전화로 상담해 드려요.'],['온라인으로도 살 수 있나요?','네이버 스마트스토어에서 주문할 수 있어요.']]},
+ t4:{n:'오늘머리',tag:'동네 1인 미용실',ex:1,img:'salon',alt:'밝은 미용실 의자와 거울',story:'한 분씩 예약받아 천천히 상담하고 잘라 드려요.',lb:'시술과 가격',it:[['커트','샴푸 포함','20,000원'],['뿌리 염색','약 1시간 30분','50,000원'],['볼륨펌','커트 포함','90,000원'],['두피 케어','약 40분','40,000원']],hr:'화~토 10:00~19:00',off:'일·월 쉼',ad:'역 2번 출구에서 걸어서 3분',fq:[['예약 없이 가도 되나요?','빈 시간이면 바로 해 드려요. 전화 먼저 주세요.'],['아이 커트도 하나요?','네, 7살부터 해 드려요.']]}
+};
 const TP=[
- ['t3','간판 요약형','눈에 확 띄는 노랑·검정. 시장 가게, 방앗간, 반찬가게','추천'],
- ['t2','벤토 타일형','정보가 칸칸이 정리. 메뉴가 많은 식당·떡집',''],
- ['t1','장인 스토리형','가게 이야기와 정성을 진하게. 오래된 가게, 수제품',''],
- ['t4','산뜻 카드형','밝고 부드러운 느낌. 꽃집, 카페, 공방','']
+ ['t3','간판 요약형','노랑·검정으로 눈에 확 띄어요. 반찬가게로 보여 드려요','추천'],
+ ['t2','벤토 타일형','정보가 칸칸이 정리돼요. 세무사 사무소로 보여 드려요',''],
+ ['t1','장인 스토리형','가게 이야기를 진하게 담아요. 방앗간으로 보여 드려요',''],
+ ['t4','산뜻 카드형','밝고 부드러운 느낌이에요. 미용실로 보여 드려요','']
 ];
 let tpl=-1,view=0; // tpl -1 = 아직 안 고름. 고른 이름은 'gn_tpl'에 저장해 신청 화면(/check/)과 채팅이 같이 쓴다
-const pl=()=>ST.pr.map(x=>'<span>'+x+'</span>').join(''),fq=()=>ST.fq.map(f=>'<p class="fq" style="margin-top:8px"><b>'+f[0]+'</b>'+f[1]+'</p>').join(''),bt='<div class="bt"><span>전화하기</span><span>길찾기</span></div>';
+const OIL='<svg viewBox="0 0 400 190" role="img" aria-label="참기름병과 참깨 그림"><rect width="400" height="190" fill="#2f2217"/><circle cx="292" cy="84" r="62" fill="#E3B04B" opacity=".16"/><g fill="#E3B04B"><path d="M96 58h20v18c0 8 14 12 14 28v58a8 8 0 0 1-8 8H90a8 8 0 0 1-8-8v-58c0-16 14-20 14-28z"/><path d="M160 74h16v14c0 7 12 10 12 24v50a8 8 0 0 1-8 8h-24a8 8 0 0 1-8-8v-50c0-14 12-17 12-24z" fill="#C98A2B"/></g><g fill="#F3E9D7"><rect x="93" y="46" width="26" height="13" rx="3"/><rect x="157" y="63" width="22" height="12" rx="3"/><rect x="86" y="116" width="40" height="30"/><rect x="151" y="122" width="34" height="26"/></g><g fill="#7A4E1D" font-family="Nanum Myeongjo,serif" font-weight="800" font-size="13" text-anchor="middle"><text x="106" y="136">참기름</text><text x="168" y="139" font-size="11">들기름</text></g><path d="M222 126h140c0 30-28 44-70 44s-70-14-70-44z" fill="#8A6239"/><ellipse cx="292" cy="126" rx="70" ry="15" fill="#F0DDB4"/><g fill="#C9A566">'+[[250,124],[266,130],[280,121],[296,132],[312,123],[328,130],[342,125],[288,127],[304,118],[262,119]].map((c,i)=>'<ellipse cx="'+c[0]+'" cy="'+c[1]+'" rx="4.5" ry="2.4" transform="rotate('+(i*37)+' '+c[0]+' '+c[1]+')"/>').join('')+'</g></svg>';
 function page(k){
- if(k==='t1')return `<div class="sp t1"><div class="hdr"><p class="k">${ST.tag}</p><h4>${ST.n}</h4><p class="story" style="margin-top:8px">${ST.story}</p></div><div class="s"><p class="k" style="margin-bottom:8px">대표 상품</p><div class="pl">${pl()}</div></div><div class="s"><p class="k">영업시간</p><p>${ST.hr}</p></div><div class="s"><p class="k">오시는 길</p><p style="margin-bottom:8px">${ST.ad}</p><div class="mp"></div></div><div class="s"><p class="k">자주 묻는 질문</p>${fq()}</div><div class="s">${bt}</div></div>`;
- if(k==='t2')return `<div class="sp t2"><div class="g"><div class="w2"><p style="font-size:13px">${ST.tag}</p><h4>${ST.n}</h4><p>${ST.story}</p></div><div class="or"><b>지금 영업 중</b><p style="font-size:13px">${ST.hr}</p></div><div><b>위치</b><p style="font-size:13px">${ST.ad}</p></div><div class="w2"><b style="display:block;margin-bottom:6px">대표 상품</b><div class="pl">${pl()}</div></div><div class="w2"><div class="mp"></div></div><div class="w2"><b>자주 묻는 질문</b>${fq()}</div><div class="w2">${bt}</div></div></div>`;
- if(k==='t3')return `<div class="sp t3"><div class="hdr"><p style="font-weight:700">${ST.tag}</p><h4>${ST.n}</h4></div><div class="s"><span class="lb">이런 걸 팔아요</span><div class="pl">${pl()}</div></div><div class="s"><span class="lb">영업시간</span><p style="font-weight:700">${ST.hr}</p></div><div class="s"><span class="lb">위치</span><p style="margin-bottom:8px">${ST.ad}</p><div class="mp"></div></div><div class="s"><span class="lb">자주 묻는 질문</span>${fq()}</div><div class="s" style="border:0">${bt}</div></div>`;
- return `<div class="sp t4"><div class="hdr"><p style="font-size:13px">${ST.tag}</p><h4>${ST.n}</h4><p>${ST.story}</p></div><div class="ph"></div><div class="c s"><b>대표 상품</b><div class="pl" style="margin-top:6px">${pl()}</div></div><div class="c s"><b>영업시간</b><p>${ST.hr}</p></div><div class="c s"><b>오시는 길</b><p style="margin-bottom:8px">${ST.ad}</p><div class="mp"></div></div><div class="c s"><b>자주 묻는 질문</b>${fq()}</div><div class="s">${bt}</div></div>`;
+ const d=ST[k],nt='<div class="ex">'+(d.ex?'<b>예시</b> 실제 가게가 아니에요':'<b>실제 가게</b> 공개된 정보로 만든 시안, 내용 확인 중')+'</div>',
+ ph='<div class="pic">'+(d.img?'<img src="assets/sample/'+d.img+'.jpg" alt="'+d.alt+'" width="400" height="190">':OIL)+'</div>',
+ it='<ul class="it">'+d.it.map(x=>'<li><span><b>'+x[0]+'</b>'+(x[1]?'<small>'+x[1]+'</small>':'')+'</span>'+(x[2]?'<i>'+x[2]+'</i>':'')+'</li>').join('')+'</ul>',
+ fq=d.fq.map(f=>'<p class="fq" style="margin-top:8px"><b>'+f[0]+'</b>'+f[1]+'</p>').join(''),
+ bt='<div class="bt"><span>전화하기</span><span>길찾기</span></div>',mp='<div class="mp"></div>',
+ hr='<p><b>'+d.hr+'</b><br>'+d.off+'</p>',w='<div class="sp '+k+'">'+nt;
+ if(k==='t1')return w+`<div class="hdr"><p class="k">${d.tag}</p><h4>${d.n}</h4><p class="story" style="margin-top:8px">${d.story}</p></div>${ph}<div class="s"><p class="k">${d.lb}</p>${it}</div><div class="s"><p class="k">영업시간</p>${hr}</div><div class="s"><p class="k">오시는 길</p><p style="margin-bottom:8px">${d.ad}</p>${mp}</div><div class="s"><p class="k">자주 묻는 질문</p>${fq}</div><div class="s">${bt}</div></div>`;
+ if(k==='t2')return w+`<div class="g"><div class="w2"><p style="font-size:13px">${d.tag}</p><h4>${d.n}</h4><p>${d.story}</p></div><div class="pw">${ph}</div><div class="or"><b>상담 시간</b><p style="font-size:14px">${d.hr}<br>${d.off}</p></div><div class="w2"><b>${d.lb}</b>${it}</div><div class="w2"><b>오시는 길</b><p style="margin-bottom:8px">${d.ad}</p>${mp}</div><div class="w2"><b>자주 묻는 질문</b>${fq}</div><div class="w2">${bt}</div></div></div>`;
+ if(k==='t3')return w+`<div class="hdr"><p style="font-weight:700">${d.tag}</p><h4>${d.n}</h4><p style="font-weight:700">${d.story}</p></div>${ph}<div class="s"><span class="lb">${d.lb}</span>${it}</div><div class="s"><span class="lb">영업시간</span>${hr}</div><div class="s"><span class="lb">위치</span><p style="margin-bottom:8px">${d.ad}</p>${mp}</div><div class="s"><span class="lb">자주 묻는 질문</span>${fq}</div><div class="s" style="border:0">${bt}</div></div>`;
+ return w+`<div class="hdr"><p style="font-size:13px">${d.tag}</p><h4>${d.n}</h4><p>${d.story}</p></div>${ph}<div class="c s"><b>${d.lb}</b>${it}</div><div class="c s"><b>영업시간</b>${hr}</div><div class="c s"><b>오시는 길</b><p style="margin-bottom:8px">${d.ad}</p>${mp}</div><div class="c s"><b>자주 묻는 질문</b>${fq}</div><div class="s">${bt}</div></div>`;
 }
 const gal=document.getElementById('gal'),dlg=document.getElementById('dlg');
 function drawGal(){
  gal.innerHTML=TP.map((t,i)=>{const on=i===tpl;return `<div class="tc${on?' sel':''}">${on?'<span class="ck">✓ 선택했어요</span>':''}<button type="button" class="big" data-t="${i}" aria-label="${t[1]} 크게 보기"><div class="th"><div>${page(t[0])}</div></div><em>${t[3]?t[3]+' · ':''}누르면 크게 보기</em><b>${t[1]}</b><span>${t[2]}</span></button><button type="button" class="pickb" data-p="${i}" aria-pressed="${on}">${on?'✓ 이 디자인으로 골랐어요':'이 디자인으로 할래요'}</button></div>`}).join('');
  const pk=document.getElementById('picked');pk.hidden=tpl<0;if(tpl>=0)document.getElementById('pickedn').textContent=TP[tpl][1];
  document.getElementById('homeprev').innerHTML=page(TP[Math.max(tpl,0)][0]);
+ document.getElementById('homeurl').textContent=ST[TP[Math.max(tpl,0)][0]].n.replace(/\s/g,'');
 }
 function pickTpl(i){tpl=i;try{localStorage.setItem('gn_tpl',TP[i][1])}catch(e){}drawGal();
  gal.querySelector('[data-p="'+i+'"]').focus({preventScroll:true});
@@ -596,7 +609,7 @@ async function send(){
   if(!r.ok){say(esc(r.error||'접수하지 못했어요')+'. 다시 해 볼까요?');return qr(['서비스 신청하기','처음으로'])}
   A.done=r.id;
   if(A.up&&!A.tpl)say('<b>'+esc(A.up)+'</b> 신청이 접수됐어요. 접수번호 <b>'+esc(r.id)+'</b>. 담당자가 '+esc(A.p.replace(/^(\d{3})(\d{3,4})(\d{4})$/,'$1-$2-$3'))+'로 연락드려 필요한 사진과 주소를 여쭤볼게요. 결제는 확인 뒤에 안내해요.');
-  else say('<b>'+esc(A.n)+'</b> 신청이 접수됐어요. 접수번호 <b>'+esc(r.id)+'</b>. 오늘 안에 gagenawa.oposs.workers.dev/'+esc(A.n.replace(/\s/g,''))+' 홈페이지를 만들어 카톡으로 보내 드릴게요. 7일은 무료예요. 끝나기 3일 전에 계속 쓰실지 여쭤보고, 동의하신 경우에만 월 9,900원으로 이어져요.');
+  else say('<b>'+esc(A.n)+'</b> 신청이 접수됐어요. 접수번호 <b>'+esc(r.id)+'</b>. 오늘 안에 gagenawa.oposs.workers.dev/'+esc(A.n.replace(/\s/g,''))+' 홈페이지를 만들어 카톡으로 보내 드릴게요. 7일은 무료예요. 끝나기 3일 전에 계속 쓰실지 여쭤보고, 동의하신 경우에만 월 19,900원으로 이어져요. 홈페이지 포함, 도메인 구매비는 별도예요.');
   if(r.k)say('진행 상황은 <a href="me/?k='+encodeURIComponent(r.k)+'">내 가게 현황</a>에서 언제든 볼 수 있어요. 같은 링크를 카톡으로도 보내 드려요.');
   qr(['사진·문구 보내기','부가 서비스 신청','처음으로']);
  }catch(e){w.remove();say('연결이 잠깐 끊겼어요. 다시 눌러 주세요.');qr(['다시 접수하기','처음으로'])}
@@ -617,10 +630,10 @@ function act(x){
  if(x==='사진·문구 보내기'){if(live()&&!A.p&&!GN.myKey())return askPhone('photo');mode='photo';return say('홍보하고 싶은 사진은 아래 📷 버튼으로, 알리고 싶은 말은 그냥 적어 주세요. 예) “이번 주 들기름 새로 짰어요”')}
  if(x==='내 가게 현황'){mode='';const k=live()&&GN.myKey();if(k){say('<a href="me/?k='+encodeURIComponent(k)+'">내 가게 현황 열기</a>. 신청 상태, 무료 체험 남은 날, 보낸 사진이 반영됐는지 볼 수 있어요.');return qr(['처음으로'])}say('신청하신 뒤 카톡으로 보내 드린 ‘내 가게 현황’ 링크를 누르면 볼 수 있어요. 아직 신청 전이면 먼저 신청해 주세요.');return qr(['서비스 신청하기','처음으로'])}
  if(x==='궁금한 점'){mode='';say('자주 묻는 질문이에요.');return qr(['얼마예요?','AI에 꼭 나와요?','처음으로'])}
- if(x==='얼마예요?'){say('7일은 무료예요. 끝나기 3일 전에 계속 쓰실지 여쭤보고, 동의하신 경우에만 월 9,900원으로 이어져요. 약정은 없어요.');return qr(['서비스 신청하기','처음으로'])}
+ if(x==='얼마예요?'){say('7일은 무료예요. 끝나기 3일 전에 계속 쓰실지 여쭤보고, 동의하신 경우에만 월 19,900원으로 이어져요. 홈페이지가 포함된 값이고 약정은 없어요. 우리 가게만의 도메인을 원하시면 구매비는 별도예요.');return qr(['서비스 신청하기','처음으로'])}
  if(x==='AI에 꼭 나와요?'){say('우리 가게가 AI 답에 나올 때까지 반복해서 처리해요. 매주 직접 물어보고, 안 나온 질문은 지도·홈페이지 정보를 보완해서 다시 확인해요. 그 과정과 결과를 매주 카톡으로 보여 드려요.');return qr(['서비스 신청하기','처음으로'])}
  if(x==='처음으로')return menu();
- if(x==='부가 서비스 신청'){mode='up';say('어떤 걸 더할까요? 기본 서비스(월 9,900원)와 따로 신청돼요.');return qr(['내 도메인 + 전용 디자인 (월 49,000원)','쇼츠 제작 주 2회 (월 39,000원)','처음으로'])}
+ if(x==='부가 서비스 신청'){mode='up';say('어떤 걸 더할까요? 기본 서비스(월 19,900원)와 따로 신청돼요.');return qr(['내 도메인 + 전용 디자인 (월 49,000원)','쇼츠 제작 주 2회 (월 39,000원)','처음으로'])}
  if(/^(내 도메인|쇼츠 제작)/.test(x)){
   if(!live()){mode='';say('<b>'+esc(x)+'</b> 신청을 받았어요. 실제 서비스에서는 담당자가 채팅으로 필요한 사진과 원하는 주소를 여쭤보고 시작해요. 결제는 확인 뒤에 안내해요. (체험판이라 아직 접수되지 않아요. 카톡으로 “신청”이라고 남겨 주세요)');return qr(['사진·문구 보내기','처음으로'])}
   A.up=x;if(A.done){A.tpl='';return send()}
