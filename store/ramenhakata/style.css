@@ -269,21 +269,21 @@ body{padding-bottom:0}footer{padding-bottom:calc(88px + env(safe-area-inset-bott
 @keyframes breeze{0%,100%{transform:none}30%{transform:skewX(-1.8deg) scaleY(.994)}62%{transform:skewX(1.4deg)}}
 @media(max-width:700px){.pour{grid-template-columns:1fr;min-height:0}.pour .clip{height:440px}.pour .words{padding:44px 20px 72px}.cover .still{top:236px;bottom:auto}}
 
-/* 베스트 메뉴 코너: 노렌 모양 탭과 손님 평가 카드 */
+/* 인기 메뉴 코너: 노렌 이름표가 달린 세 줄 */
 .best{background:var(--paper);color:var(--ink)}.best .wrap{padding-block:112px 104px}
-.besthead{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:end;gap:12px 48px}.besthead p{max-width:26em}
-.tabs{display:flex;gap:5px;margin-top:44px;border-top:8px solid #7C89A8}.tabs[hidden]{display:none}
-.tabs button{flex:1;min-height:76px;padding:12px 10px;border:0;background:var(--indigo);color:var(--paper);font:400 23px/1.2 var(--display);cursor:pointer;transition:min-height .25s,background-color .2s;align-self:flex-start}
-.tabs button:hover{background:#2A4186}.tabs button[aria-selected=true]{min-height:94px;background:var(--ginger)}
-.tabs button:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
-.panel{margin-top:36px}.panel[hidden]{display:none}.tabs[hidden]~.panel+.panel{margin-top:32px}
-.favs{list-style:none;padding:0;margin:0;display:grid;grid-template-columns:repeat(3,1fr);gap:28px}
+.besthead{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:end;gap:12px 48px}.besthead p{max-width:28em}
+.row{display:grid;grid-template-columns:132px minmax(0,1fr);gap:28px;margin-top:48px}
+.flag{align-self:start;min-height:230px;padding:44px 6px 32px;background:var(--indigo);color:var(--paper);border-top:8px solid #7C89A8;font:400 22px/1.2 var(--display);text-align:center;display:flex;flex-direction:column;gap:18px;align-items:center}
+.flag span{writing-mode:vertical-rl;font-size:19px;letter-spacing:.18em;color:#C9D2E6}
+.favs{list-style:none;padding:0;margin:0;display:grid;grid-template-columns:repeat(3,1fr);gap:24px}
+.favs:focus-visible{outline:3px solid var(--ink);outline-offset:4px}
 .favs li{border:0;padding:0;background:#fff;display:flex;flex-direction:column}
 .favs img{display:block;width:100%;height:auto;aspect-ratio:4/3;object-fit:cover}
-.favs li>div{padding:26px 26px 32px}.favs h3{font:400 26px/1.25 var(--display)}.best .jp{color:#4A5B86;margin-top:4px;font-size:14px}
-.favs .say{font-size:19px;line-height:1.55;margin-top:18px;padding-top:18px;border-top:2px solid var(--ginger)}
-.from{font-size:15px;margin-top:32px}
-@media(prefers-reduced-motion:reduce){.tabs button{transition:none}}
-@media(max-width:900px){.favs{gap:18px}.favs li>div{padding:20px 18px 24px}.favs h3{font-size:23px}.favs .say{font-size:17px}}
-@media(max-width:700px){.best .wrap{padding-block:72px}.tabs{gap:3px;margin-top:32px}.tabs button{font-size:18px;min-height:66px;padding-inline:6px}.tabs button[aria-selected=true]{min-height:80px}
-.panel{margin-top:24px}.favs{grid-template-columns:1fr;gap:20px}.favs li>div{padding:22px 20px 26px}.favs .say{font-size:18px}}
+.favs li>div{padding:22px 22px 26px;display:flex;flex-direction:column;flex:1}.favs h4{font:400 25px/1.25 var(--display);margin:0}.best .jp{color:#4A5B86;margin-top:4px;font-size:14px}
+.favs .say{font-size:20px;line-height:1.5;margin:16px 0 18px;padding-left:16px;border-left:4px solid var(--ginger)}
+.favs .what{font-size:16px;line-height:1.55;color:#46506A;margin-top:auto}
+.from{font-size:15px;margin-top:36px}
+@media(max-width:1000px){.row{grid-template-columns:1fr;gap:0;margin-top:44px}
+.flag{min-height:0;flex-direction:row;justify-content:space-between;align-items:baseline;padding:14px 20px;text-align:left}.flag span{writing-mode:horizontal-tb;font-size:16px}
+.favs{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:min(78%,320px);gap:14px;overflow-x:auto;scroll-snap-type:x proximity;padding:14px 0 12px}.favs li{scroll-snap-align:start}}
+@media(max-width:700px){.best .wrap{padding-block:72px}.favs li>div{padding:20px 18px 22px}.favs h4{font-size:23px}.favs .say{font-size:19px}}
