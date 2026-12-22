@@ -185,6 +185,9 @@ dialog::backdrop{background:#000a}
 .sp .bt{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .sp .bt span{text-align:center;padding:12px;font-weight:700;border-radius:10px}
 .sp .mp{height:90px;border-radius:10px;background:linear-gradient(90deg,transparent 46%,#fff 46% 50%,transparent 50%),linear-gradient(0deg,transparent 40%,#fff 40% 46%,transparent 46%),#cfe7d8}
+.cst{font-size:22px;margin:24px 0 0}
+.cases{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin:16px 0 14px}.cases figure{margin:0;border:var(--bw) solid var(--line);border-radius:var(--rad);overflow:hidden;background:var(--card)}
+.cases img{display:block;width:100%;height:auto}.cases figcaption{padding:10px 16px 12px;border-top:var(--bw) solid var(--line)}.cases b{display:block;font-size:18px}.cases span{font-size:15px;color:var(--sub)}
 .mbx,.moreb{display:none}
 @media(max-width:760px){
 .mbx{display:inline}.pcx{display:none}
@@ -199,6 +202,7 @@ section{padding-top:38px;padding-bottom:38px}
 [data-more]:not(.open) .ben{gap:8px}[data-more]:not(.open) .bn{padding:10px 14px}[data-more]:not(.open) .bn:not(.home){display:grid;grid-template-columns:88px minmax(0,1fr);align-items:center}[data-more]:not(.open) .bn .when,[data-more]:not(.open) .bn h3{margin:0}[data-more]:not(.open) .bn h3{font-size:18px}
 [data-more]:not(.open) .steps{gap:8px}[data-more]:not(.open) .st{display:flex;align-items:center;gap:12px;padding:10px 14px}[data-more]:not(.open) .st h3{margin:0;font-size:18px}[data-more]:not(.open) .st .num{margin:0;flex:none}
 .rep{gap:14px}.uc{padding:16px}.uc .cta{min-height:48px}
+.cases{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;margin:12px -20px;padding:0 20px 4px;scrollbar-width:none}.cases::-webkit-scrollbar{display:none}.cases figure{flex:0 0 82%;scroll-snap-align:center}
 .gal{display:flex!important;overflow-x:auto;scroll-snap-type:x mandatory;margin:0 -20px;padding:7px 20px 14px;gap:14px;scrollbar-width:none}.gal::-webkit-scrollbar{display:none}.gal .tc{flex:0 0 82%;scroll-snap-align:center}
 }
 .uc .pr small{display:inline-block}
@@ -501,9 +505,17 @@ footer{padding:24px 0 90px;font-size:13px;color:var(--sub)}
  <div class="w">
   <h2>더 빨리 알리고 싶다면, 업그레이드</h2>
   <p class="lead">기본 서비스(월 19,900원, 부가세 별도, 홈페이지 포함)에 필요한 것만 더하세요. <span class="mx">신청은 Store 매니저 채팅으로 하면 돼요.</span></p>
+  <h3 class="cst">전용 디자인으로 만든 홈페이지</h3>
+  <p style="margin:4px 0 0">저희가 직접 만든 홈페이지예요. 업그레이드하시면 업종에 맞춰 이렇게 따로 디자인해요.<span class="mbx"> 옆으로 밀어서 보세요.</span></p>
+  <div class="cases" tabindex="0" role="group" aria-label="제작 사례 3곳">
+   <figure><img src="assets/cases/madelogics.jpg" alt="메이드로직스 홈페이지 첫 화면" width="800" height="500" loading="lazy"><figcaption><b>메이드로직스</b><span>물류 회사</span></figcaption></figure>
+   <figure><img src="assets/cases/designchang.jpg" alt="디자인창그룹 홈페이지 첫 화면" width="800" height="500" loading="lazy"><figcaption><b>디자인창그룹</b><span>상업 공간 인테리어</span></figcaption></figure>
+   <figure><img src="assets/cases/yeonwoo.jpg" alt="연우 법률사무소 홈페이지 첫 화면" width="800" height="500" loading="lazy"><figcaption><b>연우 법률사무소</b><span>법률사무소</span></figcaption></figure>
+  </div>
+  <p class="small" style="margin:0 0 4px;color:var(--body)">월 49,000원은 원페이지 기준이에요. 페이지나 기능이 늘어나면 별도 견적으로 안내해 드려요.</p>
   <div class="up2">
    <div class="uc"><span class="tg">홈페이지 업그레이드</span><h3>내 도메인 + 전용 디자인</h3><div class="pr">월 49,000원 <small>기본·부가세 별도</small></div>
-    <ul><li><span class="pcx">gagenawa.oposs.workers.dev/가게이름 대신 </span> <b>우리가게.com</b> 같은 내 주소</li><li><b>원페이지(한 페이지) 기준</b>, 우리 가게만의 디자인</li><li class="mx">바뀐 내용은 채팅으로 요청</li><li>페이지 추가, 예약·결제 같은 기능은 <b>별도 견적</b></li></ul>
+    <ul><li><span class="pcx">gagenawa.oposs.workers.dev/가게이름 대신 </span> <b>우리가게.com</b> 같은 내 주소 (<b>도메인 구매비 별도</b>)</li><li><b>원페이지(한 페이지) 기준</b>, 우리 가게만의 디자인</li><li class="mx">바뀐 내용은 채팅으로 요청</li><li>페이지 추가, 예약·결제 같은 기능은 <b>별도 견적</b></li></ul>
     <button class="cta" type="button" data-up="내 도메인 + 전용 디자인 (월 49,000원)">채팅으로 신청</button></div>
    <div class="uc"><span class="tg">영상 업그레이드</span><h3>쇼츠 제작 주 2회</h3><div class="pr">월 39,000원 <small>기본·부가세 별도</small></div>
     <ul><li>한 달 데이터로 고른 주제로 짧은 영상을 매주 2편</li><li class="mx">인스타그램 릴스·유튜브 쇼츠에 맞는 크기</li><li class="mx">사장님은 사진·영상 몇 장만 채팅으로 보내 주세요</li></ul>
@@ -690,7 +702,7 @@ function act(x){
  if(x==='얼마예요?'){say('7일은 무료예요. 끝나기 3일 전에 계속 쓰실지 여쭤보고, 동의하신 경우에만 월 19,900원(부가세 별도)으로 이어져요. 홈페이지가 포함된 값이고 약정은 없어요. 우리 가게만의 도메인을 원하시면 구매비는 별도예요.');return qr(['서비스 신청하기','처음으로'])}
  if(x==='AI에 꼭 나와요?'){say('우리 가게가 AI 답에 나올 때까지 반복해서 처리해요. 매주 직접 물어보고, 안 나온 질문은 지도·홈페이지 정보를 보완해서 다시 확인해요. 그 과정과 결과를 매주 카톡으로 보여 드려요.');return qr(['서비스 신청하기','처음으로'])}
  if(x==='처음으로')return menu();
- if(x==='부가 서비스 신청'){mode='up';say('어떤 걸 더할까요? 기본 서비스(월 19,900원)와 따로 신청돼요. 모두 부가세 별도예요. 홈페이지 업그레이드는 원페이지 기준이고, 페이지나 기능 추가는 따로 견적을 드려요.');return qr(['내 도메인 + 전용 디자인 (월 49,000원)','쇼츠 제작 주 2회 (월 39,000원)','처음으로'])}
+ if(x==='부가 서비스 신청'){mode='up';say('어떤 걸 더할까요? 기본 서비스(월 19,900원)와 따로 신청돼요. 모두 부가세 별도예요. 홈페이지 업그레이드는 원페이지 기준이고, 도메인 구매비와 페이지·기능 추가는 별도예요.');return qr(['내 도메인 + 전용 디자인 (월 49,000원)','쇼츠 제작 주 2회 (월 39,000원)','처음으로'])}
  if(/^(내 도메인|쇼츠 제작)/.test(x)){
   if(!live()){mode='';say('<b>'+esc(x)+'</b> 신청을 받았어요. 실제 서비스에서는 담당자가 채팅으로 필요한 사진과 원하는 주소를 여쭤보고 시작해요. 결제는 확인 뒤에 안내해요. (체험판이라 아직 접수되지 않아요. 카톡으로 “신청”이라고 남겨 주세요)');return qr(['사진·문구 보내기','처음으로'])}
   A.up=x;if(A.done){A.tpl='';return send()}
