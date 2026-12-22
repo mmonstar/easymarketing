@@ -79,3 +79,43 @@
   clips.forEach(v => io.observe(v)); if (cover) io.observe(cover);
   apply();
 })();
+
+// 메뉴 페이지: 지금 보고 있는 종류를 목록에 표시합니다
+(() => {
+  const nav = document.querySelector('.cats'); if (!nav) return;
+  const links = [...nav.querySelectorAll(':scope > div a')], secs = links.map(a => document.querySelector(a.hash)), row = nav.firstElementChild;
+  let now = -2, wait = 0;
+  const mark = () => {
+    wait = 0;
+    const end = innerHeight + scrollY >= document.documentElement.scrollHeight - 4;
+    let n = -1; secs.forEach((s, i) => { if (s.getBoundingClientRect().top < innerHeight * .35) n = i; });
+    if (end) n = secs.length - 1;
+    if (n === now) return; now = n;
+    links.forEach((a, i) => i === n ? a.setAttribute('aria-current', 'true') : a.removeAttribute('aria-current'));
+    if (n >= 0 && row.scrollWidth > row.clientWidth) row.scrollTo({left: links[n].offsetLeft - row.clientWidth / 2 + links[n].offsetWidth / 2});
+  };
+  addEventListener('scroll', () => { wait = wait || requestAnimationFrame(mark); }, {passive: true});
+  addEventListener('resize', mark); mark();
+})();
+// 둥근 바로가기 배너: 바깥을 누르거나 Esc를 누르면 닫습니다
+(() => {
+  const j = document.querySelector('.jump'); if (!j) return;
+  const c = j.querySelector('.call'), shut = () => { j.open = false; c.open = false; };
+  j.addEventListener('toggle', () => { if (!j.open) c.open = false; });
+  document.addEventListener('click', e => { if (j.open && (!j.contains(e.target) || e.target.closest('.jump a'))) shut(); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && j.open) { shut(); j.querySelector('summary').focus(); } });
+})();
+// 그릇 속 재료: 점이나 이름을 누르면 그 재료만 밝게 보입니다
+(() => {
+  const b = document.querySelector('.bowl'); if (!b) return;
+  const pot = b.querySelector('.pot'), names = [...b.querySelectorAll('.say2 button')], pts = [...b.querySelectorAll('.pt')]; let now = '';
+  const pick = k => {
+    now = k === now ? '' : k;
+    names.forEach(n => {
+      const on = n.dataset.k === now; n.setAttribute('aria-pressed', on); n.nextElementSibling.hidden = !on;
+      if (on) { pot.style.setProperty('--sx', n.dataset.x + '%'); pot.style.setProperty('--sy', n.dataset.y + '%'); }
+    });
+    pts.forEach(p => p.classList.toggle('on', p.dataset.k === now)); pot.style.setProperty('--sd', now ? 1 : 0);
+  };
+  [...names, ...pts].forEach(x => x.addEventListener('click', () => pick(x.dataset.k)));
+})();
