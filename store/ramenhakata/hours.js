@@ -79,3 +79,22 @@
   clips.forEach(v => io.observe(v)); if (cover) io.observe(cover);
   apply();
 })();
+
+// 베스트 메뉴 탭: 누르거나 화살표 키로 바꿉니다
+(() => {
+  const list = document.querySelector('.tabs'); if (!list) return;
+  const tabs = [...list.querySelectorAll('[role=tab]')];
+  const show = n => tabs.forEach((t, i) => {
+    t.setAttribute('aria-selected', i === n); t.tabIndex = i === n ? 0 : -1;
+    document.getElementById(t.getAttribute('aria-controls')).hidden = i !== n;
+  });
+  tabs.forEach((t, i) => {
+    t.addEventListener('click', () => show(i));
+    t.addEventListener('keydown', e => {
+      const n = {ArrowRight: (i + 1) % tabs.length, ArrowLeft: (i + tabs.length - 1) % tabs.length, Home: 0, End: tabs.length - 1}[e.key];
+      if (n === undefined) return;
+      e.preventDefault(); show(n); tabs[n].focus();
+    });
+  });
+  list.hidden = false; show(0);
+})();

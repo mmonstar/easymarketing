@@ -268,3 +268,22 @@ body{padding-bottom:0}footer{padding-bottom:calc(88px + env(safe-area-inset-bott
 @media(max-width:900px){.lift{gap:36px}}@media(max-width:700px){.lift{grid-template-columns:1fr}}
 @keyframes breeze{0%,100%{transform:none}30%{transform:skewX(-1.8deg) scaleY(.994)}62%{transform:skewX(1.4deg)}}
 @media(max-width:700px){.pour{grid-template-columns:1fr;min-height:0}.pour .clip{height:440px}.pour .words{padding:44px 20px 72px}.cover .still{top:236px;bottom:auto}}
+
+/* 베스트 메뉴 코너: 노렌 모양 탭과 손님 평가 카드 */
+.best{background:var(--paper);color:var(--ink)}.best .wrap{padding-block:112px 104px}
+.besthead{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:end;gap:12px 48px}.besthead p{max-width:26em}
+.tabs{display:flex;gap:5px;margin-top:44px;border-top:8px solid #7C89A8}.tabs[hidden]{display:none}
+.tabs button{flex:1;min-height:76px;padding:12px 10px;border:0;background:var(--indigo);color:var(--paper);font:400 23px/1.2 var(--display);cursor:pointer;transition:min-height .25s,background-color .2s;align-self:flex-start}
+.tabs button:hover{background:#2A4186}.tabs button[aria-selected=true]{min-height:94px;background:var(--ginger)}
+.tabs button:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+.panel{margin-top:36px}.panel[hidden]{display:none}.tabs[hidden]~.panel+.panel{margin-top:32px}
+.favs{list-style:none;padding:0;margin:0;display:grid;grid-template-columns:repeat(3,1fr);gap:28px}
+.favs li{border:0;padding:0;background:#fff;display:flex;flex-direction:column}
+.favs img{display:block;width:100%;height:auto;aspect-ratio:4/3;object-fit:cover}
+.favs li>div{padding:26px 26px 32px}.favs h3{font:400 26px/1.25 var(--display)}.best .jp{color:#4A5B86;margin-top:4px;font-size:14px}
+.favs .say{font-size:19px;line-height:1.55;margin-top:18px;padding-top:18px;border-top:2px solid var(--ginger)}
+.from{font-size:15px;margin-top:32px}
+@media(prefers-reduced-motion:reduce){.tabs button{transition:none}}
+@media(max-width:900px){.favs{gap:18px}.favs li>div{padding:20px 18px 24px}.favs h3{font-size:23px}.favs .say{font-size:17px}}
+@media(max-width:700px){.best .wrap{padding-block:72px}.tabs{gap:3px;margin-top:32px}.tabs button{font-size:18px;min-height:66px;padding-inline:6px}.tabs button[aria-selected=true]{min-height:80px}
+.panel{margin-top:24px}.favs{grid-template-columns:1fr;gap:20px}.favs li>div{padding:22px 20px 26px}.favs .say{font-size:18px}}
