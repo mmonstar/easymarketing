@@ -36,7 +36,7 @@
     // 이 기기에서 신청했거나 현황 링크를 연 적이 있으면 그 키
     myKey(){ try{ return localStorage.getItem('gn_me')||''; }catch(e){ return ''; } },
     saveKey(k){ try{ if(k) localStorage.setItem('gn_me', k); }catch(e){} },
-    meUrl: k => 'https://mmonstar.github.io/easymarketing/me/?k=' + encodeURIComponent(k),
+    meUrl: k => location.origin + '/me/?k=' + encodeURIComponent(k),
     // 사진·문구 보내기: {phone 또는 k, text, files:[File]}
     async note(d){
       const photos = [];

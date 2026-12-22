@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>가게나와 체험판</title>
+<title>가게나와 · 우리 가게 확인하기</title>
 <meta name="robots" content="noindex">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Noto+Sans+KR:wght@400;500;700;900&display=swap">
 <style>
@@ -148,8 +148,8 @@ input[type=text],input[type=tel],select{border:2px solid #6b6b6b}
 </head>
 <body>
 <div class="hero"><div class="wrap"><header>
-  <div class="logo"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M20 2C11.7 2 5 8.6 5 16.8 5 27.6 20 38 20 38s15-10.4 15-21.2C35 8.6 28.3 2 20 2z" fill="#111"/><path d="M12 13h16v9h-8l-4 3.5V22h-4z" fill="#ff2e7e"/><circle cx="16.5" cy="17.5" r="1.5" fill="#fff"/><circle cx="20" cy="17.5" r="1.5" fill="#fff"/><circle cx="23.5" cy="17.5" r="1.5" fill="#fff"/></svg><div>가게나와<span>gagenawa.kr · 이지마케팅</span></div></div>
-  <div class="demo">체험판</div>
+  <div class="logo"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M20 2C11.7 2 5 8.6 5 16.8 5 27.6 20 38 20 38s15-10.4 15-21.2C35 8.6 28.3 2 20 2z" fill="#111"/><path d="M12 13h16v9h-8l-4 3.5V22h-4z" fill="#ff2e7e"/><circle cx="16.5" cy="17.5" r="1.5" fill="#fff"/><circle cx="20" cy="17.5" r="1.5" fill="#fff"/><circle cx="23.5" cy="17.5" r="1.5" fill="#fff"/></svg><div>가게나와<span>gagenawa.pages.dev · 이지마케팅</span></div></div>
+  <div class="demo">베타</div>
 </header></div></div><div class="wrap main">
 <main id="app" aria-live="polite"></main>
 <pre id="dump" hidden></pre>
@@ -344,7 +344,7 @@ pick(){
 manual(){
   return `${steps(1,'가게 찾기')}
   <h1>가게 정보를 알려주세요</h1>
-  <p class="lead">세 가지만 알려주시면 바로 결과를 보여드려요. 지도에 아직 없는 가게라면 등록부터 도와드려요.</p>
+  <p class="lead">세 가지만 알려주시면 확인할 질문을 바로 만들어 드려요. 지도에 아직 없는 가게라면 등록부터 도와드려요.</p>
   <form class="card" id="f-manual" novalidate>
     <div class="field"><label class="f" for="m-addr">가게 주소</label>
       <input type="text" id="m-addr" placeholder="예) 서울 마포구 망원로 00" data-focus>
@@ -395,9 +395,9 @@ confirm(){
         <button type="button" class="chip" data-hours="yes" aria-pressed="${S.hoursOk===true}">맞아요</button>
         <button type="button" class="chip" data-hours="no" aria-pressed="${S.hoursOk===false}">달라요</button>
       </div>${S.hoursOk===false?`<p class="hint">결과에서 ‘고쳐야 할 정보’로 표시해 드릴게요.</p>`:''}`
-      :`<div class="hours">지도에 영업시간이 비어 있어요. 결과에서 ‘채워야 할 정보’로 표시해 드릴게요.</div>`}
+      :`<div class="hours">영업시간은 신청하시면 지도 3곳에서 직접 확인해 드려요.</div>`}
     </div>
-    <button class="btn" id="go-result">AI 노출 확인하기</button>
+    <button class="btn" id="go-result">${p.id==='k001'?'AI 노출 확인하기':'확인할 질문 보기'}</button>
   </div>
   <p class="note"><button class="link" data-go="pick">← 다른 가게 고르기</button></p>`;
 },
@@ -414,6 +414,7 @@ result(){
   if (real){ qs.length=0; qs.push(['판교 참기름 파는 곳',true],['판교 방앗간',true],['두번째방앗간 영업시간','bad'],['판교 돌잔치 답례품 참기름',false],['두번째방아간 (흔한 철자)',false]); }
   const ok = qs.filter(q=>q[1]===true).length;
   const notReady = [];
+  if (!real) return pending(p, qs);
   if (real) notReady.push('AI가 영업시간을 다른 가게(속초) 정보로 틀리게 답해요','카카오맵 업종이 ‘식품판매’로 되어 있고 전화·월요일 휴무가 없어요','‘두번째방아간’ 철자로 찾으면 안 나와요');
   if (S.manual) notReady.push('지도 3곳에 가게가 맞게 올라가 있는지 가입 후 확인해요');
   if (!p.hours) notReady.push('지도에 영업시간이 비어 있어요');
@@ -423,7 +424,7 @@ result(){
   if (S.cat2) notReady.push(`함께 파는 ‘${S.cat2}’ 정보가 따로 정리돼 있지 않아요`);
   return `${steps(3,'결과')}
   <h1>${esc(p.name)}의 AI 노출 결과</h1>
-  <p class="lead">손님이 AI에 물어볼 만한 질문 5개를 확인했어요. <span style="font-size:14px;color:var(--sub)">${real?'(2026년 12월 20일 카카오맵·빙 AI 답변으로 직접 확인)':'(체험용 예시예요. 가입하면 이 질문들을 실제로 확인해 드려요)'}</span></p>
+  <p class="lead">손님이 AI에 물어볼 만한 질문 5개를 확인했어요. <span style="font-size:14px;color:var(--sub)">(2026년 12월 20일 카카오맵·빙 AI 답변으로 직접 확인)</span></p>
   <button class="btn pink" data-go="apply" style="margin:0 0 16px">이 결과로 신청하기</button>
   <div class="card">
     <div style="display:flex;align-items:baseline;gap:12px;margin-bottom:8px"><span class="score">${ok}/5</span><span>질문에서 우리 가게가 나왔어요</span></div>
@@ -437,10 +438,10 @@ result(){
   <div class="card" style="margin-top:16px">
     <h2 style="margin:0 0 4px;font-size:22px;color:var(--navy)">이렇게 관리해 드려요</h2>
     ${LIVE()?'':'<p class="hint" style="margin:0 0 12px">체험판이라 여기서 바로 신청되지는 않아요. 써 보고 싶으시면 이 링크를 보내드린 카톡으로 “신청”이라고 남겨 주세요.</p>'}
-    <div class="alert">7일 써 보신 뒤 <strong>월 9,900원</strong>으로 바뀌어요. 바뀌기 3일 전에 먼저 알려드리고, 원치 않으시면 그때 그만두시면 돼요. 약정은 없어요.</div>
+    <div class="alert">7일은 무료예요. 끝나기 3일 전에 계속 쓰실지 여쭤보고, 동의하신 경우에만 <strong>월 9,900원</strong>으로 이어져요. 약정은 없어요.</div>
     <p class="f" style="font-weight:700;margin:16px 0 8px">가입하면 이런 우리 가게 주소가 생겨요</p>
-    <div class="addr"><i></i><span>gagenawa.kr/<b>${esc(norm(p.name))}</b></span></div>
-    <p class="hint" style="margin:6px 0 16px">명함·전단·QR에 그대로 쓰면 돼요. 카톡으로 보낼 땐 깨지지 않는 영문 주소(gagenawa.kr/${p.id==='k001'?'2ndmill':slug(p.name)})도 같이 드려요.</p>
+    <div class="addr"><i></i><span>gagenawa.pages.dev/<b>${esc(norm(p.name))}</b></span></div>
+    <p class="hint" style="margin:6px 0 16px">명함·전단·QR에 그대로 쓰면 돼요. 카톡으로 보낼 땐 깨지지 않는 영문 주소(gagenawa.pages.dev/${p.id==='k001'?'2ndmill':slug(p.name)})도 같이 드려요.</p>
     <button class="btn" data-go="page">가입하면 보는 ‘내 가게 페이지’ 미리 보기</button>
     <button class="btn pink" data-go="apply" style="margin-top:10px">신청하기</button>
   </div>`;
@@ -456,14 +457,14 @@ apply(){
     <div class="copy" id="msg">${esc(msg)}</div>
     <button class="btn" id="copy" type="button">복사하기</button>
     <p class="hint" id="copied" role="status"></p>
-    <div class="alert" style="margin-top:16px">7일 써 보신 뒤 <strong>월 9,900원</strong>으로 바뀌어요. 바뀌기 3일 전에 먼저 알려드리고, 약정은 없어요.</div>
+    <div class="alert" style="margin-top:16px">7일은 무료예요. 끝나기 3일 전에 계속 쓰실지 여쭤보고, 동의하신 경우에만 <strong>월 9,900원</strong>으로 이어져요. 약정은 없어요.</div>
   </div>
   <p class="note"><button class="link" data-go="result">← 결과로 돌아가기</button></p>`;
 },
 done(){
   return `<h1 style="margin-top:32px">신청이 접수됐어요</h1>
   <div class="card">${S.applyId?`<p style="margin:0 0 8px">접수번호 <strong>${esc(S.applyId)}</strong></p><p style="margin:0 0 8px">${esc(S.who||'사장님')}, 오늘 안에 무료 가게 홈페이지를 만들어 ${esc(S.phone)} 카톡으로 보내 드릴게요. 궁금한 건 그 카톡이나 첫 화면의 Store 매니저 채팅으로 물어보세요.</p>${GN.myKey()?`<p style="margin:0 0 8px"><a class="btn pink" href="../me/?k=${encodeURIComponent(GN.myKey())}">내 가게 현황 보기</a></p>`:''}`:`<p style="margin:0 0 8px">${esc(S.who||'사장님')}, 전체 결과를 알림톡으로 보내드릴게요. (데모라 실제로 보내지 않아요)</p>`}
-  <p class="hint" style="margin:0 0 16px">7일 무료 기간이 끝나기 3일 전에 먼저 알려드려요.</p>
+  <p class="hint" style="margin:0 0 16px">7일 무료 기간이 끝나기 3일 전에 계속 쓰실지 여쭤볼게요.</p>
   <button class="btn" data-go="page">내 가게 페이지 보기</button>
   <p class="note"><button class="link" id="restart">처음부터 다시 보기</button></p></div>`;
 },
@@ -481,7 +482,7 @@ page(){
   const weeks = [['지금',(S.place&&S.place.id==='k001')?2:1,true],['1주 후',2,false],['2주 후',3,false],['4주 후',4,false]];
   return `<p class="stepname" style="margin-top:28px">내 가게 페이지 · 미리 보기</p>
   <h1>${esc(p.name)}</h1>
-  <div class="addr" style="margin:0 0 14px"><i></i><span>gagenawa.kr/<b>${esc(norm(p.name))}</b></span></div>
+  <div class="addr" style="margin:0 0 14px"><i></i><span>gagenawa.pages.dev/<b>${esc(norm(p.name))}</b></span></div>
   <p class="lead">가입하시면 이런 화면에서 저희가 한 일과 AI 결과를 언제든 볼 수 있어요.</p>
   <div class="card">
     <h2 style="margin:0 0 4px;font-size:20px;color:var(--navy)">첫 주에 저희가 하는 일</h2>
@@ -530,7 +531,7 @@ function applyLive(){
     <label style="display:flex;gap:8px;align-items:flex-start"><input type="checkbox" id="ap-agree" ${S.agree?'checked':''} style="width:20px;height:20px;margin-top:3px"> <span><strong>(필수) 개인정보 수집·이용 동의</strong><br><span class="hint" style="margin:0">가게 이름·동네·휴대폰 번호를 신청 접수와 안내 연락에만 써요. 가입하지 않으면 6개월 뒤, 해지하면 바로 지워요. 동의하지 않으면 신청할 수 없어요.</span></span></label>
     ${S.err.agree?`<p class="err">⚠ ${S.err.agree}</p>`:''}
     <input type="text" id="ap-hp" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px">
-    <div class="alert" style="margin-top:16px">7일 써 보신 뒤 <strong>월 9,900원</strong>으로 바뀌어요. 바뀌기 3일 전에 먼저 알려드리고, 약정은 없어요.</div>
+    <div class="alert" style="margin-top:16px">7일은 무료예요. 끝나기 3일 전에 계속 쓰실지 여쭤보고, 동의하신 경우에만 <strong>월 9,900원</strong>으로 이어져요. 약정은 없어요.</div>
     ${S.err.send?`<p class="err" role="alert">⚠ ${esc(S.err.send)}</p>`:''}
     <button class="btn pink" type="submit" ${S.sending?'disabled':''} style="margin-top:12px">${S.sending?'접수하는 중…':'7일 무료로 신청하기'}</button>
   </form>
@@ -544,7 +545,7 @@ const ADDONS = [
 const slug = n => 'shop' + (Math.abs([...n].reduce((a,c)=>a*31+c.charCodeAt(0)|0,7))%9000+1000);
 
 const FAQ = [
-  [/얼마|가격|비용|요금|돈|유료|무료/, '얼마예요?', '진단은 무료예요. 결과를 받아보고 7일 동안 써 보신 뒤 월 9,900원으로 바뀌어요. 바뀌기 3일 전에 먼저 알려드리고, 약정은 없어요.'],
+  [/얼마|가격|비용|요금|돈|유료|무료/, '얼마예요?', '진단은 무료예요. 결과를 받아보고 7일 동안 무료로 써 보세요. 끝나기 3일 전에 계속 쓰실지 여쭤보고, 동의하신 경우에만 월 9,900원으로 이어져요. 약정은 없어요.'],
   [/보장|진짜|정말|확실|나와|노출/, 'AI에 진짜 나오나요?', '우리 가게가 AI 답에 나올 때까지 반복해서 처리해요. 매주 직접 물어보고, 안 나온 질문은 지도·홈페이지 정보를 보완해서 다시 확인해요. 그 과정과 결과를 매주 카톡으로 보여 드려요.'],
   [/어떻게|뭘|무엇|뭐|하는|방법|원리/, '무엇을 해 주나요?', '지도 3곳(카카오·네이버·구글)의 가게 정보를 맞추고, AI가 읽기 좋은 가게 페이지를 만들고, 매주 AI 질문 5개로 결과를 확인해 리포트로 보내드려요.'],
   [/해지|취소|그만|환불/, '그만두려면요?', '내 가게 페이지나 알림톡에서 바로 해지할 수 있어요. 약정과 위약금은 없어요.'],
@@ -703,7 +704,7 @@ app.addEventListener('submit', e => {
     S.sending = true; render();
     GN.apply({store:S.place.name, dong:S.dong, cat:S.cat+(S.cat2?'+'+S.cat2:''), products:S.products.join(', '),
       addons:ADDONS.filter((a,i)=>S.addons[i]).map(a=>a[0]+' ('+a[2].replace(/\s*\(기본 별도\)/,'')+')').join(' / '),
-      name:S.who, phone:S.phone, consent:true, addr:S.place.addr||'', source:'체험판', hp:app.querySelector('#ap-hp').value})
+      name:S.who, phone:S.phone, consent:true, addr:S.place.addr||'', source:'확인 페이지', hp:app.querySelector('#ap-hp').value})
     .then(r=>{ S.sending=false; if (r.ok){ S.applyId=r.id; S.step='done'; window.scrollTo(0,0); } else S.err.send=r.error||'접수하지 못했어요. 다시 눌러 주세요.'; render(); })
     .catch(()=>{ S.sending=false; S.err.send='연결이 잠깐 끊겼어요. 다시 눌러 주세요.'; render(); });
     return;
@@ -719,6 +720,24 @@ app.addEventListener('submit', e => {
   render();
 });
 
+// 아직 물어보지 않은 가게: 점수를 지어내지 않고 '확인할 질문'만 보여 준다
+function pending(p, qs){
+  return `${steps(3,'확인할 질문')}
+  <h1>${esc(p.name)}, 이렇게 확인해 드려요</h1>
+  <p class="lead">손님이 AI에 물어볼 만한 질문 5개를 골랐어요. 신청하시면 저희가 직접 물어보고 결과를 카톡으로 보내 드려요.</p>
+  <div class="card">
+    ${qs.map(q=>`<div class="q"><span>“${esc(q[0])}”</span><span style="white-space:nowrap;color:var(--sub)">확인 예정</span></div>`).join('')}
+    <div class="cols">
+      <div><h3>같이 볼 것</h3><ul><li>네이버·카카오·구글 지도의 영업시간과 주소가 같은지</li>${S.hoursOk===false?'<li>알려주신 대로 지도 영업시간이 다른 점</li>':''}<li>‘${esc(S.products.join(', '))}’ 정보를 AI가 찾을 수 있는지</li></ul></div>
+      <div><h3>저희가 만들어 드리는 것</h3><ul><li>상품·영업시간이 담긴 가게 홈페이지</li><li>AI가 읽는 가게 정보(JSON-LD)</li></ul></div>
+      <div><h3>보내 드리는 것</h3><ul><li>첫날과 7일째 결과 비교</li><li>먼저 고치면 좋은 것 한 가지</li></ul></div>
+    </div>
+  </div>
+  <div class="card" style="margin-top:16px">
+    <div class="alert">7일은 무료예요. 끝나기 3일 전에 계속 쓰실지 여쭤보고, 동의하신 경우에만 <strong>월 9,900원</strong>으로 이어져요. 약정은 없어요.</div>
+    <button class="btn pink" data-go="apply" style="margin-top:12px">무료로 확인 신청하기</button>
+  </div>`;
+}
 function startConfirm(){
   const p = S.place;
   if (BLOCK_CAT.test(p.cat) || BLOCK_CAT.test(p.name)){ S.blockReason='미용실·네일 같은 미용 업종은 네이버 예약으로 이미 관리하는 곳이 많아 지금은 받지 않고 있어요. 방앗간, 반찬가게, 시장 가게처럼 동네 독립 가게를 먼저 돕고 있어요.'; S.step='blocked'; return render(); }
