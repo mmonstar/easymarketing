@@ -207,6 +207,16 @@ dialog::backdrop{background:#000a}
 .t4{background:#f6fbf9;color:#17352d;font-family:"Gowun Dodum","Noto Sans KR",sans-serif}.t4 .hdr{padding:26px 16px 18px;text-align:center}
 .t4 h4{font-size:32px;color:#1f8a70}.t4 .c{background:#fff;border-radius:18px;margin:10px 12px;box-shadow:0 6px 16px -10px #17352d55}
 .t4 .bt span{background:#1f8a70;color:#fff;border-radius:999px}.t4 .bt span+span{background:#fff;color:#1f8a70;border:2px solid #1f8a70}
+.whyl{display:inline-block;margin:14px 0 0;font-weight:900;font-size:17px;color:#111;text-underline-offset:5px;text-decoration-thickness:2px}
+.whyq{list-style:none;margin:22px 0 0;padding:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+.whyq li{background:var(--card);border:var(--bw) solid var(--line);border-radius:var(--rad);box-shadow:var(--sh);overflow:hidden;display:grid;grid-template-rows:auto 1fr auto}
+.whyq .mo{background:var(--ink);color:#fff;font-weight:900;font-size:16px;padding:6px 14px}.whyq .mo b{color:var(--hero);font-size:20px;margin-right:6px}
+.whyq .wq{padding:14px;font-size:18px;font-weight:700;line-height:1.45;margin:0}
+.whyq .wa{border-top:2px dashed var(--line);background:var(--soft);padding:10px 14px 12px;font-size:15px;line-height:1.5}.whyq .wa b{display:block;font-size:13px;color:var(--pinkt)}
+.loop{list-style:none;margin:16px 0 0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;counter-reset:l}
+.loop li{border:var(--bw) solid var(--line);border-radius:var(--rad);background:var(--card);padding:14px 16px;counter-increment:l}.loop b{display:block;font-size:18px}.loop b:before{content:counter(l) ". ";color:var(--pinkt)}.loop span{font-size:15px;color:var(--body)}
+.rep8{margin:16px 0 0;background:var(--ink);color:#fff;border-radius:var(--rad);padding:14px 18px;font-size:18px;font-weight:700}.rep8 b{color:var(--hero)}
+@media(max-width:860px){.whyq,.loop{grid-template-columns:minmax(0,1fr);gap:10px}.whyq li{grid-template-columns:76px minmax(0,1fr);grid-template-rows:auto auto}.whyq .mo{grid-row:1/3;padding:14px 6px;text-align:center;line-height:1.3;font-size:14px}.whyq .mo b{display:block;margin:0}.whyq .wq{padding:12px 14px;font-size:17px}}
 .how{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr) auto minmax(0,1fr);gap:12px;align-items:stretch;margin-top:20px}
 @media(max-width:860px){.how{grid-template-columns:minmax(0,1fr)}.how .ar{transform:rotate(90deg);justify-self:center}}
 .how .ar{align-self:center;font-size:30px;font-weight:900;color:var(--pinkt)}
@@ -303,6 +313,7 @@ footer{padding:24px 0 90px;font-size:13px;color:var(--sub)}
      <li><span class="ic">💬</span><div><b>매주 카톡 결과 리포트</b><small>AI에 나왔는지, 할 일 딱 하나</small></div></li>
     </ul>
     <p class="pricechip"><b>7일 무료</b> 계속 쓰실 때만 월 19,900원(부가세 별도) · 홈페이지 포함 · 약정 없음</p>
+    <a class="whyl" href="#why">왜 계속 관리해야 하나요? ↓</a>
    </div>
    <div>
     <div class="cats" role="group" aria-label="업종 고르기" id="cats"></div>
@@ -321,7 +332,28 @@ footer{padding:24px 0 90px;font-size:13px;color:var(--sub)}
 
 <div class="strip"><div class="w"><span class="l">매주 확인하는 곳</span><span>챗GPT</span><span>제미나이</span><span>퍼플렉시티</span><span>네이버 지도</span><span>카카오맵</span><span>구글 지도</span></div></div>
 
-<section>
+<section id="why">
+ <div class="w">
+  <h2>왜 계속 관리해야 하나요?</h2>
+  <p class="lead"><b>손님이 AI에 묻는 말이 계속 바뀌기 때문이에요.</b> 한 번 만들고 그대로 두면, 새 질문에는 답할 내용이 없어요. 가게나와가 바뀌는 질문에 맞춰 우리 가게 정보를 계속 채워 드려요.</p>
+  <ul class="whyq" aria-label="방앗간 예시, 때마다 달라지는 손님 질문">
+   <li><div class="mo"><b>1월</b>설 앞</div><p class="wq">“설 선물용 참기름 세트 있어?”</p><div class="wa"><b>이때 채워 넣는 정보</b>선물 세트와 택배 마감일</div></li>
+   <li><div class="mo"><b>4월</b>잔치철</div><p class="wq">“돌잔치 답례품 할 만한 곳?”</p><div class="wa"><b>이때 채워 넣는 정보</b>답례품 구성과 예약 방법</div></li>
+   <li><div class="mo"><b>8월</b>휴가철</div><p class="wq">“이번 주에 문 열어?”</p><div class="wa"><b>이때 채워 넣는 정보</b>여름휴가 쉬는 날</div></li>
+   <li><div class="mo"><b>11월</b>김장철</div><p class="wq">“고춧가루도 빻아 줘?”</p><div class="wa"><b>이때 채워 넣는 정보</b>고춧가루 작업과 가능 시간</div></li>
+  </ul>
+  <p class="small" style="margin:10px 0 0">방앗간을 예로 든 질문이에요. 업종마다 달라져요.</p>
+  <h3 style="margin:30px 0 0;font-size:22px">그래서 매주 이렇게 돌봐요</h3>
+  <ol class="loop">
+   <li><b>묻는 말 모으기</b><span>지도·검색에서 찾는 말, 채팅·전화 문의를 살펴봐요.</span></li>
+   <li><b>가게 정보 채우기</b><span>새 질문의 답을 홈페이지와 AI가 읽는 정보에 넣어요.</span></li>
+   <li><b>AI에 다시 묻기</b><span>직접 물어보고 결과를 카톡으로 보내 드려요.</span></li>
+  </ol>
+  <p class="rep8">안 나온 질문은 <b>나올 때까지 반복해서 보완해요.</b></p>
+ </div>
+</section>
+
+<section style="padding-top:0">
  <div class="w rep">
   <div>
    <h2>가게 이름만 넣으면<br>이런 결과를 받아요</h2>
