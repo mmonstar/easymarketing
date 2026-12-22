@@ -189,7 +189,7 @@ nav a[aria-current]{color:var(--rose);text-decoration:underline;text-underline-o
 .near li{border:0;padding:0}.near h3{font:400 28px/1.2 var(--display)}.near h3 a{text-decoration:none}.near h3 a:hover{text-decoration:underline}
 .near .now{color:var(--mist)}.near .tel{display:inline-block;padding-block:8px}
 .near .btns{margin-top:36px;justify-content:flex-start}
-.visit .shops{margin-top:0}.shops article{scroll-margin-top:24px}
+.visit .shops{margin-top:0}.mapbox summary{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:44px;cursor:pointer;list-style:none}.mapbox summary::-webkit-details-marker{display:none}.mapbox i{flex:none;display:inline-flex;align-items:stretch;border:1px solid #BF2F49;font-style:normal;transition:background .2s}.mapbox svg{box-sizing:border-box;width:40px;height:40px;padding:9px;background:#BF2F49;fill:none;stroke:#fff;stroke-width:1.8;stroke-linejoin:round}.mapbox b{align-self:center;padding:0 14px 0 12px;font-size:15px;font-weight:700;white-space:nowrap}.mapbox .c,.mapbox[open] .o{display:none}.mapbox[open] .c{display:inline}.mapbox summary:hover i,.mapbox[open] i{background:#BF2F49}@media(max-width:700px){.mapbox summary{flex-wrap:wrap;gap:10px 16px}}.mapbox iframe{display:block;width:100%;height:280px;margin:8px 0 14px;border:0;background:#2A2E39}.shops article{scroll-margin-top:24px}
 .shops h2,.calls h2{font-size:30px}.know h2{font-size:24px}
 .calls{display:grid;grid-template-columns:repeat(4,1fr);gap:32px}
 .calls .btn{display:block;text-align:center;margin-top:16px;padding-inline:8px}
