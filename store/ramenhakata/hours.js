@@ -22,3 +22,10 @@
   const show = () => document.querySelectorAll('[data-hours]').forEach(el => { try { el.textContent = status(el.dataset.hours, new Date()); } catch { el.textContent = ''; } });
   show(); setInterval(show, 60000);
 })();
+
+// PC: 위쪽 메뉴가 보이는 동안에는 떠 있는 메뉴를 숨깁니다
+(() => {
+  const bar = document.querySelector('.bar'), quick = document.querySelector('.quick');
+  if (bar && quick && 'IntersectionObserver' in window)
+    new IntersectionObserver(([e]) => quick.classList.toggle('away', e.isIntersecting)).observe(bar);
+})();

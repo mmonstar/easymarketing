@@ -237,3 +237,15 @@ nav a{font-weight:500}.quick a{font-weight:500}
 .plates,.guests ul{grid-template-columns:1fr}.plates{gap:48px;margin-top:64px}.guests ul{gap:32px;margin-top:32px}
 .food .wrap{padding-block:16px 72px}.food h2:not(.vh){margin-top:80px}.food .feature>img{width:calc(100% + 40px);max-width:none;margin-inline:-20px}
 }
+
+/* 떠 있는 메뉴: 모든 페이지, 모든 화면 크기 */
+.bar{position:relative}html{scroll-padding-top:24px;scroll-padding-bottom:96px}
+body{padding-bottom:0}footer{padding-bottom:calc(88px + env(safe-area-inset-bottom))}
+.quick{position:fixed;inset:auto auto calc(24px + env(safe-area-inset-bottom)) 50%;transform:translateX(-50%);z-index:10;display:flex;gap:0;padding:0;background:var(--indigo);border:1px solid rgba(243,245,244,.45);box-shadow:0 10px 32px rgba(0,0,0,.5)}
+.quick a{display:grid;place-items:center;min-height:54px;padding:0 26px;font-size:16px;color:var(--paper);text-decoration:none;white-space:nowrap}
+.quick a+a{border-left:1px solid rgba(243,245,244,.18)}
+.quick a:hover{background:#2A4186}.quick a[aria-current],.quick a[aria-current]:hover{background:var(--ginger);color:#fff}
+.quick a:focus-visible{outline-offset:-5px}
+@media(max-width:700px){.quick{inset:auto 12px calc(12px + env(safe-area-inset-bottom));transform:none}.quick a{flex:1 1 auto;padding:0 6px;font-size:15px}}
+@media(min-width:701px){.quick{transition:opacity .2s,visibility .2s}.quick.away{opacity:0;visibility:hidden}}
+@media print{.quick{display:none}}
