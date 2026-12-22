@@ -148,7 +148,7 @@ input[type=text],input[type=tel],select{border:2px solid #6b6b6b}
 </head>
 <body>
 <div class="hero"><div class="wrap"><header>
-  <div class="logo"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M20 2C11.7 2 5 8.6 5 16.8 5 27.6 20 38 20 38s15-10.4 15-21.2C35 8.6 28.3 2 20 2z" fill="#111"/><path d="M12 13h16v9h-8l-4 3.5V22h-4z" fill="#ff2e7e"/><circle cx="16.5" cy="17.5" r="1.5" fill="#fff"/><circle cx="20" cy="17.5" r="1.5" fill="#fff"/><circle cx="23.5" cy="17.5" r="1.5" fill="#fff"/></svg><div>가게나와<span>gagenawa.pages.dev · 이지마케팅</span></div></div>
+  <div class="logo"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M20 2C11.7 2 5 8.6 5 16.8 5 27.6 20 38 20 38s15-10.4 15-21.2C35 8.6 28.3 2 20 2z" fill="#111"/><path d="M12 13h16v9h-8l-4 3.5V22h-4z" fill="#ff2e7e"/><circle cx="16.5" cy="17.5" r="1.5" fill="#fff"/><circle cx="20" cy="17.5" r="1.5" fill="#fff"/><circle cx="23.5" cy="17.5" r="1.5" fill="#fff"/></svg><div>가게나와<span>gagenawa.oposs.workers.dev · 이지마케팅</span></div></div>
   <div class="demo">베타</div>
 </header></div></div><div class="wrap main">
 <main id="app" aria-live="polite"></main>
@@ -440,8 +440,8 @@ result(){
     ${LIVE()?'':'<p class="hint" style="margin:0 0 12px">체험판이라 여기서 바로 신청되지는 않아요. 써 보고 싶으시면 이 링크를 보내드린 카톡으로 “신청”이라고 남겨 주세요.</p>'}
     <div class="alert">7일은 무료예요. 끝나기 3일 전에 계속 쓰실지 여쭤보고, 동의하신 경우에만 <strong>월 9,900원</strong>으로 이어져요. 약정은 없어요.</div>
     <p class="f" style="font-weight:700;margin:16px 0 8px">가입하면 이런 우리 가게 주소가 생겨요</p>
-    <div class="addr"><i></i><span>gagenawa.pages.dev/<b>${esc(norm(p.name))}</b></span></div>
-    <p class="hint" style="margin:6px 0 16px">명함·전단·QR에 그대로 쓰면 돼요. 카톡으로 보낼 땐 깨지지 않는 영문 주소(gagenawa.pages.dev/${p.id==='k001'?'2ndmill':slug(p.name)})도 같이 드려요.</p>
+    <div class="addr"><i></i><span>gagenawa.oposs.workers.dev/<b>${esc(norm(p.name))}</b></span></div>
+    <p class="hint" style="margin:6px 0 16px">명함·전단·QR에 그대로 쓰면 돼요. 카톡으로 보낼 땐 깨지지 않는 영문 주소(gagenawa.oposs.workers.dev/${p.id==='k001'?'2ndmill':slug(p.name)})도 같이 드려요.</p>
     <button class="btn" data-go="page">가입하면 보는 ‘내 가게 페이지’ 미리 보기</button>
     <button class="btn pink" data-go="apply" style="margin-top:10px">신청하기</button>
   </div>`;
@@ -482,7 +482,7 @@ page(){
   const weeks = [['지금',(S.place&&S.place.id==='k001')?2:1,true],['1주 후',2,false],['2주 후',3,false],['4주 후',4,false]];
   return `<p class="stepname" style="margin-top:28px">내 가게 페이지 · 미리 보기</p>
   <h1>${esc(p.name)}</h1>
-  <div class="addr" style="margin:0 0 14px"><i></i><span>gagenawa.pages.dev/<b>${esc(norm(p.name))}</b></span></div>
+  <div class="addr" style="margin:0 0 14px"><i></i><span>gagenawa.oposs.workers.dev/<b>${esc(norm(p.name))}</b></span></div>
   <p class="lead">가입하시면 이런 화면에서 저희가 한 일과 AI 결과를 언제든 볼 수 있어요.</p>
   <div class="card">
     <h2 style="margin:0 0 4px;font-size:20px;color:var(--navy)">첫 주에 저희가 하는 일</h2>

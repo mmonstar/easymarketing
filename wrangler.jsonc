@@ -1,0 +1,12 @@
+{
+  "$schema": "https://unpkg.com/wrangler/config-schema.json",
+  "name": "gagenawa",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  // 정적 파일만 올립니다. 서버 코드 없음.
+  "assets": {
+    "directory": "./",
+    "html_handling": "auto-trailing-slash",
+    "not_found_handling": "none"
+  }
+}

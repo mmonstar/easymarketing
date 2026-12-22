@@ -277,7 +277,7 @@ footer{padding:24px 0 90px;font-size:13px;color:var(--sub)}
 <div class="hero">
  <div class="w">
   <header>
-   <div class="logo"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M20 2C11.7 2 5 8.6 5 16.8 5 27.6 20 38 20 38s15-10.4 15-21.2C35 8.6 28.3 2 20 2z" fill="#111"/><path d="M12 13h16v9h-8l-4 3.5V22h-4z" fill="#ff2e7e"/><circle cx="16.5" cy="17.5" r="1.5" fill="#fff"/><circle cx="20" cy="17.5" r="1.5" fill="#fff"/><circle cx="23.5" cy="17.5" r="1.5" fill="#fff"/></svg><div>가게나와<span>gagenawa.pages.dev</span></div></div>
+   <div class="logo"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M20 2C11.7 2 5 8.6 5 16.8 5 27.6 20 38 20 38s15-10.4 15-21.2C35 8.6 28.3 2 20 2z" fill="#111"/><path d="M12 13h16v9h-8l-4 3.5V22h-4z" fill="#ff2e7e"/><circle cx="16.5" cy="17.5" r="1.5" fill="#fff"/><circle cx="20" cy="17.5" r="1.5" fill="#fff"/><circle cx="23.5" cy="17.5" r="1.5" fill="#fff"/></svg><div>가게나와<span>gagenawa.oposs.workers.dev</span></div></div>
    <span class="tag">베타</span>
   </header>
   <div class="hg">
@@ -369,7 +369,7 @@ footer{padding:24px 0 90px;font-size:13px;color:var(--sub)}
   <p class="lead">어떤 동네 가게든 가장 먼저 AI가 읽을 수 있는 우리 가게 홈페이지부터 만들어 드려요.</p>
   <div class="ben">
    <div class="bn home">
-    <div><p class="when">신청 당일</p><h3>무료 가게 홈페이지</h3><p>상품, 영업시간, 위치, 전화, 자주 묻는 질문을 한 장에. AI와 검색이 읽는 가게 정보도 같이 넣어요. 명함·전단·QR에 바로 쓰세요.</p><div class="url">gagenawa.pages.dev/<b>하루반찬</b></div></div>
+    <div><p class="when">신청 당일</p><h3>무료 가게 홈페이지</h3><p>상품, 영업시간, 위치, 전화, 자주 묻는 질문을 한 장에. AI와 검색이 읽는 가게 정보도 같이 넣어요. 명함·전단·QR에 바로 쓰세요.</p><div class="url">gagenawa.oposs.workers.dev/<b>하루반찬</b></div></div>
     <div style="border-radius:14px;overflow:hidden;max-height:300px;border:var(--bw) solid var(--line)" id="homeprev" aria-label="선택한 디자인 미리보기"></div>
    </div>
    <div class="bn"><p class="when">첫 주</p><h3>지도 3곳 정보 맞추기</h3><p>카카오·네이버·구글 지도의 주소·영업시간·업종이 다르면 찾아서 고치는 방법을 알려 드려요.</p></div>
@@ -441,7 +441,7 @@ footer{padding:24px 0 90px;font-size:13px;color:var(--sub)}
   <p class="lead">기본 서비스(월 9,900원)에 필요한 것만 더하세요. 신청은 Store 매니저 채팅으로 하면 돼요.</p>
   <div class="up2">
    <div class="uc"><span class="tg">홈페이지 업그레이드</span><h3>내 도메인 + 전용 디자인</h3><div class="pr">월 49,000원 <small>기본 별도</small></div>
-    <ul><li>gagenawa.pages.dev/가게이름 대신 <b>우리가게.com</b> 같은 내 주소</li><li>템플릿이 아닌 우리 가게만의 디자인</li><li>사진·메뉴 칸 넉넉하게, 바뀐 내용은 채팅으로 요청</li></ul>
+    <ul><li>gagenawa.oposs.workers.dev/가게이름 대신 <b>우리가게.com</b> 같은 내 주소</li><li>템플릿이 아닌 우리 가게만의 디자인</li><li>사진·메뉴 칸 넉넉하게, 바뀐 내용은 채팅으로 요청</li></ul>
     <button class="cta" type="button" data-up="내 도메인 + 전용 디자인 (월 49,000원)">채팅으로 신청</button></div>
    <div class="uc"><span class="tg">영상 업그레이드</span><h3>쇼츠 제작 주 2회</h3><div class="pr">월 39,000원 <small>기본 별도</small></div>
     <ul><li>한 달 데이터로 고른 주제로 짧은 영상을 매주 2편</li><li>인스타그램 릴스·유튜브 쇼츠에 맞는 크기</li><li>사장님은 사진·영상 몇 장만 채팅으로 보내 주세요</li></ul>
@@ -504,7 +504,7 @@ function el(c,h){const d=document.createElement('div');d.className='m '+c;d.inne
 function clear(){t.forEach(clearTimeout);t=[]}
 function mark(dur){cats.querySelectorAll('button').forEach((b,i)=>{b.classList.add('noanim');b.setAttribute('aria-pressed',i===cur&&dur>0?'false':i===cur)});
  if(dur>0){cats.style.setProperty('--dur',dur+'ms');const b=cats.children[cur];void b.offsetWidth;b.classList.remove('noanim');requestAnimationFrame(()=>b.setAttribute('aria-pressed','true'))}}
-function ans(s){return '<div class="a">'+s[1]+'<div class="src">출처 <b>gagenawa.pages.dev/'+s[2]+'</b></div></div>'}
+function ans(s){return '<div class="a">'+s[1]+'<div class="src">출처 <b>gagenawa.oposs.workers.dev/'+s[2]+'</b></div></div>'}
 function next(d){cur=(cur+(d||1)+K.length)%K.length;play()}
 function play(){
  clear();feed.innerHTML='';const S=C[K[cur]];
@@ -580,7 +580,7 @@ async function send(){
   if(!r.ok){say(esc(r.error||'접수하지 못했어요')+'. 다시 해 볼까요?');return qr(['서비스 신청하기','처음으로'])}
   A.done=r.id;
   if(A.up&&!A.tpl)say('<b>'+esc(A.up)+'</b> 신청이 접수됐어요. 접수번호 <b>'+esc(r.id)+'</b>. 담당자가 '+esc(A.p.replace(/^(\d{3})(\d{3,4})(\d{4})$/,'$1-$2-$3'))+'로 연락드려 필요한 사진과 주소를 여쭤볼게요. 결제는 확인 뒤에 안내해요.');
-  else say('<b>'+esc(A.n)+'</b> 신청이 접수됐어요. 접수번호 <b>'+esc(r.id)+'</b>. 오늘 안에 gagenawa.pages.dev/'+esc(A.n.replace(/\s/g,''))+' 홈페이지를 만들어 카톡으로 보내 드릴게요. 7일은 무료예요. 끝나기 3일 전에 계속 쓰실지 여쭤보고, 동의하신 경우에만 월 9,900원으로 이어져요.');
+  else say('<b>'+esc(A.n)+'</b> 신청이 접수됐어요. 접수번호 <b>'+esc(r.id)+'</b>. 오늘 안에 gagenawa.oposs.workers.dev/'+esc(A.n.replace(/\s/g,''))+' 홈페이지를 만들어 카톡으로 보내 드릴게요. 7일은 무료예요. 끝나기 3일 전에 계속 쓰실지 여쭤보고, 동의하신 경우에만 월 9,900원으로 이어져요.');
   if(r.k)say('진행 상황은 <a href="me/?k='+encodeURIComponent(r.k)+'">내 가게 현황</a>에서 언제든 볼 수 있어요. 같은 링크를 카톡으로도 보내 드려요.');
   qr(['사진·문구 보내기','부가 서비스 신청','처음으로']);
  }catch(e){w.remove();say('연결이 잠깐 끊겼어요. 다시 눌러 주세요.');qr(['다시 접수하기','처음으로'])}
@@ -616,7 +616,7 @@ function act(x){
  if(x==='개인정보 안내 보기'){say(CONSENT);return qr(['동의하고 신청','처음으로'])}
  if(mode==='tpl'){const i=TP.findIndex(t=>t[1]===x);if(i>=0){A.tpl=x;
   if(live())return A.p?consent():askPhone('consent');
-  mode='';say('<b>'+esc(A.n)+'</b> ('+esc(A.d)+') · 홈페이지 <b>'+esc(x)+'</b>로 신청할게요. 실제 서비스에서는 여기서 휴대폰 번호를 받고, 오늘 바로 gagenawa.pages.dev/'+esc(A.n.replace(/\s/g,''))+' 홈페이지를 만들어 채팅으로 보내 드려요. (체험판이라 아직 접수되지 않아요. 카톡으로 “신청”이라고 남겨 주세요)');return qr(['사진·문구 보내기','처음으로'])}}
+  mode='';say('<b>'+esc(A.n)+'</b> ('+esc(A.d)+') · 홈페이지 <b>'+esc(x)+'</b>로 신청할게요. 실제 서비스에서는 여기서 휴대폰 번호를 받고, 오늘 바로 gagenawa.oposs.workers.dev/'+esc(A.n.replace(/\s/g,''))+' 홈페이지를 만들어 채팅으로 보내 드려요. (체험판이라 아직 접수되지 않아요. 카톡으로 “신청”이라고 남겨 주세요)');return qr(['사진·문구 보내기','처음으로'])}}
  if(mode==='phone'){const p=x.replace(/\D/g,'');if(!GN.phoneOk(p))return say('010으로 시작하는 휴대폰 번호를 숫자로 적어 주세요. 예) 010-1234-5678');A.p=p;
   if(A.next==='photo'){mode='photo';if(pend.length)return sendNote('');return say('고마워요. 이제 사진은 📷 버튼으로, 알리고 싶은 말은 그냥 적어 주세요.')}
   return consent()}
