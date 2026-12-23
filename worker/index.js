@@ -1,8 +1,9 @@
-// 가게나와 사이트 워커: 정적 파일은 그대로 내보내고, /kakao 와 /api/tmap 만 처리합니다.
+// 가게나와 사이트 워커: 정적 파일은 그대로 내보내고, /api(접수·관리), /store/가게이름, /kakao, /api/tmap 을 처리합니다.
 // /kakao = 카카오톡 채널 챗봇(챗봇 관리자센터) 스킬 주소.
-// 사장님이 채널에 보낸 말·사진을 구글 시트 '요청' 탭에 저장하고 대표에게 알림 메일을 보냅니다.
+// 사장님이 채널에 보낸 말·사진을 '요청'에 저장하고 대표에게 알림 메일을 보냅니다.
 // 카카오는 5초 안에 답을 받아야 해서, 먼저 '받았어요'로 답하고 저장은 뒤에서 합니다.
-const API = 'https://script.google.com/macros/s/AKfycbw08okSrQ7a890nRCkGaZEAYYH2ckxcdjx5xtAMCd4w2apOgbNmggWFlQ0nWIYfcz6Zfw/exec';
+import { api, scheduled } from './api.js';
+import { servePage } from './pages.js';
 
 function reply(text) {
   return new Response(JSON.stringify({ version: '2.0', template: { outputs: [{ simpleText: { text } }] } }),
@@ -27,24 +28,15 @@ async function video(request, env) {
 
 // 관리자 '지도등록'에서 티맵에 가게가 나오는지 찾아봅니다. 티맵 키는 코드에 두지 않고 Cloudflare 비밀값 TMAP_KEY로만 둡니다.
 // 관리자 키가 맞을 때만 답하고, 결과는 저장하지 않습니다(티맵 약관: 받은 데이터는 24시간까지만 사용).
-const adminOk = new Map();
 const json = o => new Response(JSON.stringify(o), { headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' } });
-async function isAdmin(key) {
-  if (!key || key.length > 200) return false;
-  const h = [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(key)))].join();
-  if (adminOk.get(h) > Date.now()) return true;
-  // 아무것도 바꾸지 않는 요청으로 키만 확인(지도 이름이 비어 있어 저장되지 않음)
-  const r = await (await fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: 'mapUpdate', key, id: '', map: '' }) })).json();
-  if (r.error !== '상태 값 오류') return false;
-  adminOk.set(h, Date.now() + 36e5);
-  return true;
-}
-async function tmap(request, env) {
+// 아무것도 바꾸지 않는 요청으로 관리자 키만 확인(지도 이름이 비어 있어 저장되지 않음)
+const isAdmin = async (key, env, ctx) => !!key && key.length <= 200 && (await api(JSON.stringify({ action: 'mapUpdate', key, id: '', map: '' }), env, ctx)).error === '상태 값 오류';
+async function tmap(request, env, ctx) {
   if (request.method !== 'POST') return json({ ok: false, error: '잘못된 요청이에요' });
   if (!env.TMAP_KEY) return json({ ok: false, off: true, error: '티맵 키를 아직 연결하지 않았어요. 지금은 직접 찾아봐 주세요.' });
   try {
     const b = await request.json(), q = String(b.q || '').trim().slice(0, 80);
-    if (!q || !(await isAdmin(String(b.key || '')))) return json({ ok: false, error: '관리자 키를 확인해 주세요' });
+    if (!q || !(await isAdmin(String(b.key || ''), env, ctx))) return json({ ok: false, error: '관리자 키를 확인해 주세요' });
     const r = await fetch('https://apis.openapi.sk.com/tmap/pois?' + new URLSearchParams({ version: '1', searchKeyword: q, searchType: 'all', count: '10', reqCoordType: 'WGS84GEO', resCoordType: 'WGS84GEO' }), { headers: { appKey: env.TMAP_KEY, Accept: 'application/json' } });
     if (r.status === 204) return json({ ok: true, list: [] }); // 결과 없음
     if (r.status === 429) return json({ ok: false, error: '오늘 티맵 무료 확인 횟수를 다 썼어요. 내일 다시 돼요.' });
@@ -59,10 +51,17 @@ async function tmap(request, env) {
 }
 
 export default {
+  // 5분마다: 못 보낸 메일·파일을 다시 보내고, 바뀐 것이 있으면 구글 시트에 백업
+  async scheduled(event, env, ctx) { await scheduled(env); },
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
     if (url.pathname.startsWith('/assets/video/')) return video(request, env);
-    if (url.pathname === '/api/tmap') return tmap(request, env);
+    if (url.pathname === '/api/tmap') return tmap(request, env, ctx);
+    if (url.pathname === '/api') return json(request.method === 'POST' ? await api(await request.text(), env, ctx) : { ok: true, service: '가게나와 접수' });
+    if (url.pathname.startsWith('/store/')) { // 직접 만든 페이지가 있으면 그것을, 없으면 신청 내용으로 만든 기본 홈페이지를 보여 줌
+      const r = await env.ASSETS.fetch(request);
+      return r.status === 404 ? servePage(request, env) : r;
+    }
     if (url.pathname === '/kakao') {
       if (request.method !== 'POST') return new Response('ok');
       let body;
@@ -74,10 +73,7 @@ export default {
       const p = (body.action && (body.action.params || body.action.detailParams)) || {};
       const media = Object.values(p).map(v => typeof v === 'string' ? v : (v && v.value) || '').filter(v => /^https?:\/\//.test(v));
       if (!user || (!text && !media.length)) return reply('받았어요.');
-      ctx.waitUntil(fetch(API, {
-        method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-        body: JSON.stringify({ action: 'kakao', user, text, media })
-      }).catch(() => {}));
+      ctx.waitUntil(api(JSON.stringify({ action: 'kakao', user, text, media }), env, ctx).catch(() => {}));
       return reply('받았어요. 담당자에게 바로 전달했고, 보내 주신 내용은 모두 저장돼요. 확인하고 답 드릴게요.\n\n처음 보내시면 가게 이름도 한 번 적어 주세요.');
     }
     return env.ASSETS.fetch(request);

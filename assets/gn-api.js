@@ -1,8 +1,8 @@
 /* 가게나와 신청 접수 연결 (공용)
    API 주소가 비어 있으면 접수하지 않고 false를 돌려준다(체험판 모드).
-   서버: 구글 Apps Script 웹 앱 → 구글 시트 '신청'·'사진문구' 탭에 저장 */
+   서버: /api (Cloudflare, worker/api.js). 사진은 구글 드라이브, 백업은 구글 시트 */
 (function(){
-  const API = 'https://script.google.com/macros/s/AKfycbw08okSrQ7a890nRCkGaZEAYYH2ckxcdjx5xtAMCd4w2apOgbNmggWFlQ0nWIYfcz6Zfw/exec'; // 구글 Apps Script '가게나와 신청접수 서버' (대표 계정)
+  const API = '/api'; // 같은 사이트의 worker/api.js
   const clean = (v, n) => String(v == null ? '' : v).trim().slice(0, n || 200);
   const phoneOk = p => /^01[016789]\d{7,8}$/.test(String(p).replace(/\D/g, ''));
   async function post(body){

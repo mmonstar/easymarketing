@@ -1,0 +1,243 @@
+// 가게나와 신청·관리 서버 (Cloudflare Workers + D1)
+// 구글 Apps Script Code.gs 버전 10과 같은 요청·응답 형식. 사진·메일·시트 백업은 files.js, 지도등록·업그레이드 양식은 maps.js.
+// 설정: ADMIN_KEY(비밀값), FILES_URL(Apps Script 주소), HOST(가게 홈페이지 주소)
+import { makePage, pageUpdate } from './pages.js';
+import { gas, later, flush, backup, importAll, compare } from './files.js';
+import { mapGet, mapSave, mapUpdate, upGet, up, upOf } from './maps.js';
+const STATES = ['새 신청', '연락 완료', '체험 중', '유료', '보류', '해지'];
+const KINDS = ['기본 홈페이지', '지도 3곳 맞추기', '주간 리포트', '홈페이지 업그레이드', '쇼츠', '블로그', '기타'];
+const STAGES = ['할 일', '자료 받는 중', '만드는 중', '사장님 확인', '넘김 완료'];
+const PAY_STATES = ['예정', '입금 확인', '미입금'];
+const REQ_STATES = ['새 요청', '처리 중', '완료'];
+const LINK = '링크가 맞지 않아요. 카톡으로 받은 링크를 다시 눌러 주세요';
+const kst = (t = Date.now()) => new Date(t + 9 * 36e5).toISOString();
+const now = () => kst().slice(0, 16).replace('T', ' ');
+const day = (n = 0) => kst(Date.now() + n * 864e5).slice(0, 10);
+const s = (v, n = 200) => String(v == null ? '' : v).trim().slice(0, n);
+const date = v => /^\d{4}-\d{2}-\d{2}$/.test(String(v || '')) ? String(v) : '';
+const err = error => ({ ok: false, error });
+const q = k => '"' + k + '"';
+const rows = r => r.results.map(({ seq, ...o }) => o);
+
+// 한 줄 넣기. 번호는 데이터베이스가 매기는 순번으로 만들어 동시에 들어와도 겹치지 않음
+const insert = (db, t, idCol, pre, pad, o) => {
+  const k = Object.keys(o);
+  return db.batch([
+    db.prepare(`INSERT INTO ${t} (${k.map(q)}) VALUES (${k.map(() => '?')})`).bind(...k.map(x => o[x])),
+    db.prepare(`UPDATE ${t} SET ${q(idCol)} = ? || printf('%0${pad}d', seq) WHERE seq = last_insert_rowid() RETURNING ${q(idCol)} AS id`).bind(pre)
+  ]).then(r => r[1].results[0].id);
+};
+async function throttle(db, k, max) {
+  const t = Date.now();
+  const r = await db.prepare('INSERT INTO throttle (k, n, exp) VALUES (?1, 1, ?2) ON CONFLICT(k) DO UPDATE SET n = CASE WHEN exp < ?3 THEN 1 ELSE n + 1 END, exp = CASE WHEN exp < ?3 THEN ?2 ELSE exp END RETURNING n').bind(k, t + 6e5, t).first();
+  return r.n <= max;
+}
+const count = async (db, k) => ((await db.prepare('SELECT n FROM throttle WHERE k = ? AND exp > ?').bind(k, Date.now()).first()) || { n: 0 }).n;
+async function admin(env, key) {
+  if (await count(env.DB, 'adminbad') >= 20) return false;
+  if (key && env.ADMIN_KEY && key === env.ADMIN_KEY) return true;
+  await throttle(env.DB, 'adminbad', 20);
+  return false;
+}
+async function byKey(db, k) {
+  if (!/^[0-9a-f]{12}$/.test(String(k)) || await count(db, 'stbad') >= 200) return null;
+  const a = await db.prepare('SELECT * FROM apply WHERE "현황키" = ?').bind(k).first();
+  if (!a) await throttle(db, 'stbad', 200);
+  return a;
+}
+function starter(id, store, addons) {
+  const L = [['기본 홈페이지', day(), ''], ['지도 3곳 맞추기', day(7), '']];
+  if (/내 도메인|업그레이드/.test(addons)) L.push(['홈페이지 업그레이드', day(14), '']);
+  if (/쇼츠/.test(addons)) L.push(['쇼츠', day(4), '1편'], ['쇼츠', day(7), '2편']);
+  return L.map(l => ({ 접수번호: id, 가게이름: store, 종류: l[0], 제목: l[2], 단계: '할 일', 마감일: l[1] }));
+}
+const fee = t => 19900 + (/내 도메인|업그레이드/.test(t) ? 49000 : 0) + (/쇼츠/.test(t) ? 39000 : 0);
+
+const open = {
+  async apply(db, d, env) {
+    if (d.hp) return { ok: true, id: 'GN-0' };
+    const phone = String(d.phone || '').replace(/\D/g, ''), store = s(d.store, 60), addons = s(d.addons);
+    if (!store) return err('가게 이름이 필요해요');
+    if (!/^01[016789]\d{7,8}$/.test(phone)) return err('휴대폰 번호를 확인해 주세요');
+    if (!d.consent) return err('개인정보 수집·이용에 동의해 주세요');
+    if (!await throttle(db, 'ap' + phone, 5) || !await throttle(db, 'apall', 300)) return err('잠시 뒤 다시 시도해 주세요');
+    const k = crypto.randomUUID().replace(/-/g, '').slice(0, 12);
+    const id = await insert(db, 'apply', '접수번호', 'GN-' + day().slice(5).replace('-', '') + '-', 3, {
+      접수시각: now(), 경로: s(d.source, 30), 가게이름: store, 동네: s(d.dong, 40), 주소: s(d.addr, 120), 업종: s(d.cat, 40), 대표상품: s(d.products),
+      홈페이지디자인: s(d.template, 40), 부가서비스: addons, 사장님성함: s(d.name, 30), 휴대폰: phone, 개인정보동의: '동의 ' + now(), 상태: '새 신청',
+      체험시작일: '', 유료전환일: '', 담당메모: '', 최근수정: now(), 접수페이지: s(d.page, 80), 현황키: k });
+    await taskAdd(db, { items: starter(id, store, addons) });
+    const page = await makePage(db, id, env.HOST).catch(e => { console.error('page', e); return ''; }); // 홈페이지 오류가 접수를 막지 않게
+    await later(db, 'mail', { subject: '새 신청: ' + store, body: id + ' · ' + store + ' (' + s(d.dong, 40) + ')\n부가 서비스: ' + (addons || '없음') + '\n경로: ' + s(d.source, 30) });
+    return { ok: true, id, k, page };
+  },
+  async note(db, d, env) {
+    let phone = String(d.phone || '').replace(/\D/g, ''), store = s(d.store, 60), who = d.k ? await byKey(db, d.k) : null;
+    if (who) { phone = who['휴대폰']; store = store || who['가게이름']; }
+    if (!/^01[016789]\d{7,8}$/.test(phone)) return err('휴대폰 번호를 확인해 주세요');
+    if (!await throttle(db, 'nt' + phone, 20)) return err('잠시 뒤 다시 시도해 주세요');
+    const photos = (Array.isArray(d.photos) ? d.photos : []).slice(0, 3).map(String).filter(b => b && b.length <= 2500000); let links = [];
+    if (photos.length) {
+      const all = (await db.prepare('SELECT * FROM apply WHERE "휴대폰" = ? ORDER BY seq').bind(phone).all()).results; who = who || all.at(-1);
+      const shorts = /쇼츠|숏츠|릴스|유튜브|영상/.test(d.text || ''), at = now().replace(':', '');
+      links = (await Promise.all(photos.map((b, i) => gas(env, 'put', { root: shorts ? 'SHORTS' : 'HOME', id: who ? who['접수번호'] : '신청 전', store: who ? who['가게이름'] : store || '이름 모름',
+        name: '요청사진_' + at + '_' + (i + 1) + '.jpg', b, also: !shorts && all.some(r => /쇼츠/.test(r['부가서비스'])) })))).map(r => r.url);
+    }
+    const id = await insert(db, 'notes', '번호', 'N-', 4, { 받은시각: now(), 휴대폰: phone, 가게이름: store, 문구: s(d.text, 1000), 사진: links.join('\n') });
+    await later(db, 'mail', { subject: '사장님 요청: ' + store, body: s(d.text, 1000) + (links.length ? '\n사진 ' + links.length + '장\n' + links.join('\n') : '') });
+    return { ok: true, id };
+  },
+  async kakao(db, d) {
+    const user = String(d.user || ''), text = s(d.text, 2000), media = (Array.isArray(d.media) ? d.media : []).filter(u => /^https:\/\/[^\s]+$/.test(String(u))).slice(0, 5);
+    if (!/^[A-Za-z0-9_\-]{4,120}$/.test(user) || (!text && !media.length)) return err('형식 오류');
+    if (!await throttle(db, 'kk' + user, 30) || !await throttle(db, 'kkall', 500)) return err('잠시 뒤');
+    const a = await db.prepare(`SELECT "접수번호","가게이름" FROM reqs WHERE "카카오키" = ? AND "접수번호" <> '' ORDER BY seq DESC LIMIT 1`).bind(user).first()
+      || (text && await db.prepare(`SELECT "접수번호","가게이름" FROM apply WHERE "가게이름" <> '' AND instr(?, "가게이름") > 0 ORDER BY seq DESC LIMIT 1`).bind(text).first()) || { 접수번호: '', 가게이름: '' };
+    await insert(db, 'reqs', '번호', 'R-', 4, { 받은시각: now(), 접수번호: a['접수번호'], 가게이름: a['가게이름'], 경로: '카카오 채널', 내용: text + (media.length ? '\n' + media.join('\n') : ''), 상태: '새 요청', 최근수정: now(), 카카오키: user });
+    await later(db, 'mail', { subject: '카톡 요청' + (a['가게이름'] ? ': ' + a['가게이름'] : ' (가게 연결 전)'), body: text + (media.length ? '\n사진·파일 ' + media.length + '개' : '') });
+    return { ok: true };
+  },
+  async status(db, d) {
+    const a = await byKey(db, d.k); if (!a) return err(LINK);
+    const id = a['접수번호'], by = (t, w = '"접수번호"', v = id) => db.prepare(`SELECT * FROM ${t} WHERE ${w} = ? ORDER BY seq`).bind(v);
+    const [all, notes, sent, tasks, reqs, pays, joins] = (await db.batch([by('apply', '"휴대폰"', a['휴대폰']), by('notes', '"휴대폰"', a['휴대폰']), by('sent'), by('tasks'), by('reqs'), by('pays'), by('joins')])).map(rows);
+    const u = await upOf(db, id);
+    const pick = (o, ks) => Object.fromEntries(ks.map(k => [k, o[k]])), j = joins.pop();
+    return { ok: true, ...pick(a, ['접수번호', '접수시각', '가게이름', '동네', '업종', '대표상품', '홈페이지디자인', '상태', '체험시작일', '유료전환일']),
+      부가서비스: all.map(r => r['부가서비스']).filter(Boolean),
+      notes: notes.map(n => ({ 받은시각: n['받은시각'], 문구: n['문구'], 사진수: n['사진'] ? n['사진'].split('\n').length : 0, 처리: n['처리'] })),
+      reports: sent.filter(r => r['종류'] === '주간 리포트').map(r => pick(r, ['보낸시각', '내용'])),
+      이름: a['사장님성함'] || '', 전화끝: a['휴대폰'].slice(-4), 월요금: fee(all.map(r => r['부가서비스']).join(' ')),
+      homepage: (tasks.filter(t => /홈페이지/.test(t['종류']) && /^https:\/\//.test(t['결과물링크'])).pop() || {})['결과물링크'] || '',
+      reqs: reqs.map(r => pick(r, ['받은시각', '경로', '내용', '상태', '처리메모'])), pays: pays.map(r => pick(r, ['결제예정일', '합계', '상태'])),
+      upgrade: { need: all.some(r => /내 도메인|업그레이드/.test(r['부가서비스'])) || tasks.some(t => t['종류'] === '홈페이지 업그레이드'), sentAt: u ? u['보낸시각'] : '' },
+      가입: j ? { 방법: j['방법'], agent: j['대행위임'] === '동의', agentAt: j['대행위임'] === '동의' ? j['가입시각'] : '', 시각: j['가입시각'] } : null };
+  },
+  async join(db, d) {
+    const a = await byKey(db, d.k); if (!a) return err(LINK);
+    const t = d.terms || {};
+    if (!t.svc || !t.agent || !t.priv) return err('필수 항목에 동의해 주세요');
+    if (!await throttle(db, 'jn' + a['접수번호'], 10)) return err('잠시 뒤 다시 눌러 주세요');
+    await db.prepare('INSERT INTO joins ("접수번호","가입시각","방법","서비스약관","대행위임","개인정보","소식받기") VALUES (?,?,?,?,?,?,?)')
+      .bind(a['접수번호'], now(), ({ kakao: '카카오', naver: '네이버' })[d.via] || '일반', '동의', '동의', '동의', t.ad ? '동의' : '안 함').run();
+    return { ok: true };
+  },
+  async mapGet(db, d) { const a = await byKey(db, d.k); return a ? mapGet(db, a) : err(LINK); },
+  async mapSave(db, d, env) { const a = await byKey(db, d.k); return a ? mapSave(db, a, d, { env, now, throttle }) : err(LINK); },
+  async upGet(db, d) { const a = await byKey(db, d.k); return a ? upGet(db, a) : err(LINK); },
+  upPhoto: upAny, upDrop: upAny, upSave: upAny
+};
+async function upAny(db, d, env) { const a = await byKey(db, d.k); return a ? up(db, a, d, { env, now, throttle, taskAdd }) : err(LINK); }
+
+async function taskAdd(db, d) {
+  const items = d.items;
+  if (!Array.isArray(items) || !items.length || items.length > 200) return err('작업 목록 오류');
+  const base = 'INSERT INTO tasks ("접수번호","가게이름","종류","제목","단계","마감일","만든시각","최근수정") VALUES (?,?,?,?,?,?,?,?)';
+  await db.batch([...items.map(f => db.prepare(base).bind(s(f['접수번호'], 30), s(f['가게이름'], 60), KINDS.includes(f['종류']) ? f['종류'] : '기타', s(f['제목'], 100),
+    STAGES.includes(f['단계']) ? f['단계'] : '할 일', date(f['마감일']), now(), now())),
+    db.prepare(`UPDATE tasks SET "작업번호" = 'T-' || printf('%04d', seq) WHERE "작업번호" IS NULL`)]);
+  return { ok: true, n: items.length };
+}
+// 고칠 수 있는 칸만 고침
+async function rowUpdate(db, t, idCol, allowed, enums, d, missing = '그 번호가 없어요') {
+  const f = {}, src = d.fields || {};
+  for (const k of allowed) {
+    if (src[k] === undefined) continue;
+    if (enums[k] && !enums[k].includes(src[k])) return err(k + ' 값 오류');
+    f[k] = enums[k] ? src[k] : /일$/.test(k) ? date(src[k]) : k === '결과물링크' ? (/^https:\/\//.test(String(src[k])) ? s(src[k], 500) : '') : s(src[k], 1000);
+  }
+  f['최근수정'] = now();
+  const k = Object.keys(f);
+  const r = await db.prepare(`UPDATE ${t} SET ${k.map(x => q(x) + ' = ?')} WHERE ${q(idCol)} = ?`).bind(...k.map(x => f[x]), String(d.id)).run();
+  return r.meta.changes ? { ok: true } : err(missing);
+}
+const secured = {
+  pageUpdate,
+  async list(db) {
+    const T = ['apply', 'notes', 'tasks', 'pays', 'sent', 'reqs', 'ups'];
+    const r = await db.batch(T.map(t => db.prepare(`SELECT * FROM ${t} ORDER BY seq`)));
+    return { ok: true, states: STATES, ...Object.fromEntries(T.map((t, i) => [t, rows(r[i])])) };
+  },
+  async update(db, d) {
+    const f = { ...(d.fields || {}) }, plus7 = v => kst(Date.parse(v + 'T00:00:00+09:00') + 7 * 864e5).slice(0, 10);
+    const a = await db.prepare('SELECT "체험시작일","유료전환일" FROM apply WHERE "접수번호" = ?').bind(String(d.id)).first();
+    if (!a) return err('그 접수번호가 없어요');
+    if (f['체험시작일'] !== undefined) { if (!date(f['체험시작일']) || isNaN(Date.parse(f['체험시작일']))) return err('날짜 형식 오류'); }
+    else if (f['상태'] === '체험 중' && !a['체험시작일']) f['체험시작일'] = day();
+    delete f['유료전환일'];
+    if (f['체험시작일']) f['유료전환일'] = plus7(f['체험시작일']);
+    else if (f['상태'] === '유료' && !a['유료전환일']) f['유료전환일'] = day();
+    return rowUpdate(db, 'apply', '접수번호', ['상태', '체험시작일', '유료전환일', '담당메모', '부가서비스', '사장님성함', '홈페이지디자인'], { 상태: STATES }, { id: d.id, fields: f });
+  },
+  taskAdd,
+  taskUpdate: (db, d) => rowUpdate(db, 'tasks', '작업번호', ['종류', '제목', '단계', '마감일', '결과물링크', '메모', '완료일'], { 단계: STAGES, 종류: KINDS }, d),
+  payUpdate: (db, d) => rowUpdate(db, 'pays', '결제번호', ['상태', '입금일', '메모'], { 상태: PAY_STATES }, d),
+  reqUpdate: (db, d) => rowUpdate(db, 'reqs', '번호', ['상태', '처리메모', '접수번호', '가게이름'], { 상태: REQ_STATES }, d),
+  async payAdd(db, d) {
+    const f = d.fields || {}, amt = Math.max(0, Math.round(+f['금액'] || 0));
+    if (!date(f['결제예정일'])) return err('결제일 오류');
+    await insert(db, 'pays', '결제번호', 'P-', 4, { 접수번호: s(f['접수번호'], 30), 가게이름: s(f['가게이름'], 60), 결제예정일: f['결제예정일'], 금액: String(amt), 부가세: String(Math.round(amt * .1)),
+      합계: String(Math.round(amt * 1.1)), 상태: PAY_STATES.includes(f['상태']) ? f['상태'] : '예정', 입금일: date(f['입금일']), 메모: s(f['메모'], 300), 최근수정: now() });
+    return { ok: true };
+  },
+  async sentAdd(db, d) {
+    const f = d.fields || {}; if (!s(f['내용'], 5000)) return err('내용이 비었어요');
+    await insert(db, 'sent', '번호', 'S-', 5, { 보낸시각: now(), 접수번호: s(f['접수번호'], 30), 가게이름: s(f['가게이름'], 60), 종류: s(f['종류'], 20), 내용: String(f['내용']).slice(0, 5000) });
+    return { ok: true };
+  },
+  async reqAdd(db, d) {
+    const f = d.fields || {}; if (!s(f['내용'], 2000)) return err('내용이 비었어요');
+    await insert(db, 'reqs', '번호', 'R-', 4, { 받은시각: now(), 접수번호: s(f['접수번호'], 30), 가게이름: s(f['가게이름'], 60), 경로: s(f['경로'], 20), 내용: s(f['내용'], 2000), 상태: '새 요청', 최근수정: now() });
+    return { ok: true };
+  },
+  async noteDone(db, d) {
+    const r = await db.prepare('UPDATE notes SET "처리" = ? WHERE "번호" = ?').bind(d.done ? '반영 ' + now() : '', String(d.id)).run();
+    return r.meta.changes ? { ok: true } : err('그 번호가 없어요');
+  },
+  mapList: async db => ({ ok: true, maps: rows(await db.prepare('SELECT * FROM maps ORDER BY seq').all()) }),
+  mapUpdate: (db, d) => mapUpdate(db, d, now),
+  // 옮기기(moveIn): 시트 자료를 가져와 비교하고 똑같을 때만 새 서버를 켬. 되돌리기(moveBack): 시트에 백업한 뒤 Apps Script로 돌아감
+  async moveIn(db, d, env) {
+    if (await isLive(env)) return err('이미 옮겼어요');
+    const r = await importAll(env);
+    if (r.same) await setLive(db, '1');
+    return { ...r, live: !!r.same };
+  },
+  async moveBack(db, d, env) {
+    if (!await isLive(env)) return err('아직 옮기기 전이에요');
+    await flush(env); await backup(env);
+    const r = await compare(env);
+    if (r.same) await setLive(db, '0');
+    return { ...r, live: !r.same };
+  },
+  compare: (db, d, env) => compare(env)
+};
+const setLive = (db, v) => db.prepare("INSERT INTO meta (k, v) VALUES ('live', ?1) ON CONFLICT(k) DO UPDATE SET v = ?1").bind(v).run();
+const MOVE = { moveIn: 1, moveBack: 1, compare: 1 };
+const READ = ['status', 'list', 'mapGet', 'mapList', 'upGet', 'compare', 'moveIn', 'moveBack'];
+// 저장한 뒤 메일·파일 보내기는 뒤에서 하고, 시트 백업이 필요하다고 표시
+async function after(env, ctx, action, r) {
+  if (!r.ok || READ.includes(action)) return r;
+  await env.DB.prepare("INSERT INTO meta (k, v) VALUES ('dirty', ?1) ON CONFLICT(k) DO UPDATE SET v = ?1").bind(Date.now() + '-' + crypto.randomUUID()).run();
+  ctx.waitUntil(flush(env));
+  return r;
+}
+// 옮기기 전(live가 아님)에는 받은 요청을 그대로 Apps Script로 넘기고, 옮긴 뒤에는 여기서 처리함
+const isLive = async env => !!(await env.DB.prepare("SELECT 1 AS x FROM meta WHERE k = 'live' AND v = '1'").first());
+export async function api(raw, env, ctx) {
+  let d; try { d = JSON.parse(raw); } catch (e) { return err('형식 오류'); }
+  if (!d || typeof d !== 'object') return err('형식 오류');
+  if (!Object.hasOwn(MOVE, d.action) && !await isLive(env).catch(() => false)) {
+    const r = await fetch(env.FILES_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: raw });
+    return r.json().catch(() => err('서버 오류'));
+  }
+  return handle(d, env, ctx);
+}
+export async function scheduled(env) { if (await isLive(env)) { await flush(env); await backup(env); } }
+async function handle(d, env, ctx) {
+  try {
+    if (Object.hasOwn(open, d.action)) return await after(env, ctx, d.action, await open[d.action](env.DB, d, env));
+    if (Object.hasOwn(secured, d.action)) return await admin(env, d.key) ? await after(env, ctx, d.action, await secured[d.action](env.DB, d, env)) : err('관리자 키가 맞지 않아요');
+    return err('알 수 없는 요청');
+  } catch (e) { console.error(d.action, e); return err('서버 오류'); }
+}
