@@ -74,7 +74,7 @@ async function store(url) {
     } catch (e) { if (!c) return say('잠깐 연결이 안 돼요. 잠시 뒤 다시 열어 주세요', 503); }
   }
   if (!c.r.ok) return say('아직 없는 홈페이지예요', 404);
-  return storePage(fromApply(c.r.page, c.r.map), TPL[c.r.page['홈페이지디자인']] || 't3', c.r.done, url.origin + '/store/' + encodeURIComponent(slug));
+  return storePage(fromApply(c.r.page, c.r.map, c.r.info), TPL[c.r.page['홈페이지디자인']] || 't3', c.r.done, url.origin + '/store/' + encodeURIComponent(slug));
 }
 
 export default {

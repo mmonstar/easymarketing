@@ -16,13 +16,19 @@ function hoursText(h) {
   return { hr: (g.length === 1 && g[0].ko === '월' && g[0].ko2 === '일' ? '매일' : g[0].ko + (g[0].ko2 ? '~' + g[0].ko2 : '')) + ' ' + g[0].v.join('~') + g.slice(1).map(x => ', ' + x.ko + (x.ko2 ? '~' + x.ko2 : '') + ' ' + x.v.join('~')).join(''),
     off: DAYS.filter(([k]) => !Array.isArray(h[k])).map(x => x[1]).join('·'), ld: g.map(x => x.en + (x.en2 ? '-' + x.en2 : '') + ' ' + x.v.join('-')) };
 }
-// 신청 한 건과 사장님이 보낸 지도등록 자료(m, 없을 수 있음) → 화면에 넣을 내용
-export function fromApply(a, m) {
-  m = m || {};
+// '화~일 10:00~18:00' → ['Tu-Su 10:00-18:00'] (이 모양이 아니면 AI용 정보에는 넣지 않음)
+function hoursLd(s) {
+  const en = d => (DAYS.find(x => x[1] === d) || [])[2], L = String(s || '').replace(/매일/g, '월~일').split(',').map(x => /^\s*([월화수목금토일])(?:~([월화수목금토일]))?\s+(\d{2}:\d{2})~(\d{2}:\d{2})\s*$/.exec(x));
+  return L.every(Boolean) ? L.map(m => en(m[1]) + (m[2] ? '-' + en(m[2]) : '') + ' ' + m[3] + '-' + m[4]) : undefined;
+}
+// 신청 한 건 + 사장님이 보낸 지도등록 자료(m) + 지도 등에서 찾은 정보(i) → 화면에 넣을 내용. 겹치면 사장님이 보낸 값이 먼저. m과 i는 없을 수 있음
+export function fromApply(a, m, i) {
+  m = m || {}; i = i || {};
   const h = hoursText(m.hours), items = (m.items || []).map(x => [x.n, '', x.p ? Number(x.p).toLocaleString('ko-KR') + '원' : '']);
   return { n: a['가게이름'], dong: a['동네'], cat: String(a['업종'] || '').split('+')[0], ad: [m.addr || a['주소'], m.addr2].filter(Boolean).join(' '),
     it: items.length ? items : String(a['대표상품'] || '').split(',').map(x => [x.trim()]).filter(x => x[0]),
-    hr: h.hr, ld: h.ld, off: [h.off && h.off + '요일 쉼', m.closed].filter(Boolean).join(', '), tel: m.tel, story: m.intro, park: m.parking, shop: m.site };
+    hr: h.hr || i.hr, ld: h.hr ? h.ld : hoursLd(i.hr), off: [h.off && h.off + '요일 쉼', m.closed || (h.hr ? '' : i.closed)].filter(Boolean).join(', '),
+    tel: m.tel || i.tel, story: m.intro || i.intro, park: m.parking || i.parking, shop: m.site };
 }
 
 const OIL = '<svg viewBox="0 0 400 190" role="img" aria-label="참기름병 그림"><rect width="400" height="190" fill="#2f2217"/><circle cx="200" cy="90" r="70" fill="#E3B04B" opacity=".16"/><g fill="#E3B04B"><path d="M158 58h20v18c0 8 14 12 14 28v58a8 8 0 0 1-8 8h-32a8 8 0 0 1-8-8v-58c0-16 14-20 14-28z"/><path d="M222 74h16v14c0 7 12 10 12 24v50a8 8 0 0 1-8 8h-24a8 8 0 0 1-8-8v-50c0-14 12-17 12-24z" fill="#C98A2B"/></g><g fill="#F3E9D7"><rect x="155" y="46" width="26" height="13" rx="3"/><rect x="219" y="63" width="22" height="12" rx="3"/><rect x="148" y="116" width="40" height="30"/><rect x="213" y="122" width="34" height="26"/></g></svg>';
