@@ -139,6 +139,10 @@ function todo(r){const L=[];
  if(!(r.notes||[]).some(n=>n.사진수))L.push(['가게·상품 사진 보내기','req']);
  if(!L.length)return '';
  return `<div class="card"><h2>천천히 채워 주세요 ${L.length}개</h2><p class="muted" style="margin:0 0 6px">채워 주실수록 AI 검색에 더 잘 나와요. 시간 날 때 하나씩 해 주시면 돼요.</p>${L.map(x=>`<button type="button" class="btn" data-go="${x[1]}" style="width:100%;justify-content:space-between;margin-top:6px">${x[0]} <span>›</span></button>`).join('')}</div>`}
+// 홈페이지 업그레이드를 신청한 가게에만 보임
+function upCard(r){const u=r.upgrade;if(!u||!u.need||r.상태==='해지')return '';
+ return u.sentAt?`<div class="card"><h2>홈페이지 업그레이드</h2><p style="margin:0">${md(u.sentAt.slice(0,10))}에 내용을 잘 받았어요. 먼저 만들어 본 화면을 카톡으로 보여 드릴게요.</p><div class="row"><a class="btn" href="upgrade/">보낸 내용 고치기</a></div></div>`
+  :`<div class="card"><h2>홈페이지 업그레이드</h2><p style="margin:0">새 홈페이지에 넣을 내용을 7가지만 알려 주세요. 대부분 눌러서 고르고, 가게 사진도 바로 올릴 수 있어요.</p><div class="row"><a class="btn p" href="upgrade/">알려 주러 가기</a></div></div>`}
 function vHome(r){
  const i=ORDER.indexOf(r.상태),n=dd(r.유료전환일),fee=r.월요금||19900;let now='';
  if(r.상태==='새 신청')now='<p class="big">신청을 받았어요</p><p style="margin:0">무료 가게 홈페이지를 만들어 카톡으로 보내 드려요.</p>';
@@ -153,7 +157,7 @@ function vHome(r){
  return `<div class="card"><div class="muted">접수번호 ${esc(r.접수번호)} · ${esc(r.접수시각.slice(0,10))} 신청</div><div class="store">${esc(r.가게이름)}</div><div class="muted">${esc(r.동네)}${r.업종?' · '+esc(r.업종):''}</div>${steps}${now}
   <div class="kv"><div><span>다음 리포트</span><strong>${md(nextMon())}</strong></div><div><span>${r.상태==='유료'?'다음 결제일':'무료 끝나는 날'}</span><strong>${r.유료전환일?md(r.상태==='유료'?payDay(r):r.유료전환일):'-'}</strong></div>
   <div><span>지도등록 처리 예정</span><strong>${(()=>{const d=r.map||(MG&&MG.ok&&MG.dates);return d&&d.done?'완료':d&&d.due?md(d.due):'자료 받으면 안내'})()}</strong></div><div><span>확인 중인 요청</span><strong>${open}건</strong></div></div></div>
-  ${todo(r)}
+  ${upCard(r)}${todo(r)}
   ${r.homepage?`<div class="card"><h2>우리 가게 홈페이지</h2><p class="muted" style="margin:0 0 8px">손님과 AI가 읽는 우리 가게 페이지예요. 바꿀 내용은 요청·사진 탭에 남겨 주세요.</p><div class="row"><a class="btn p" href="${esc(r.homepage)}" target="_blank" rel="noopener">홈페이지 열기</a><button class="btn" type="button" data-copy="${esc(r.homepage)}">주소 복사</button></div></div>`:''}
   ${last?`<div class="card"><h2>최근 리포트 · ${md(last.보낸시각.slice(0,10))}</h2><div style="white-space:pre-wrap;max-height:9.6em;overflow:hidden">${esc(last.내용)}</div><div class="row"><button class="btn" type="button" data-go="report">리포트 모두 보기</button></div></div>`:''}
   <div class="card"><h2>신청한 내용</h2><dl><dt>대표 상품</dt><dd>${esc(r.대표상품)||'요청·사진 탭에 알려 주세요'}</dd><dt>홈페이지</dt><dd>${esc(r.홈페이지디자인)||'기본 디자인'}</dd><dt>부가 서비스</dt><dd>${r.부가서비스.length?r.부가서비스.map(esc).join('<br>'):'없음'}</dd></dl></div>`}

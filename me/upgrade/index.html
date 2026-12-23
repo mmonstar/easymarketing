@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>홈페이지 업그레이드 양식 · 가게나와</title>
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Noto+Sans+KR:wght@400;700;900&display=swap">
+<style>
+:root{color-scheme:light;--y:#ffe14d;--bg:#fffaf0;--ink:#111;--pink:#d6135f;--sub:#555;--soft:#fff3b8}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:19px/1.6 "Noto Sans KR",system-ui,sans-serif;word-break:keep-all;overflow-x:clip}
+h1,h2,h3,p{margin:0}
+h1,h2{font-family:"Black Han Sans","Noto Sans KR",sans-serif;font-weight:400;line-height:1.2;text-wrap:balance}
+button,input,textarea{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--pink);outline-offset:2px}
+.w{max-width:640px;margin:0 auto;padding:0 18px}
+.shot .got{display:flex;align-items:center;justify-content:center;width:100%;height:100%;border:2px solid var(--ink);border-radius:10px;background:var(--soft);font-weight:700;font-size:15px;text-align:center;line-height:1.3}
+.nav[hidden]{display:none}
+.add.busy{opacity:.7}
+.top{background:var(--y);border-bottom:2.5px solid var(--ink);padding:14px 0 16px}
+.top p{font-weight:700;font-size:17px}
+.bar{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;margin-top:10px}
+.bar i{height:10px;border:2px solid var(--ink);border-radius:5px;background:#fff}
+.bar i.on{background:var(--ink)}
+main.w{padding-block:26px 130px}
+h2{font-size:31px}
+.why{color:var(--sub);font-size:18px;margin-top:6px}
+h3{font-size:20px;font-weight:900;margin:28px 0 10px}
+.chips{display:flex;flex-wrap:wrap;gap:9px;margin-top:18px}
+h3+.chips,.why+.chips.t{margin-top:10px}
+.chip{border:2px solid var(--ink);background:#fff;border-radius:12px;min-height:54px;padding:8px 16px;font-weight:700;cursor:pointer;text-align:left}
+.chip[aria-pressed=true]{background:var(--y);box-shadow:inset 0 0 0 2px var(--ink)}
+.chip[aria-pressed=true]::before{content:"✓ ";font-weight:900}
+.sm .chip{min-height:48px;padding:5px 13px;font-size:17px}
+.sites{display:grid;gap:14px;margin-top:18px}
+.site{border:2.5px solid var(--ink);border-radius:14px;background:#fff;padding:0;overflow:hidden;cursor:pointer;text-align:left;font-weight:900;display:block;width:100%}
+.site img{display:block;width:100%;aspect-ratio:8/5;object-fit:cover;object-position:top;border-bottom:2.5px solid var(--ink)}
+.site span{display:block;padding:10px 14px}
+.site[aria-pressed=true]{background:var(--y);box-shadow:0 0 0 3px var(--ink)}
+.site[aria-pressed=true] span::before{content:"✓ "}
+@media(min-width:560px){.sites{grid-template-columns:repeat(3,1fr)}.site span{font-size:17px;padding:8px 10px;line-height:1.35}}
+label.f{display:block;font-weight:900;margin-top:20px}
+label.f small{display:block;font-weight:400;font-size:16px;color:var(--sub)}
+input[type=text],input[type=url],input[type=tel],textarea{display:block;width:100%;min-height:56px;border:2px solid var(--ink);border-radius:12px;background:#fff;padding:10px 14px;margin-top:8px}
+textarea{min-height:110px;resize:vertical}
+::placeholder{color:#767676;opacity:1}
+.ref{border:2.5px solid var(--ink);border-radius:14px;background:#fff;padding:14px;margin-top:12px}
+.ref label.f{margin-top:0}
+.ref b{display:block;margin-top:14px;font-size:17px}
+.ref .chips{margin-top:8px}
+.err{color:#b42318;font-weight:700;font-size:17px;margin-top:6px}
+.shot{display:grid;grid-template-columns:84px 1fr;gap:4px 14px;align-items:center;padding:16px 0;border-top:2px solid var(--ink)}
+.shot:first-child{border-top:0}
+.shots{margin-top:14px;background:#fff;border:2.5px solid var(--ink);border-radius:14px;padding:0 14px}
+.shot svg{width:84px;height:84px;background:var(--soft);border-radius:12px;grid-row:span 2}
+.shot strong{font-size:20px;font-weight:900;line-height:1.3;align-self:end}
+.shot span{font-size:16px;color:var(--sub);align-self:start;line-height:1.45}
+.pick{grid-column:1/-1;display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:8px}
+.pick figure{margin:0;position:relative;aspect-ratio:1}
+.pick img{width:100%;height:100%;object-fit:cover;border:2px solid var(--ink);border-radius:10px;display:block}
+.pick figure button{position:absolute;right:-4px;top:-8px;width:44px;height:44px;background:none;border:0;padding:0;cursor:pointer}
+.pick figure button::before{content:"×";display:block;width:30px;height:30px;margin:0 0 0 auto;border-radius:50%;background:var(--ink);color:#fff;font:900 20px/28px sans-serif}
+.pe{grid-column:1/-1}.pe:empty{display:none}
+.add{position:relative;display:flex;align-items:center;justify-content:center;min-height:54px;border:2px dashed var(--ink);border-radius:12px;font-weight:900;cursor:pointer;background:var(--soft);text-align:center;font-size:18px;line-height:1.25}
+.add.full{grid-column:1/-1}
+.add input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%}
+.add:focus-within{outline:3px solid var(--pink);outline-offset:2px}
+.nav{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:2.5px solid var(--ink);padding:12px 0 14px;z-index:5}
+.nav .w{display:grid;grid-template-columns:auto 1fr;gap:10px}
+.btn{min-height:60px;border:2.5px solid var(--ink);border-radius:12px;background:#fff;font-weight:900;font-size:20px;padding:0 20px;cursor:pointer}
+.btn.p{background:var(--pink);border-color:var(--pink);color:#fff}
+.btn:disabled{opacity:.6}
+dl{margin:18px 0 0;border:2.5px solid var(--ink);border-radius:14px;background:#fff;padding:2px 14px}
+dl div{display:grid;grid-template-columns:1fr auto;gap:0 10px;padding:12px 0;border-top:1.5px solid #ddd3b4}
+dl div:first-child{border-top:0}
+dt{font-weight:900;font-size:17px;color:var(--sub)}
+dd{margin:0;grid-column:1;overflow-wrap:anywhere}
+dd.no{color:var(--pink);font-weight:700}
+dl button{grid-column:2;grid-row:1/3;align-self:center;min-height:46px;border:2px solid var(--ink);background:#fff;border-radius:10px;font-weight:700;padding:0 12px;font-size:17px;cursor:pointer}
+.ok{display:grid;grid-template-columns:32px 1fr;gap:12px;margin-top:18px;font-weight:700;cursor:pointer;background:var(--soft);border:2px solid var(--ink);border-radius:12px;padding:14px}
+.ok input{width:30px;height:30px;margin:0;accent-color:var(--pink)}
+@media(max-width:380px){.chip{padding:8px 12px}h2{font-size:28px}}
+</style>
+</head>
+<body>
+<header class="top"><div class="w"><p id="cap">가게나와 홈페이지 업그레이드</p><div class="bar" id="bar" aria-hidden="true"></div></div></header>
+<main class="w" id="app"><p class="why">불러오는 중이에요…</p></main>
+<nav class="nav" id="nav" hidden aria-label="단계 이동"><div class="w"><button class="btn" type="button" id="back">이전</button><button class="btn p" type="button" id="next">다음</button></div></nav>
+<script src="/assets/gn-api.js"></script>
+<script>
+{
+const $=i=>document.getElementById(i), app=$('app');
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+// 카톡으로 받은 비밀 링크의 키. 주소창에는 남기지 않음
+const q=new URLSearchParams(location.search).get('k')||'',k=q||GN.myKey();
+if(q){GN.saveKey(q);history.replaceState(null,'',location.pathname)}
+const post=b=>fetch(GN_API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({k,...b})}).then(r=>r.json());
+let STORE={name:'',ad:''};
+const KEY='gn_upform_'+k,TH='gn_upth_';
+const LIKE=['색','사진','글씨','배치','메뉴 보여주는 방법','전체 느낌'];
+const SITES=[['madelogics','메이드로직스'],['designchang','디자인창그룹'],['yeonwoo','연우 법률사무소']];
+const I={ // 사진 종류별 그림
+ front:'<path d="M14 34h56v36H14z" fill="#fff"/><path d="M10 20h64l4 14H6z" fill="#d6135f"/><path d="M22 44h16v26H22zM46 44h18v14H46z" fill="#ffe14d"/>',
+ in:'<path d="M10 14h64v56H10z" fill="#fff"/><path d="M18 28h48M18 44h48"/><path d="M22 18h8v10h-8zM36 20h10v8H36zM52 17h8v11h-8zM24 34h12v10H24zM46 33h9v11h-9z" fill="#ffe14d"/><path d="M14 54h56v16H14z" fill="#d6135f"/>',
+ item:'<ellipse cx="42" cy="60" rx="32" ry="9" fill="#fff"/><path d="M16 42h52c0 14-10 22-26 22S16 56 16 42z" fill="#d6135f"/><path d="M20 42c2-12 12-16 22-16s20 4 22 16z" fill="#ffe14d"/><path d="M34 18c-3-4 3-5 0-9M48 18c-3-4 3-5 0-9"/>',
+ hand:'<circle cx="42" cy="26" r="12" fill="#fff"/><path d="M28 22c2-12 26-12 28 0z" fill="#ffe14d"/><path d="M18 70c0-18 10-28 24-28s24 10 24 28z" fill="#d6135f"/><path d="M34 46h16v24H34z" fill="#fff"/>',
+ logo:'<path d="M12 22h60v32H12z" fill="#ffe14d"/><path d="M24 54v16M60 54v16"/><path d="M22 32h26M22 42h16" /><circle cx="58" cy="37" r="7" fill="#d6135f"/>',
+ menu:'<path d="M20 10h44v64H20z" fill="#fff"/><path d="M28 22h28" stroke-width="5" stroke="#d6135f"/><path d="M28 36h16M50 36h6M28 48h16M50 48h6M28 60h16M50 60h6"/>'};
+const svg=k=>`<svg viewBox="0 0 84 84" aria-hidden="true" fill="none" stroke="#111" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round">${I[k]}</svg>`;
+const SHOTS=[
+ ['front','가게 앞','간판이 다 보이게, 길 건너에서',4],
+ ['in','가게 안','불을 다 켜고 입구에 서서',4],
+ ['item','대표 상품','밝은 창가에서 가까이',8],
+ ['hand','일하는 모습','뒷모습이나 손만 나와도 좋아요',4],
+ ['logo','로고나 간판 글씨','명함, 봉투, 스티커를 찍어도 돼요',2]];
+const MENU=[['menu','메뉴판·가격표','글씨가 읽히게 정면에서',6]];
+const REF=[['cap','마음에 든 화면','휴대폰 화면을 캡처한 사진',3]];
+const fresh=()=>({step:0,goal:[],site:[],refs:[{u:'',l:[]},{u:'',l:[]}],mood:[],color:[],avoid:[],nophoto:[],menu:'',menuHow:[],tel:'',hr:'',off:[],park:[],dom:[],d1:'',ask:'',agree:false});
+let S=fresh(), P={}, sent=false, busy=0; // P: 종류별 사진 [{id: 저장된 번호, src: 작은 그림}]
+const T=['바라는 것','참고할 홈페이지','색과 느낌','사진','메뉴와 가격','영업 안내','인터넷 주소'];
+
+const chips=(key,list,one)=>`<div class="chips" role="group">${list.map(x=>`<button type="button" class="chip" id="b-${key}-${list.indexOf(x)}" data-k="${key}" data-v="${esc(x)}" ${one?'data-one="1"':''} aria-pressed="${S[key].includes(x)}">${esc(x)}</button>`).join('')}</div>`;
+const head=(h,w)=>`<h2 id="hd" tabindex="-1">${h}</h2><p class="why">${w}</p>`;
+const field=(id,l,ph,o={})=>`<label class="f" for="${id}">${l}${o.s?`<small>${o.s}</small>`:''}</label><input id="${id}" type="${o.t||'text'}" ${o.m?`inputmode="${o.m}"`:''} data-f="${id}" value="${esc(S[id])}" placeholder="${ph}" autocomplete="off" maxlength="200">`;
+const shots=L=>`<div class="shots">${L.map(([k,t,d,max])=>{const a=P[k]||[];return `<div class="shot">${k==='cap'?svg('menu'):svg(k)}<strong>${t}</strong><span>${d}</span><div class="pick">${a.map((x,i)=>`<figure>${x.src?`<img src="${x.src}" alt="${t} ${i+1}번째 사진">`:`<span class="got">받은<br>사진</span>`}<button type="button" data-del="${k}" data-i="${i}" aria-label="${t} ${i+1}번째 사진 빼기"></button></figure>`).join('')}${a.length<max?`<label class="add ${a.length?'':'full'}">${a.length?'더 넣기':'사진 고르기'}<input type="file" id="p-${k}" accept="image/*" multiple data-p="${k}" data-max="${max}" aria-label="${t} 사진 고르기"></label>`:''}</div><p class="err pe" id="pe-${k}" role="alert"></p></div>`}).join('')}</div>`;
+
+const V=[
+()=>head('홈페이지로 무엇이 늘면 좋으세요?','가장 바라는 것을 두 개까지 눌러 주세요. 그 버튼을 제일 잘 보이게 만들어요.')+
+ chips('goal',['전화 문의','가게 방문','예약','온라인 주문','단체·대량 주문','가게 소개']),
+()=>head('마음에 드는 홈페이지가 있으세요?','비슷하게 만들어 드리려고 여쭤봐요. 아래는 저희가 만든 곳이에요. 마음에 들면 눌러 주세요.')+
+ `<div class="sites">${SITES.map(([f,n],i)=>`<button type="button" class="site" id="s-${i}" data-k="site" data-v="${n}" aria-pressed="${S.site.includes(n)}"><img src="/assets/cases/${f}.jpg" alt="${n} 홈페이지 첫 화면"><span>${n}</span></button>`).join('')}</div>
+ <h3>다른 곳 중에 마음에 든 홈페이지</h3><p class="why" style="margin-top:0">주소를 붙여 넣고, 어디가 좋은지 눌러 주세요. 한 곳만 적어도 충분해요.</p>`+
+ S.refs.map((r,i)=>`<div class="ref"><label class="f" for="r${i}">${i?'두 번째 홈페이지 주소':'첫 번째 홈페이지 주소'}</label><input type="url" inputmode="url" id="r${i}" data-r="${i}" value="${esc(r.u)}" placeholder="예) www.우리동네빵집.com" autocomplete="off" maxlength="300"><p class="err" id="re${i}" role="alert"></p><b>어디가 좋으세요?</b><div class="chips sm">${LIKE.map((x,j)=>`<button type="button" class="chip" id="l-${i}-${j}" data-l="${i}" data-v="${x}" aria-pressed="${r.l.includes(x)}">${x}</button>`).join('')}</div></div>`).join('')+
+ `<h3>주소를 모르시면 화면 사진으로</h3>`+shots(REF),
+()=>head('어떤 색과 느낌이 좋으세요?','잘 모르겠으면 ‘알아서 해 주세요’를 누르세요. 간판과 사진을 보고 맞춰요.')+
+ `<h3>색</h3>`+chips('color',['간판 색 그대로','밝고 깨끗한 색','따뜻한 색','진하고 묵직한 색','알아서 해 주세요'])+
+ `<h3>느낌</h3>`+chips('mood',['정겨운','고급스러운','깔끔한','활기찬','전통 있는','알아서 해 주세요'])+
+ `<h3>이런 건 싫어요</h3>`+chips('avoid',['너무 어두운 것','너무 화려한 것','글이 많은 것','움직임이 많은 것']),
+()=>head('가게 사진을 골라 주세요','휴대폰으로 찍은 사진이면 돼요. 있는 것만 넣고 넘어가셔도 괜찮아요.')+shots(SHOTS)+
+ `<h3>사진이 부족하면</h3>`+chips('nophoto',['나중에 보낼게요','찍는 법을 알려 주세요','사진 없이 만들어 주세요'],1),
+()=>head('메뉴와 가격을 알려 주세요','메뉴판을 찍어 주시면 저희가 옮겨 적어요.')+shots(MENU)+
+ `<label class="f" for="menu">글로 적으셔도 돼요</label><textarea id="menu" data-f="menu" maxlength="1500" placeholder="예) 콩 두부조림 5,000원&#10;멸치볶음 6,000원">${esc(S.menu)}</textarea>
+ <h3>가격은 홈페이지에</h3>`+chips('menuHow',['보여 주세요','보여 주지 마세요','대표 상품만 보여 주세요'],1),
+()=>head('손님에게 알릴 영업 정보예요','홈페이지에 그대로 나와요.')+
+ field('tel','홈페이지에 넣을 전화번호','예) 031-000-0000',{t:'tel',s:'손님이 누르면 바로 전화가 걸려요. 개인 휴대폰 번호는 넣지 않으셔도 돼요.'})+
+ field('hr','문 여는 시간','예) 아침 10시부터 저녁 7시')+
+ `<h3>쉬는 날</h3>`+chips('off',['월','화','수','목','금','토','일','공휴일','쉬는 날 없음'])+
+ `<h3>주차</h3>`+chips('park',['가게 앞 가능','근처 주차장','어려워요'],1),
+()=>head('어떤 인터넷 주소를 쓰고 싶으세요?','우리가게.com처럼 손님이 치고 들어오는 주소예요.')+
+ chips('dom',['추천해 주세요','쓰고 싶은 주소가 있어요','이미 가지고 있어요'],1)+
+ (S.dom.some(x=>x!=='추천해 주세요')?field('d1',S.dom[0]==='이미 가지고 있어요'?'가지고 있는 주소':'쓰고 싶은 주소','예) nawabanchan.com',{m:'url',s:S.dom[0]==='이미 가지고 있어요'?'비밀번호는 적지 마세요.':'이미 다른 사람이 쓰는 주소면 비슷한 것을 찾아 여쭤볼게요.'}):'')+
+ `<p class="why" style="margin-top:16px">주소 사는 비용은 월 요금과 별도예요. 금액을 먼저 알려 드리고, 좋다고 하시면 그때 사요.</p>
+ <label class="f" for="ask">더 하고 싶은 말씀<small>꼭 넣고 싶은 문구나 걱정되는 점을 편하게 적어 주세요.</small></label><textarea id="ask" data-f="ask" maxlength="1000" placeholder="예) 30년 된 가게라는 걸 꼭 넣어 주세요">${esc(S.ask)}</textarea>`
+];
+const n=k=>(P[k]||[]).length, sum=L=>L.reduce((a,x)=>a+n(x[0]),0);
+const J=(...a)=>a.flat().filter(Boolean).join(', ');
+function rows(){
+ const refs=S.refs.filter(r=>r.u.trim()).map(r=>r.u.trim()+(r.l.length?' (좋은 점: '+r.l.join('·')+')':''));
+ return [
+ [T[0],J(S.goal)],
+ [T[1],J(S.site,refs,n('cap')&&'화면 사진 '+n('cap')+'장')],
+ [T[2],J(S.color.length&&'색: '+S.color.join('·'),S.mood.length&&'느낌: '+S.mood.join('·'),S.avoid.length&&'싫은 것: '+S.avoid.join('·'))],
+ [T[3],J(SHOTS.filter(x=>n(x[0])).map(x=>x[1]+' '+n(x[0])+'장'),S.nophoto)],
+ [T[4],J(n('menu')&&'메뉴판 사진 '+n('menu')+'장',S.menu.trim()&&S.menu.trim().split('\n').join(' / '),S.menuHow.length&&'가격 '+S.menuHow[0])],
+ [T[5],J(S.tel&&'전화 '+S.tel,S.hr,S.off.length&&(S.off[0]==='쉬는 날 없음'?S.off[0]:'쉬는 날 '+S.off.join('·')),S.park.length&&'주차 '+S.park[0])],
+ [T[6],J(S.dom,S.d1)]];
+}
+const review=()=>head('이대로 보낼까요?','비어 있는 것은 가게나와가 카톡으로 다시 여쭤볼게요.')+
+ `<dl><div><dt>가게</dt><dd>${esc(J(STORE.name,STORE.ad))}</dd></div>${rows().map(([t,v],i)=>`<div><dt>${t}</dt><dd class="${v?'':'no'}">${esc(v)||'아직 비어 있어요'}</dd><button type="button" data-go="${i}" aria-label="${t} 고치기">고치기</button></div>`).join('')}${S.ask.trim()?`<div><dt>하고 싶은 말씀</dt><dd>${esc(S.ask)}</dd><button type="button" data-go="6" aria-label="하고 싶은 말씀 고치기">고치기</button></div>`:''}</dl>
+ <label class="ok" for="agree"><input type="checkbox" id="agree" ${S.agree?'checked':''}><span>제가 써도 되는 사진이고, 우리 가게 홈페이지에 넣어도 좋아요.</span></label><p class="err" id="aerr" role="alert"></p>`;
+function brief(){return ['[홈페이지 업그레이드 제작 요청]','가게: '+STORE.name+(STORE.ad?' / '+STORE.ad:''),...rows().map(([t,v])=>t+': '+(v||'(비어 있음, 다시 여쭤볼 것)')),S.ask.trim()&&'하고 싶은 말씀: '+S.ask.trim(),'사진 사용 동의: 받음'].filter(Boolean).join('\n')}
+const done=()=>`<h2 id="hd" tabindex="-1">잘 받았어요. 이제 장사에 집중하세요.</h2><p class="why">먼저 만들어 본 화면을 카톡으로 보여 드릴게요. 보시고 고칠 곳을 말씀해 주시면 돼요.</p>
+ <p style="margin-top:24px"><button type="button" class="btn" id="again">보낸 내용 고치기</button></p>
+ <p style="margin-top:12px"><a class="btn" style="display:inline-flex;align-items:center;text-decoration:none;color:inherit" href="/me/">고객페이지로 가기</a></p>`;
+
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+function draw(focus){
+ const s=S.step;
+ $('cap').textContent=sent?STORE.name+' 사장님':s<7?`${STORE.name} 사장님, 7가지 중 ${s+1}번째예요`:`${STORE.name} 사장님, 마지막이에요`;
+ $('bar').innerHTML=T.map((_,i)=>`<i class="${sent||i<=s?'on':''}"></i>`).join('');
+ app.innerHTML=sent?done():s<7?V[s]():review();
+ $('nav').hidden=sent;
+ $('back').style.visibility=s?'':'hidden';
+ $('next').disabled=$('back').disabled=busy>0;$('next').textContent=busy?'사진 올리는 중이에요':s===7?'보내기':s===6?'확인하기':'다음';
+ if(focus){scrollTo(0,0);$('hd').focus({preventScroll:true})}
+}
+function keep(fn){const id=document.activeElement?.id,y=scrollY;fn();draw();scrollTo(0,y);if(id)$(id)?.focus({preventScroll:true})}
+const urlOk=u=>/^(https?:\/\/)?[^\s/.]+(\.[^\s/.]+)+(\/\S*)?$/i.test(u);
+function go(to){
+ if(S.step===1&&to>1){let bad=0;S.refs.forEach((r,i)=>{r.u=r.u.trim();const b=r.u&&!urlOk(r.u);$('re'+i).textContent=b?'주소가 맞는지 봐 주세요. 가게 이름만 아시면 맨 아래에 화면 사진을 넣어 주세요.':'';if(b&&!bad){bad=1;$('r'+i).focus()}});if(bad)return}
+ S.step=to;save();draw(true)}
+function thumb(c){const t=document.createElement('canvas'),m=Math.min(c.width,c.height);t.width=t.height=160;t.getContext('2d').drawImage(c,(c.width-m)/2,(c.height-m)/2,m,m,0,0,160,160);return t.toDataURL('image/jpeg',.7)}
+function shrink(f){return new Promise((ok,no)=>{const im=new Image(),u=URL.createObjectURL(f);im.onload=()=>{const k=Math.min(1,1600/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);ok([c.toDataURL('image/jpeg',.82).split(',')[1],thumb(c)])};im.onerror=()=>{URL.revokeObjectURL(u);no()};im.src=u})}
+app.addEventListener('click',async e=>{
+ const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+ if(d.k){keep(()=>{let a=S[d.k];const v=d.v,none=['알아서 해 주세요','쉬는 날 없음'];
+  if(a.includes(v))a=a.filter(x=>x!==v);else if(d.one||none.includes(v))a=[v];else a=[...a.filter(x=>!none.includes(x)),v];
+  if(d.k==='goal')a=a.slice(-2);
+  if(d.k==='dom'&&a[0]==='추천해 주세요')S.d1='';
+  S[d.k]=a;save()})}
+ else if(d.l){keep(()=>{const r=S.refs[d.l];r.l=r.l.includes(d.v)?r.l.filter(x=>x!==d.v):[...r.l,d.v];save()})}
+ else if(d.del){if(busy)return;const x=P[d.del][+d.i];keep(()=>P[d.del].splice(+d.i,1));try{localStorage.removeItem(TH+x.id)}catch(e){}
+  post({action:'upDrop',kind:d.del,id:x.id}).catch(()=>{})}
+ else if(d.go){if(!busy)go(+d.go)}
+ else if(b.id==='again'){sent=false;S.step=7;draw(true)}
+ else if(b.id==='retry')load()
+});
+app.addEventListener('input',e=>{const t=e.target;if(t.dataset.f){S[t.dataset.f]=t.value;save()}else if(t.dataset.r){S.refs[t.dataset.r].u=t.value;$('re'+t.dataset.r).textContent='';save()}else if(t.id==='agree'){S.agree=t.checked;$('aerr').textContent='';save()}});
+app.addEventListener('change',async e=>{const t=e.target,kind=t.dataset.p;if(!kind||busy)return;
+ const a=P[kind]=P[kind]||[],max=+t.dataset.max,room=max-a.length,all=[...t.files],L=all.slice(0,room);if(!L.length)return;
+ let bad=0,fail='',i=0;busy=1;$('next').disabled=$('back').disabled=true;$('next').textContent='사진 올리는 중이에요';
+ document.querySelectorAll('[data-p]').forEach(x=>x.disabled=true);const lb=t.closest('.add');lb.classList.add('busy');
+ for(const f of L){lb.firstChild.textContent=`올리는 중 ${++i}/${L.length}`;
+  let im;try{im=await shrink(f)}catch(x){bad++;continue}
+  try{const r=await post({action:'upPhoto',kind,b:im[0]});if(!r.ok)throw new Error(r.error);a.push({id:r.id,src:im[1]});try{localStorage.setItem(TH+r.id,im[1])}catch(x){}}
+  catch(x){fail=/[가-힣]/.test(x.message||'')?x.message:'인터넷 연결을 확인하고';break}}
+ busy=0;keep(()=>{});
+ $('pe-'+kind).textContent=[bad&&`사진 ${bad}장은 열 수 없었어요. 다른 사진으로 골라 주세요.`,fail&&`${L.length-i+1}장을 올리지 못했어요. ${fail.replace(/[.]?$/,'')} 다시 골라 주세요.`,all.length>room&&`여기는 ${max}장까지 들어가요. 앞에서부터 넣었어요.`].filter(Boolean).join(' ')});
+$('back').addEventListener('click',()=>go(Math.max(0,S.step-1)));
+$('next').addEventListener('click',async()=>{if(S.step<7)return go(S.step+1);
+ if(!S.agree){$('aerr').textContent='사진을 써도 되는지 위 칸에 표시해 주세요.';$('agree').focus();return}
+ const n=$('next');n.disabled=$('back').disabled=true;n.textContent='보내는 중이에요';$('aerr').textContent='';
+ try{const {step,agree,...data}=S,r=await post({action:'upSave',agree:true,data,text:brief()});if(!r.ok)throw new Error(r.error);
+  sent=true;try{localStorage.removeItem(KEY)}catch(e){}draw(true)}
+ catch(x){n.disabled=$('back').disabled=false;n.textContent='다시 보내기';$('aerr').textContent=(/[가-힣]/.test(x.message||'')?x.message:'보내지 못했어요. 인터넷 연결을 확인해 주세요')+'. 적은 내용은 그대로 있어요.'}});
+const say=(h,p,b)=>{app.innerHTML=`<h2>${h}</h2><p class="why">${p}</p>${b||''}`};
+async function load(){
+ if(!k)return say('카톡으로 받은 링크로 열어 주세요','신청하신 뒤 카톡으로 보내 드린 링크를 누르면 바로 열려요.');
+ let r;try{r=await post({action:'upGet'})}catch(e){return say('지금 연결이 안 돼요','인터넷 연결을 확인하고 아래 버튼을 눌러 주세요.','<p style="margin-top:20px"><button type="button" class="btn p" id="retry">다시 열기</button></p>')}
+ if(!r.ok)return say('링크를 다시 눌러 주세요',esc(r.error));
+ STORE={name:r.name,ad:r.addr||''};let d=null;try{d=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+ if(d&&d.goal)S={...fresh(),...d};else if(r.data)S={...fresh(),...r.data,step:7};
+ while(S.refs.length<2)S.refs.push({u:'',l:[]});
+ for(const x in r.photos)P[x]=r.photos[x].map(id=>{let src='';try{src=localStorage.getItem(TH+id)||''}catch(e){}return {id,src}});
+ draw()}
+load();
+}
+</script>
+</body>
+</html>

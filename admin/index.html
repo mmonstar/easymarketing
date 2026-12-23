@@ -140,7 +140,7 @@ const STAGES=['할 일','자료 받는 중','만드는 중','사장님 확인','
 const KINDS=['기본 홈페이지','지도 3곳 맞추기','주간 리포트','홈페이지 업그레이드','쇼츠','블로그','기타'];
 const RSTATES=['새 요청','처리 중','완료'];
 const RFROM=['카톡','전화','문자','사이트 채팅','방문','기타'];
-const SKINDS=['주간 리포트','접수 확인','전환 3일 전','유료 시작','현황 링크','요청 답변','기타'];
+const SKINDS=['주간 리포트','접수 확인','전환 3일 전','유료 시작','업그레이드 양식','현황 링크','요청 답변','기타'];
 const PRICE={기본:19900,업그레이드:49000,쇼츠:39000};
 const VAT=.1;
 // 제작을 넘길 Claude 프로젝트 (주소는 '작업' 탭 아래에서 바꿀 수 있어요)
@@ -233,7 +233,7 @@ async function load(quiet){
  if(quiet&&pend)return;
  if(quiet&&/INPUT|TEXTAREA|SELECT/.test((document.activeElement||{}).tagName||'')){clearTimeout(syncT);syncT=setTimeout(()=>load(true),4000);return}
  $('refresh').disabled=true;
- try{const r=await call({action:'list'});if(!r.ok)throw new Error(r.error);D={apply:r.apply||[],notes:r.notes||[],tasks:r.tasks||[],pays:r.pays||[],sent:r.sent||[],reqs:r.reqs||[]};draw()}
+ try{const r=await call({action:'list'});if(!r.ok)throw new Error(r.error);D={apply:r.apply||[],notes:r.notes||[],tasks:r.tasks||[],pays:r.pays||[],sent:r.sent||[],reqs:r.reqs||[],ups:r.ups||[]};draw()}
  catch(e){if(quiet){fails.push('새로 불러오기: '+e.message);sbar()}else toast('불러오지 못했어요: '+e.message)}
  $('refresh').disabled=false;
 }
@@ -328,7 +328,10 @@ function summary(td){
 function sortBy(L,k,desc,get){return L.sort((x,z)=>{const a=get(x,k),b=get(z,k);const r=typeof a==='number'&&typeof b==='number'?a-b:String(a).localeCompare(String(b),'ko');return desc?-r:r})}
 const th=(f,k,label,cls)=>`<th data-k="${k}" class="${(F[f].sort===k?'on'+(F[f].desc?' desc':''):'')+' '+(cls||'')}">${label}</th>`;
 const stageSel=x=>`<select data-tstage="${esc(x.작업번호)}" aria-label="단계">${STAGES.map(s=>`<option ${s===x.단계?'selected':''}>${s}</option>`).join('')}</select>`;
-const handBtn=x=>HAND[x.종류]&&x.단계!=='넘김 완료'?` <button class="btn" type="button" data-hand="${esc(x.작업번호)}" title="${esc(HAND[x.종류][0])} 프로젝트로 넘기기">넘기기</button>`:'';
+const handBtn=x=>(HAND[x.종류]&&x.단계!=='넘김 완료'?` <button class="btn" type="button" data-hand="${esc(x.작업번호)}" title="${esc(HAND[x.종류][0])} 프로젝트로 넘기기">넘기기</button>`:'')+upBtn(x);
+// 업그레이드 고객 양식: 받기 전에는 카톡 문구 복사, 받은 뒤에는 '양식 받음'
+const UPK='업그레이드 양식',upOf=id=>(D.ups||[]).find(u=>u.접수번호===id&&u.보낸시각);
+const upBtn=x=>x.종류!=='홈페이지 업그레이드'||x.단계==='넘김 완료'?'':upOf(x.접수번호)?` <button class="btn" type="button" data-open="${esc(x.접수번호)}">양식 받음 · 보기</button>`:(store(x.접수번호)||{}).현황키?` <button class="btn a" type="button" data-upform="${esc(x.작업번호)}">양식 카톡 복사</button>`:'';
 
 function vToday(td){
  const G=['급한 일','늦음','오늘','이번 주','전체'],f=F.today;
@@ -441,18 +444,20 @@ function tmpl(a){
  };
  const need=missing(a);
  if(need.length)T['정보 요청']=`[가게나와] ${n} 사장님, AI 검색에 더 잘 나오도록 ${need.join(', ')}만 보내 주세요.\n아래 고객페이지에서 눌러서 보내시거나 이 카톡에 바로 보내 주셔도 돼요. 천천히 하셔도 괜찮아요.`+me;
+ if(a.현황키&&window.GN&&(has(a,'내 도메인|업그레이드')||D.tasks.some(t=>t.접수번호===a.접수번호&&t.종류==='홈페이지 업그레이드')))T[UPK]=`[가게나와] ${n} 사장님, 홈페이지 업그레이드 신청 고맙습니다.\n새 홈페이지에 넣을 내용을 7가지만 여쭤볼게요. 대부분 눌러서 고르시면 되고, 가게 사진도 여기서 바로 올리실 수 있어요.\n${GN.meUrl(a.현황키).replace('/me/','/me/upgrade/')}\n쓰시다 멈춰도 적은 내용은 남아 있어요. 어려우시면 이 카톡에 "전화 주세요"라고 남겨 주세요.`;
  if(a.현황키&&window.GN)T['현황 링크']=GN.meUrl(a.현황키);
  return T;
 }
 // 다른 Claude 프로젝트로 넘길 작업 지시서
 function brief(x){
- const a=store(x.접수번호)||{가게이름:x.가게이름},home=D.tasks.find(t=>t.접수번호===x.접수번호&&t.종류==='기본 홈페이지'&&t.결과물링크);
+ const a=store(x.접수번호)||{가게이름:x.가게이름},home=D.tasks.find(t=>t.접수번호===x.접수번호&&t.종류==='기본 홈페이지'&&t.결과물링크),u=x.종류==='홈페이지 업그레이드'&&upOf(x.접수번호);
  const notes=D.notes.filter(n=>a.휴대폰&&n.휴대폰===a.휴대폰),reqs=D.reqs.filter(r=>r.접수번호===x.접수번호&&r.상태!=='완료');
  const photos=notes.flatMap(n=>String(n.사진||'').split('\n').filter(u=>/^https:\/\//.test(u)));
  return `[가게나와 제작 요청] ${x.종류}${x.제목?' · '+x.제목:''}\n작업번호 ${x.작업번호} · 접수번호 ${x.접수번호} · 마감 ${x.마감일} (${wd(x.마감일)})\n\n가게: ${a.가게이름}${a.동네?' ('+a.동네+')':''}\n업종: ${a.업종||'-'}\n대표 상품: ${a.대표상품||'-'}\n홈페이지 디자인: ${a.홈페이지디자인||'-'}\n지금 가게 홈페이지: ${home?home.결과물링크:'아직 없음'}\n신청한 부가 서비스: ${a.부가서비스||'-'}\n`+
  (a.담당메모?`\n담당 메모: ${a.담당메모}\n`:'')+(x.메모?`작업 메모: ${x.메모}\n`:'')+
  (reqs.length?`\n사장님 요청\n`+reqs.map(r=>`· ${r.받은시각.slice(0,10)} ${r.내용}`).join('\n')+'\n':'')+
  (notes.length?`\n사장님이 보낸 문구\n`+notes.map(n=>`· ${n.받은시각.slice(0,10)} ${n.문구}`).join('\n')+'\n':'')+
+ (u?`\n고객 양식 (${u.보낸시각} 받음)\n${u.내용}\n${u.폴더?'사진 폴더: '+u.폴더+'\n':''}`:x.종류==='홈페이지 업그레이드'?'\n고객 양식: 아직 못 받음\n':'')+
  (photos.length?`\n사진\n`+photos.join('\n')+'\n':'')+
  `\n지킬 것: 사장님 전화번호는 결과물에 넣지 않기, 가게에 없는 사실·후기 만들지 않기, 돈이 드는 일(도메인·유료 요금제)은 대표 허락 뒤에.\n끝나면 결과물 주소를 알려 주세요. 관리자 작업 ${x.작업번호}의 '결과물 주소'에 넣을게요.`;
 }
@@ -486,6 +491,7 @@ function panel(){
   <h4>작업 ${tasks.filter(x=>x.단계==='넘김 완료').length}/${tasks.length} 완료</h4>
   <table><thead><tr><th>마감</th><th>종류</th><th>단계</th><th>결과물·메모</th></tr></thead><tbody>${tasks.map(x=>`<tr><td class="${x.단계==='넘김 완료'?'done':dcls(x.마감일)}">${md(x.마감일)}</td><td>${esc(x.종류)}${x.제목?' '+esc(x.제목):''}</td><td>${stageSel(x)}${handBtn(x)}</td><td><input data-tf="${esc(x.작업번호)}|결과물링크" value="${esc(x.결과물링크)}" placeholder="https://" style="width:140px" aria-label="결과물 주소"> <input data-tf="${esc(x.작업번호)}|메모" value="${esc(x.메모)}" placeholder="메모" style="width:110px" aria-label="메모"></td></tr>`).join('')}</tbody></table>
   <div style="display:flex;gap:4px;flex-wrap:wrap;margin-top:6px"><select id="nk" aria-label="새 작업 종류">${KINDS.map(k=>`<option>${k}</option>`).join('')}</select><input id="nt" placeholder="제목" aria-label="제목" style="width:120px"><input type="date" id="nd" value="${addD(today(),3)}" aria-label="마감일"><button class="btn" type="button" id="addTask">작업 더하기</button></div>
+  ${(u=>u?`<h4>업그레이드 고객 양식 · ${esc(u.보낸시각)} 받음</h4><div class="msg" style="white-space:pre-wrap">${esc(u.내용)}</div>${/^https:\/\//.test(u.폴더)?`<a class="btn" href="${esc(u.폴더)}" target="_blank" rel="noopener">사진 폴더 열기 ↗</a>`:''}`:'')(upOf(a.접수번호))}
   <h4>요청 ${reqs.length}건 · 사장님 페이지·채팅 ${notes.length}건</h4>
   <div style="display:flex;gap:4px;margin-bottom:6px"><select id="prf" aria-label="받은 곳">${RFROM.map(x=>`<option>${x}</option>`).join('')}</select><input id="prt" placeholder="받은 요청 붙여 넣기" style="flex:1"><button class="btn p" type="button" id="pradd">기록</button></div>
   ${reqs.map(r=>`<div class="msg"><span class="small">${esc(r.받은시각)} · ${esc(r.경로)} · <span class="tag" data-s="${esc(r.상태)}">${esc(r.상태)}</span></span><br>${esc(r.내용)}${r.처리메모?'<br><span class="small">처리: '+esc(r.처리메모)+'</span>':''}${r.상태!=='완료'?` <button class="btn p" type="button" data-rst="${esc(r.번호)}|완료">완료</button>`:''}</div>`).join('')}
@@ -533,6 +539,7 @@ document.addEventListener('click',async e=>{
  if(b=g('[data-unpaid]'))return setPays([findPay(b.dataset.unpaid)],'예정');
  if(b=g('[data-setst]')){const [id,s]=b.dataset.setst.split('|');return update(id,{상태:s},store(id).가게이름+' → '+s)}
  if(b=g('[data-cplog]')){const [id,k]=b.dataset.cplog.split('|'),a=store(id),t=tmpl(a)[k];const ok=await copy(t);if(await logSent(a,k,t))toast((ok?'복사했어요. ':'복사가 막혔어요. 가게를 열어 복사해 주세요. ')+'보낸 내역에 남겼어요');draw();return}
+ if(b=g('[data-upform]')){const x=D.tasks.find(t=>t.작업번호===b.dataset.upform),a=store(x.접수번호),t=tmpl(a)[UPK],ok=await copy(t);if(await logSent(a,UPK,t))toast((ok?'복사했어요. 카톡에 붙여 넣어 보내 주세요. ':'복사가 막혔어요. 가게를 열어 복사해 주세요. ')+'보낸 내역에 남겼어요');if(x.단계==='할 일')await setTasks([x.작업번호],{단계:'자료 받는 중'});draw();return}
  if(b=g('[data-hand]'))return handoff([D.tasks.find(t=>t.작업번호===b.dataset.hand)]);
  if(b=g('[data-rst]')){const [id,s]=b.dataset.rst.split('|');await setReq(id,{상태:s});return toast('요청 → '+s)}
  if(b=g('[data-cpsent]')){const x=D.sent.find(s=>s.번호===b.dataset.cpsent);toast(await copy(x.내용)?'복사했어요':'복사가 막혔어요');return}
