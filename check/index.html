@@ -140,6 +140,17 @@ h1{font-family:var(--hf);font-weight:400;letter-spacing:-.01em;line-height:1.2}
 .back:hover{background:var(--soft)}
 .link{color:#111}
 .alert{background:var(--soft);border:1.5px solid #111;color:#111}
+.terms{border:2px solid #111;border-radius:12px;padding:10px 12px;background:#fff;margin:8px 0}
+.terms label{display:flex;gap:8px;align-items:center;cursor:pointer}
+.terms input{width:22px;height:22px;flex:none}
+.terms .tall{border-bottom:2px solid #111;padding-bottom:8px;margin-bottom:4px;font-size:18px}
+.terms details{border-top:1px solid #eee;padding:6px 0}.terms details:first-of-type{border-top:0}
+.terms summary{display:flex;align-items:center;list-style:none;cursor:pointer}.terms summary::-webkit-details-marker{display:none}
+.sending{position:fixed;inset:0;background:rgba(255,250,240,.92);z-index:50;display:flex;align-items:center;justify-content:center;text-align:center;font-size:18px;padding:20px}
+.sending>div{background:#fff;border:2.5px solid #111;border-radius:16px;padding:24px 20px;box-shadow:4px 4px 0 #111;max-width:340px}
+.spin{display:block;margin:0 auto 12px;width:44px;height:44px;border:5px solid #ffe14d;border-top-color:#ff2e7e;border-radius:50%;animation:sp 0.9s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.spin{animation-duration:3s}}
 .pick{border:var(--bw) solid #111}
 .pick:hover{box-shadow:var(--sh);transform:translate(-1px,-1px)}
 .badge{background:var(--hero);color:#111;border:1.5px solid #111}
@@ -266,7 +277,7 @@ async function aiParse(raw, dongIn){
     return {name:String(j.store_name||'').slice(0,40), dong:String(dongIn||j.neighborhood||'').slice(0,40), faq: j.is_question ? raw : ''};
   } catch(e){ return null; } finally { clearTimeout(t); }
 }
-const S = {step:'find', name:'', dong:'', place:null, sub:null, cat:'', cat2:'', products:[], split:'', hoursOk:null, phone:'', who:'', agree:false, ad:false, manual:false, err:{}, faq:'', addons:[]};
+const S = {terms:{}, step:'find', name:'', dong:'', place:null, sub:null, cat:'', cat2:'', products:[], split:'', hoursOk:null, phone:'', who:'', agree:false, ad:false, manual:false, err:{}, faq:'', addons:[]};
 const app = document.getElementById('app');
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const norm = s => s.replace(/\s/g,'').replace(/방아간/g,'방앗간').replace(/반찬집/g,'반찬가게').replace(/떡방(?!앗간)/g,'떡집');
@@ -477,11 +488,11 @@ apply(){
   <p class="note"><button class="link" data-go="result">← 결과로 돌아가기</button></p>`;
 },
 done(){
-  return `<h1 style="margin-top:32px">신청이 접수됐어요</h1>
-  <div class="card">${S.applyId?`<p style="margin:0 0 8px">접수번호 <strong>${esc(S.applyId)}</strong></p>${getTpl()?`<p style="margin:0 0 8px">홈페이지 디자인 <strong>${getTpl()}</strong></p>`:''}<p style="margin:0 0 8px">${esc(S.who||'사장님')}, 오늘 안에 무료 가게 홈페이지를 만들어 ${esc(S.phone)} 카톡으로 보내 드릴게요. 궁금한 건 그 카톡이나 첫 화면의 Store 매니저 채팅으로 물어보세요.</p>${GN.myKey()?`<p style="margin:0 0 8px"><a class="btn pink" href="../me/?k=${encodeURIComponent(GN.myKey())}">고객페이지 보기</a></p>`:''}`:`<p style="margin:0 0 8px">${esc(S.who||'사장님')}, 전체 결과를 알림톡으로 보내드릴게요. (데모라 실제로 보내지 않아요)</p>`}
-  <p class="hint" style="margin:0 0 16px">7일 무료 기간이 끝나기 3일 전에 계속 쓰실지 여쭤볼게요.</p>
-  <button class="btn" data-go="page">내 가게 페이지 보기</button>
-  <p class="note"><button class="link" id="restart">처음부터 다시 보기</button></p></div>`;
+  const tel=String(S.phone||'').replace(/\D/g,'').replace(/^(\d{3})(\d{3,4})(\d{4})$/,'$1-$2-$3');
+  return `<h1 style="margin-top:32px">신청이 끝났어요 🎉</h1>
+  <div class="card">${S.applyId?`<p style="margin:0 0 8px">접수번호 <strong>${esc(S.applyId)}</strong></p>${getTpl()?`<p style="margin:0 0 8px">홈페이지 디자인 <strong>${getTpl()}</strong></p>`:''}<p style="margin:0 0 12px">${esc(S.who||'')} 사장님, 고객페이지 가입까지 끝났어요. 오늘 안에 무료 가게 홈페이지를 만들어 <b>${esc(tel)}</b> 카톡으로 보내 드릴게요.</p>${GN.myKey()?`<p style="margin:0 0 8px"><a class="btn pink" href="../me/?k=${encodeURIComponent(GN.myKey())}&new=1">고객페이지 열기</a></p><p class="hint" style="margin:0 0 12px">진행 상황, 리포트, 요청·사진 보내기를 여기서 해요. 같은 링크를 카톡으로도 보내 드려요.</p>`:''}`:`<p style="margin:0 0 8px">${esc(S.who||'사장님')}, 전체 결과를 알림톡으로 보내드릴게요. (데모라 실제로 보내지 않아요)</p>`}
+  <p class="hint" style="margin:0 0 12px">7일 무료 기간이 끝나기 3일 전에 계속 쓰실지 여쭤볼게요. 동의하신 경우에만 이어져요.</p>
+  <p class="note"><a class="link" href="../">첫 화면으로</a></p></div>`;
 },
 page(){
   const p = S.place, who = S.who||'사장님';
@@ -528,6 +539,11 @@ page(){
 }
 };
 // 첫 화면에서 고른 홈페이지 디자인 ('gn_tpl'에 이름으로 저장)
+const TERMS=[
+ ['svc','(필수) 서비스 이용 약관','가게나와(엠몬스타)는 AI 검색과 지도에 우리 가게가 잘 나오도록 가게 정보를 정리하고, 홈페이지를 만들고, 매주 확인 리포트를 보내 드려요. 어떤 답을 보여 줄지는 AI 회사가 정해서 노출을 보장하지는 않지만, 나올 때까지 반복해서 처리해요.'],
+ ['agent','(필수) 대행·위임 동의','사장님을 대신해 네이버·카카오맵·구글·티맵 지도와 가게나와 홈페이지에 가게 정보를 등록하고 고치는 일을 맡겨요. 가게 정보의 주인은 사장님이에요. 그만두시면 7영업일 안에 관리 권한을 돌려드려요.'],
+ ['priv','(필수) 개인정보 수집·이용','가게 이름·동네·성함·휴대폰 번호를 신청 접수와 안내 연락에만 써요. 가입하지 않으면 6개월 뒤, 해지하면 바로 지워요.'],
+ ['ad','(선택) 새 기능·혜택 소식 받기','카톡으로 가끔 보내 드려요. 언제든 끌 수 있어요.']];
 const TPLS = [['간판 요약형','눈에 확 띄는 노랑·검정'],['벤토 타일형','정보가 칸칸이 정리'],['장인 스토리형','가게 이야기를 진하게'],['산뜻 카드형','밝고 부드러운 느낌']];
 const getTpl = () => { try{ const v=localStorage.getItem('gn_tpl'); return TPLS.some(t=>t[0]===v)?v:''; }catch(e){ return S.tpl||''; } };
 const setTpl = v => { S.tpl=v; try{ v?localStorage.setItem('gn_tpl',v):localStorage.removeItem('gn_tpl'); }catch(e){} };
@@ -542,20 +558,24 @@ function applyLive(){
       <input type="tel" id="ap-phone" value="${esc(S.phone||'')}" placeholder="010-1234-5678" autocomplete="tel" inputmode="tel" data-focus>
       <p class="hint">접수 확인과 무료 홈페이지 링크를 이 번호 카톡으로 보내 드려요.</p>
       ${S.err.phone?`<p class="err">⚠ ${S.err.phone}</p>`:''}</div>
-    <div class="field"><label class="f" for="ap-who">어떻게 불러 드릴까요? (선택)</label>
-      <input type="text" id="ap-who" value="${esc(S.who||'')}" placeholder="예) 김 사장님" autocomplete="name"></div>
+    <div class="field"><label class="f" for="ap-who">사장님 성함</label>
+      <input type="text" id="ap-who" value="${esc(S.who||'')}" placeholder="예) 김나와" autocomplete="name">
+      ${S.err.who?`<p class="err">⚠ ${S.err.who}</p>`:''}</div>
     <fieldset class="field tplf"><legend class="f" style="font-weight:700">홈페이지 디자인</legend>
       ${TPLS.concat([['','알아서 어울리는 걸로 골라 주세요']]).map(t=>`<label><input type="radio" name="ap-tpl" value="${t[0]}" ${getTpl()===t[0]?'checked':''}> <span>${t[0]?`<b>${t[0]}</b> <small>${t[1]}</small>`:t[1]}</span></label>`).join('')}
       <p class="hint">디자인 그림은 <a href="/how/#tpls">'하는 일' 페이지</a>에서 볼 수 있고, 나중에 바꿔도 돼요.</p></fieldset>
     <fieldset class="field" style="border:0;padding:0;margin:0 0 12px"><legend class="f" style="font-weight:700">같이 신청할 부가 서비스 (선택)</legend>
       ${ADDONS.map((a,i)=>`<label style="display:flex;gap:8px;align-items:center;min-height:40px"><input type="checkbox" class="ap-add" value="${i}" ${S.addons[i]?'checked':''} style="width:20px;height:20px;flex:none"> <span>${esc(a[0])}<br><span class="hint" style="margin:0">${esc(a[2])}</span></span></label>`).join('')}
     </fieldset>
-    <label style="display:flex;gap:8px;align-items:flex-start"><input type="checkbox" id="ap-agree" ${S.agree?'checked':''} style="width:20px;height:20px;margin-top:3px"> <span><strong>(필수) 개인정보 수집·이용 동의</strong><br><span class="hint" style="margin:0">가게 이름·동네·휴대폰 번호를 신청 접수와 안내 연락에만 써요. 가입하지 않으면 6개월 뒤, 해지하면 바로 지워요. 동의하지 않으면 신청할 수 없어요.</span></span></label>
+    <div class="terms"><label class="tall"><input type="checkbox" id="ap-all" ${TERMS.every(t=>S.terms[t[0]])?'checked':''}> <strong>모두 동의해요</strong></label>
+      ${TERMS.map(t=>`<details><summary><label><input type="checkbox" class="ap-t" data-t="${t[0]}" ${S.terms[t[0]]?'checked':''}> <span>${t[1]}</span></label><span class="hint" style="margin:0 0 0 auto">보기</span></summary><p class="hint">${t[2]}</p></details>`).join('')}
+      <p class="hint" style="margin:6px 0 0">이 동의로 고객페이지 가입까지 한 번에 끝나요.</p></div>
     ${S.err.agree?`<p class="err">⚠ ${S.err.agree}</p>`:''}
     <input type="text" id="ap-hp" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px">
     <div class="alert" style="margin-top:16px">7일은 무료예요. 끝나기 3일 전에 계속 쓰실지 여쭤보고, 동의하신 경우에만 <strong>월 19,900원(부가세 별도)</strong>으로 이어져요. 홈페이지와 지도등록 대행 포함, 약정 없음. 우리 가게만의 도메인을 원하시면 <strong>도메인 구매비는 별도</strong>예요.</div>
     ${S.err.send?`<p class="err" role="alert">⚠ ${esc(S.err.send)}</p>`:''}
     <button class="btn pink" type="submit" ${S.sending?'disabled':''} style="margin-top:12px">${S.sending?'접수하는 중…':'7일 무료로 신청하기'}</button>
+    ${S.sending?`<div class="sending" role="status" aria-live="assertive"><div><span class="spin" aria-hidden="true"></span><b>신청을 접수하고 있어요</b><br>5초쯤 걸려요. 이 화면을 닫지 말고 기다려 주세요.</div></div>`:''}
   </form>
   <p class="note"><button class="link" data-go="result">← 결과로 돌아가기</button></p>`;
 }
@@ -693,6 +713,12 @@ function applyFind(r){
   S.step = Object.keys(S.err).length ? 'find' : 'pick';
 }
 app.addEventListener('change', e=>{ if (e.target.name==='ap-tpl') setTpl(e.target.value); });
+// 약관: '모두 동의'와 각 항목 맞추기 (summary 안의 체크는 펼치지 않게)
+app.addEventListener('click', e=>{ if (e.target.closest('.terms summary label')) { e.stopPropagation(); } }, true);
+app.addEventListener('change', e=>{
+  if (e.target.id==='ap-all'){ app.querySelectorAll('.ap-t').forEach(c=>{c.checked=e.target.checked;S.terms[c.dataset.t]=c.checked}); }
+  else if (e.target.classList.contains('ap-t')){ S.terms[e.target.dataset.t]=e.target.checked; const all=app.querySelector('#ap-all'); if(all) all.checked=[...app.querySelectorAll('.ap-t')].every(c=>c.checked); }
+});
 app.addEventListener('submit', e => {
   e.preventDefault(); S.err = {};
   const id = e.target.id;
@@ -719,15 +745,17 @@ app.addEventListener('submit', e => {
     if (S.sending) return;
     S.phone = app.querySelector('#ap-phone').value.trim();
     S.who = app.querySelector('#ap-who').value.trim();
-    S.agree = app.querySelector('#ap-agree').checked;
+    app.querySelectorAll('.ap-t').forEach(c=>{ S.terms[c.dataset.t]=c.checked; });
+    S.agree = TERMS.filter(t=>t[0]!=='ad').every(t=>S.terms[t[0]]);
     app.querySelectorAll('.ap-add').forEach(c=>{ S.addons[+c.value]=c.checked; });
     if (!GN.phoneOk(S.phone)) S.err.phone = '휴대폰 번호를 확인해주세요 (예: 010-1234-5678)';
-    if (!S.agree) S.err.agree = '신청하려면 개인정보 수집·이용 동의가 필요해요';
+    if (!S.who) S.err.who = '성함을 적어 주세요';
+    if (!S.agree) S.err.agree = '필수 항목 세 개에 동의해 주세요 (‘모두 동의해요’를 누르면 한 번에 돼요)';
     if (Object.keys(S.err).length) return render();
     S.sending = true; render();
     GN.apply({store:S.place.name, dong:S.dong, cat:S.cat+(S.cat2?'+'+S.cat2:''), products:S.products.join(', '), template:getTpl(),
       addons:ADDONS.filter((a,i)=>S.addons[i]).map(a=>a[0]+' ('+a[2].replace(/\s*\(기본·부가세 별도\)/,'')+')').join(' / '),
-      name:S.who, phone:S.phone, consent:true, addr:S.place.addr||'', source:'확인 페이지', hp:app.querySelector('#ap-hp').value})
+      name:S.who, phone:S.phone, consent:true, terms:S.terms, addr:S.place.addr||'', source:'확인 페이지', hp:app.querySelector('#ap-hp').value})
     .then(r=>{ S.sending=false; if (r.ok){ S.applyId=r.id; S.step='done'; window.scrollTo(0,0); } else S.err.send=r.error||'접수하지 못했어요. 다시 눌러 주세요.'; render(); })
     .catch(()=>{ S.sending=false; S.err.send='연결이 잠깐 끊겼어요. 다시 눌러 주세요.'; render(); });
     return;
