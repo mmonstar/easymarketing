@@ -146,3 +146,11 @@ document.getElementById('cbfile').addEventListener('change',e=>{
   t.addEventListener('click',()=>scrollTo({top:0,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'}));
   sync();
 })();
+
+/* 쇼츠 영상: 누르면 재생, 한 번에 하나만 */
+document.querySelectorAll('.vd').forEach(function(d){
+  var v=d.querySelector('video');
+  d.querySelector('.play').addEventListener('click',function(){d.classList.add('on');v.controls=true;v.play();v.focus()});
+  v.addEventListener('play',function(){document.querySelectorAll('.vd video').forEach(function(o){if(o!==v)o.pause()})});
+  v.addEventListener('ended',function(){v.controls=false;v.load();d.classList.remove('on')});
+});
