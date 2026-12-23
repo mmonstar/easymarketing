@@ -2,7 +2,7 @@
 (function(){
 const G=GNMap,$=i=>document.getElementById(i),esc=x=>String(x==null?'':x).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const W=['우리','사장님','기다림','끝'],WN={우리:'우리가 할 일',사장님:'사장님 차례',기다림:'심사 기다림',끝:'끝난 가게'};
-let X=null,S=null,src=null,flt='',find='',cur=null,cm='naver',T='';
+let X=null,S=null,RAW=null,src=null,flt='',find='',cur=null,cm='naver',T='';
 const json=v=>{try{return JSON.parse(v||'{}')}catch(e){return{}}};
 function stores(maps){const by=Object.fromEntries(maps.map(m=>[m.접수번호,m]));
  return X.apply.filter(a=>a.상태!=='해지').map(a=>{const m=by[a.접수번호]||{},d=json(m.자료),site=X.tasks.find(t=>t.접수번호===a.접수번호&&t.종류==='기본 홈페이지'&&t.결과물링크);
@@ -11,8 +11,9 @@ function demo(){return X.apply.slice(-12).map((a,i)=>({접수번호:a.접수번�
 /* ctx = {el, apply, tasks, demo, call, toast, today} */
 window.GNMapAdmin={async draw(ctx){X=ctx;T=ctx.today;
  if(src!==ctx.apply){ctx.el.innerHTML='<p class="small">불러오는 중이에요…</p>';
-  try{const r=ctx.demo?{ok:true,maps:demo()}:await ctx.call({action:'mapList'});if(!r.ok)throw new Error(r.error);S=stores(r.maps);src=ctx.apply}
+  try{const r=ctx.demo?{ok:true,maps:demo()}:await ctx.call({action:'mapList'});if(!r.ok)throw new Error(r.error);RAW=r.maps;src=ctx.apply}
   catch(e){if(ctx.live())ctx.el.innerHTML='<p class="err">지도등록 자료를 불러오지 못했어요. 위 새로고침을 눌러 주세요. ('+esc(e.message)+')</p>';return}}
+ if(RAW){const keep=S&&Object.fromEntries(S.map(x=>[x.id,x.prog]));S=stores(RAW);if(keep)S.forEach(x=>{if(keep[x.id])x.prog=keep[x.id]})}
  if(ctx.live())table()}};
 function table(){const N=S.map(s=>[s,G.next(s,T)]);
  X.el.innerHTML=`<div class="tool">${[''].concat(W).map(k=>`<button type="button" class="btn ${flt===k?'p':''}" data-xf="${k}">${k?WN[k]:'전체'} ${k?N.filter(x=>x[1].who===k).length:N.length}</button>`).join('')}<input type="search" id="xq" placeholder="가게 찾기" aria-label="가게 찾기" value="${esc(find)}"></div>
@@ -46,8 +47,9 @@ document.addEventListener('click',async e=>{
  if(d.xa==='x')dlg.close();else if(d.xa==='all')copy(F.filter(f=>f[1]).map(f=>f[0]+': '+f[1]).join('\n'));else if(d.xc)copy(F[d.xc][1]);else if(d.xg)copy(G.message(cur,d.xg));
  else if(d.xm){cm=d.xm;panel();dlg.querySelector(`[data-xm=${cm}]`).focus()}
  else if('xs' in d){const s=cur,k=cm,old=s.prog,p=d.xs?G.setState({prog:old},k,d.xs,T).prog[k]:{st:'',at:'',next:''};
-  dlg.querySelectorAll('[data-xs]').forEach(x=>x.disabled=true);
-  let r;try{r=await X.call({action:'mapUpdate',id:s.id,map:k,st:p.st,at:p.at,next:p.next,memo:p.memo})}catch(x){r={ok:false}}
-  if(r.ok){s.prog=Object.assign({},old,{[k]:p});X.toast(r.certRemoved?'모두 완료했어요. 사업자등록증 사진은 지웠어요':'저장했어요')}else X.toast(r.error||'저장하지 못했어요. 다시 눌러 주세요');
-  panel();if(X.live())table()}});
+  // 화면에 먼저 반영하고 저장은 뒤에서(관리자 bg: 실패하면 아래 빨간 띠로 알리고 되돌림)
+  s.prog=Object.assign({},old,{[k]:p});panel();if(X.live())table();X.toast('저장했어요');
+  X.bg(s.name+' 지도('+k+') 상태',{action:'mapUpdate',id:s.id,map:k,st:p.st,at:p.at,next:p.next,memo:p.memo},true).then(r=>{
+   if(r.ok&&r.certRemoved)X.toast('모두 완료했어요. 사업자등록증 사진은 지웠어요');
+   if(!r.ok){s.prog=old;if(dlg.open&&cur===s)panel();if(X.live())table()}})}});
 })();

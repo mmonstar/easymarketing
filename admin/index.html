@@ -21,7 +21,7 @@ nav i{font-style:normal;background:var(--acc);color:#fff;border-radius:99px;padd
 .demo{background:#ffd43b;color:#111;border-radius:4px;padding:1px 6px;font-size:12px;font-weight:700}
 main{padding:10px 14px 40px}
 .sum{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 10px}
-.sum div{background:#fff;border:1px solid var(--line);border-radius:6px;padding:6px 10px}
+.sum button{background:#fff;border:1px solid var(--line);border-radius:6px;padding:6px 10px;text-align:left;font:inherit;color:inherit;cursor:pointer}.sum button:hover{border-color:#888;background:#fafafa}
 .sum span{color:var(--sub);font-size:12px;display:block}
 .sum b{font-size:17px}
 .sum .hot b{color:var(--acc)}
@@ -76,6 +76,8 @@ textarea{width:100%;min-height:60px;border:1px solid #c5cad3;border-radius:5px;p
 .msg{background:#f6f7f9;border:1px solid var(--line);border-radius:5px;padding:6px 8px;white-space:pre-wrap;margin:4px 0}
 .rq{display:grid;grid-template-columns:minmax(0,1fr) 8.5em;gap:4px;margin:3px 0}
 .rq input,.rq select{width:100%}
+.psave{font-size:13px;margin-top:6px;color:#666}.psave.ok{color:#137333;font-weight:600}.psave.bad{color:#c5221f;font-weight:600}
+.sbar{position:fixed;left:0;right:0;bottom:0;background:#fff7d6;border-top:1px solid #e0c060;padding:8px 14px;z-index:29;font-size:13px}.sbar.bad{background:#fde8e8;border-color:#d33;color:#8a1010}.sbar .btn{margin-left:6px}.sbar.hide{display:none}
 .toast{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);background:#16181d;color:#fff;border-radius:6px;padding:8px 14px;display:none;z-index:30;max-width:90vw}.toast.on{display:block}
 .hide{display:none!important}
 .cost{display:flex;gap:8px;flex-wrap:wrap;align-items:center;padding:8px 10px}
@@ -113,7 +115,7 @@ dialog .btn[aria-pressed=true]{background:var(--ink);color:#fff;border-color:var
 </main>
 <div class="drawer" id="drawer"><div class="panel" id="panel" role="dialog" aria-label="가게 자세히"></div></div>
 <datalist id="storelist"></datalist>
-<div class="toast" id="toast" role="status"></div>
+<div class="sbar hide" id="sbar" role="status" aria-live="polite"></div><div class="toast" id="toast" role="status"></div>
 
 <script src="../assets/gn-api.js"></script>
 <script src="../assets/map-core.js"></script>
@@ -216,70 +218,85 @@ async function call(body){
  const r=await fetch(window.GN_API||'',{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(Object.assign({key:KEY},body))});
  return r.json();
 }
-async function load(){
- if(DEMO){D=demoData();return draw()}
+async function load(quiet){
+ if(DEMO){if(!quiet)D=demoData();return draw()}
+ if(quiet&&pend)return;
+ if(quiet&&/INPUT|TEXTAREA|SELECT/.test((document.activeElement||{}).tagName||'')){clearTimeout(syncT);syncT=setTimeout(()=>load(true),4000);return}
  $('refresh').disabled=true;
  try{const r=await call({action:'list'});if(!r.ok)throw new Error(r.error);D={apply:r.apply||[],notes:r.notes||[],tasks:r.tasks||[],pays:r.pays||[],sent:r.sent||[],reqs:r.reqs||[]};draw()}
- catch(e){toast('불러오지 못했어요: '+e.message)}
+ catch(e){if(quiet){fails.push('새로 불러오기: '+e.message);sbar()}else toast('불러오지 못했어요: '+e.message)}
  $('refresh').disabled=false;
 }
 let seq=9000;
-async function setTasks(ids,fields){
- for(const id of ids){const r=await call({action:'taskUpdate',id,fields});if(!r.ok){toast(r.error||'저장 못 했어요');break}if(DEMO)Object.assign(D.tasks.find(t=>t.작업번호===id),fields)}
- if(!DEMO)await load();else draw();
+/* 빠른 저장: 화면에 먼저 반영하고 서버 저장은 뒤에서. 실패하면 빨간 띠로 알리고 서버 내용으로 되돌림 */
+let pend=0,fails=[],syncT=0;const PS={};
+function sbar(){const e=$('sbar');if(!e)return;
+ if(fails.length){e.className='sbar bad';e.innerHTML='<b>저장 안 된 것 '+fails.length+'건</b> '+fails.slice(-3).map(f=>esc(f)).join(' · ')+' <button type="button" class="btn" id="sretry">서버 내용 다시 불러오기</button> <button type="button" class="btn" id="sok">확인</button>'}
+ else if(pend){e.className='sbar';e.textContent='저장 중 '+pend+'건… (창을 닫지 마세요)'}
+ else{e.className='sbar hide';e.textContent=''}}
+function bg(what,body,quiet){
+ if(DEMO)return Promise.resolve({ok:true});
+ pend++;sbar();
+ return call(body).catch(e=>({ok:false,error:'연결 끊김'})).then(r=>{pend--;
+  if(!r.ok){fails.push(what+': '+(r.error||'실패'));load(true)}
+  else if(!quiet){clearTimeout(syncT);syncT=setTimeout(()=>{if(!pend)load(true)},1500)}
+  sbar();return r})}
+addEventListener('beforeunload',e=>{if(pend){e.preventDefault();e.returnValue=''}});
+document.addEventListener('click',e=>{if(e.target.id==='sretry'){fails=[];load()}else if(e.target.id==='sok'){fails=[];sbar()}});
+function setTasks(ids,fields){
+ ids.forEach(id=>{const t=D.tasks.find(t=>t.작업번호===id);if(t)Object.assign(t,fields,{최근수정:nowT()})});draw();
+ ids.forEach(id=>bg('작업 '+id,{action:'taskUpdate',id,fields},true));
 }
-async function addTasks(items){
+function addTasks(items){
  if(!items.length)return toast('새로 만들 작업이 없어요');
- const r=await call({action:'taskAdd',items});if(!r.ok)return toast(r.error||'저장 못 했어요');
- if(DEMO){items.forEach(f=>D.tasks.push(Object.assign({작업번호:'T-'+(++seq),제목:'',결과물링크:'',메모:'',완료일:''},f)));draw()}else await load();
+ items.forEach(f=>D.tasks.push(Object.assign({작업번호:'…'+(++seq),제목:'',결과물링크:'',메모:'',완료일:''},f)));draw();
+ for(let i=0;i<items.length;i+=200)bg('작업 '+items.length+'개 만들기',{action:'taskAdd',items:items.slice(i,i+200)});
  toast('작업 '+items.length+'개를 만들었어요');
 }
-async function setPays(list,state){
- for(const o of list){
+function setPays(list,state){
+ list.forEach(o=>{
   const f={접수번호:o.a.접수번호,가게이름:o.a.가게이름,결제예정일:o.d,금액:o.amt,부가세:Math.round(o.amt*VAT),합계:Math.round(o.amt*(1+VAT)),상태:state,입금일:state==='입금 확인'?today():'',메모:''};
-  const r=await call(o.pay?{action:'payUpdate',id:o.pay.결제번호,fields:{상태:state,입금일:f.입금일}}:{action:'payAdd',fields:f});
-  if(!r.ok){toast(r.error||'저장 못 했어요');break}
-  if(DEMO){if(o.pay)Object.assign(o.pay,{상태:state,입금일:f.입금일});else D.pays.push(Object.assign({결제번호:'P-'+(++seq)},f))}
- }
- if(!DEMO)await load();else draw();
- toast(list.length+'건 '+state);
+  if(o.pay){Object.assign(o.pay,{상태:state,입금일:f.입금일});bg(o.a.가게이름+' 결제',{action:'payUpdate',id:o.pay.결제번호,fields:{상태:state,입금일:f.입금일}},true)}
+  else{D.pays.push(Object.assign({결제번호:'…'+(++seq)},f));bg(o.a.가게이름+' 결제',{action:'payAdd',fields:f})}
+ });
+ draw();toast(list.length+'건 '+state);
 }
 // 보낸 내역 기록 (카톡으로 보낸 글을 그대로 남겨 두고 나중에 검색)
-async function logSent(a,kind,text){
+function logSent(a,kind,text){
  const f={접수번호:a.접수번호,가게이름:a.가게이름,종류:kind,내용:text};
- const r=await call({action:'sentAdd',fields:f});if(!r.ok){toast(r.error||'기록 못 했어요');return false}
- if(DEMO)D.sent.push(Object.assign({번호:'S-'+(++seq),보낸시각:nowT()},f));else await load();
+ D.sent.push(Object.assign({번호:'…'+(++seq),보낸시각:nowT()},f));
+ bg(a.가게이름+' 보낸 내역',{action:'sentAdd',fields:f});
  return true;
 }
-async function addReq(f){
- const r=await call({action:'reqAdd',fields:f});if(!r.ok)return toast(r.error||'저장 못 했어요');
- if(DEMO){D.reqs.push(Object.assign({번호:'R-'+(++seq),받은시각:nowT(),상태:'새 요청',처리메모:'',최근수정:''},f));draw()}else await load();
+function addReq(f){
+ D.reqs.push(Object.assign({번호:'…'+(++seq),받은시각:nowT(),상태:'새 요청',처리메모:'',최근수정:''},f));draw();
+ bg(f.가게이름+' 요청 기록',{action:'reqAdd',fields:f});
  toast('요청을 기록했어요');
 }
-async function setReq(id,fields){
- const r=await call({action:'reqUpdate',id,fields});if(!r.ok)return toast(r.error||'저장 못 했어요');
- if(DEMO){Object.assign(D.reqs.find(x=>x.번호===id),fields);draw()}else await load();
+function setReq(id,fields){
+ const q=D.reqs.find(x=>x.번호===id);if(q)Object.assign(q,fields);draw();
+ bg('요청 '+id,{action:'reqUpdate',id,fields},true);
 }
 
 // ── 할 일 모으기
 function todos(){
- const L=[];
+ const L=[],off=id=>{const a=store(id);return a&&a.상태==='해지'};
  D.apply.forEach(a=>{
   if(a.상태==='새 신청')L.push({k:'연락',a,t:'신청 확인 연락 · '+tel(a.휴대폰),due:a.접수시각.slice(0,10),act:'contact'});
   if(a.상태==='체험 중'&&a.유료전환일){const n=dd(a.유료전환일);
    if(n>=1&&n<=3)L.push({k:'계속 여부',a,t:'무료 종료 '+md(a.유료전환일)+' · 계속 쓰실지 묻기 (동의 시 월 '+won(monthly(a)*(1+VAT))+'원)',due:addD(a.유료전환일,-3),act:'copy'});
    if(n<=0)L.push({k:'무료 종료',a,t:'무료 끝남 · 동의했으면 유료, 답 없으면 보류',due:a.유료전환일,act:'end'})}
  });
- D.reqs.forEach(x=>{if(x.상태==='완료')return;L.push({k:'요청',a:store(x.접수번호)||{접수번호:'',가게이름:x.가게이름},t:x.경로+' · '+x.내용+(x.처리메모?' · '+x.처리메모:''),due:x.받은시각.slice(0,10),req:x})});
+ D.reqs.forEach(x=>{if(x.상태==='완료'||off(x.접수번호))return;L.push({k:'요청',a:store(x.접수번호)||{접수번호:'',가게이름:x.가게이름},t:x.경로+' · '+x.내용+(x.처리메모?' · '+x.처리메모:''),due:x.받은시각.slice(0,10),req:x})});
  D.notes.forEach(n=>{if(n.처리)return;const a=D.apply.find(y=>y.휴대폰===n.휴대폰)||{접수번호:'',가게이름:n.가게이름};L.push({k:'사진·문구',a,t:'사장님 페이지·채팅 · '+n.문구,due:n.받은시각.slice(0,10),note:n})});
- D.tasks.forEach(x=>{if(x.단계==='넘김 완료')return;L.push({k:x.종류,a:store(x.접수번호)||{접수번호:x.접수번호,가게이름:x.가게이름},t:(x.제목?x.제목+' · ':'')+x.단계+(x.메모?' · '+x.메모:''),due:x.마감일,task:x})});
+ D.tasks.forEach(x=>{if(x.단계==='넘김 완료'||off(x.접수번호))return;L.push({k:x.종류,a:store(x.접수번호)||{접수번호:x.접수번호,가게이름:x.가게이름},t:(x.제목?x.제목+' · ':'')+x.단계+(x.메모?' · '+x.메모:''),due:x.마감일,task:x})});
  const m=ym(today());[addM(m,-1),m,addM(m,1)].forEach(mm=>schedule(mm).forEach(o=>{if(o.maybe||o.st==='입금 확인'||dd(o.d)>2)return;L.push({k:'입금',a:o.a,t:'입금 확인 '+won(o.amt*(1+VAT))+'원 ('+o.d+' 결제분)',due:o.d,pay:o})}));
  L.forEach(x=>{const n=dd(x.due);x.g=n===null?'이번 주':n<0?'늦음':n===0?'오늘':n<=6?'이번 주':'나중'});
  return L.sort((x,z)=>(x.due||'9')<(z.due||'9')?-1:1);
 }
 
 // ── 그리기
-const TABS=[['today','할 일'],['tasks','작업'],['reqs','요청'],['sent','보낸 내역'],['money','결제·수익'],['stores','가게'],['maps','지도등록']];
+const TABS=[['today','할 일'],['tasks','작업'],['reqs','요청'],['sent','보낸 내역'],['money','결제·수익'],['stores','고객'],['maps','지도등록']];
 function draw(){
  const td=todos(),urgent=td.filter(x=>x.g==='늦음'||x.g==='오늘').length,nr=D.reqs.filter(x=>x.상태==='새 요청').length+D.notes.filter(n=>!n.처리).length;
  $('tabs').innerHTML=TABS.map(x=>`<button type="button" role="tab" data-tab="${x[0]}" aria-selected="${view===x[0]}">${x[1]}${x[0]==='today'&&urgent?'<i>'+urgent+'</i>':''}${x[0]==='reqs'&&nr?'<i>'+nr+'</i>':''}</button>`).join('');
@@ -292,11 +309,11 @@ function summary(td){
  const A=D.apply,c=s=>A.filter(a=>a.상태===s).length,m=ym(today()),S=schedule(m),C=cost();
  const mrr=A.filter(a=>a.상태==='유료').reduce((s,a)=>s+monthly(a),0);
  const got=S.filter(o=>o.st==='입금 확인').reduce((s,o)=>s+o.amt,0),due=S.filter(o=>!o.maybe).reduce((s,o)=>s+o.amt,0),miss=S.filter(o=>o.st==='미입금').reduce((s,o)=>s+o.amt*(1+VAT),0);
- const K=[['늦은 일',td.filter(x=>x.g==='늦음').length,'hot'],['오늘',td.filter(x=>x.g==='오늘').length],['새 요청',D.reqs.filter(x=>x.상태==='새 요청').length+D.notes.filter(n=>!n.처리).length],['진행 중 작업',D.tasks.filter(x=>x.단계!=='넘김 완료').length],
-  ['새 신청',c('새 신청')],['체험 중',c('체험 중')],['유료',c('유료')],
-  [+m.slice(5)+'월 결제 예정',won(due*(1+VAT))+'원'],['입금 확인',won(got*(1+VAT))+'원'],['미입금',won(miss)+'원',miss?'hot':''],
-  ['월 매출(부가세 별도)',won(mrr)+'원'],['남는 돈(예상)',won(mrr-C.total)+'원']];
- $('sum').innerHTML=K.map(k=>`<div class="${k[2]||''}"><span>${k[0]}</span><b>${k[1]}</b></div>`).join('');
+ const K=[['늦은 일',td.filter(x=>x.g==='늦음').length,'hot','today:늦음'],['오늘',td.filter(x=>x.g==='오늘').length,'','today:오늘'],['새 요청',D.reqs.filter(x=>x.상태==='새 요청').length+D.notes.filter(n=>!n.처리).length,'','reqs:안 끝난 것'],['진행 중 작업',D.tasks.filter(x=>x.단계!=='넘김 완료').length,'','tasks:진행 중'],
+  ['새 신청',c('새 신청'),'','stores:새 신청'],['체험 중',c('체험 중'),'','stores:체험 중'],['유료',c('유료'),'','stores:유료'],
+  [+m.slice(5)+'월 결제 예정',won(due*(1+VAT))+'원','','money:'],['입금 확인',won(got*(1+VAT))+'원','','money:입금 확인'],['미입금',won(miss)+'원',miss?'hot':'','money:미입금'],
+  ['월 매출(부가세 별도)',won(mrr)+'원','','money:'],['남는 돈(예상)',won(mrr-C.total)+'원','','money:']];
+ $('sum').innerHTML=K.map(k=>`<button type="button" class="${k[2]||''}" data-go="${k[3]}" title="${k[0]} 목록 보기"><span>${k[0]}</span><b>${k[1]}</b></button>`).join('');
 }
 function sortBy(L,k,desc,get){return L.sort((x,z)=>{const a=get(x,k),b=get(z,k);const r=typeof a==='number'&&typeof b==='number'?a-b:String(a).localeCompare(String(b),'ko');return desc?-r:r})}
 const th=(f,k,label,cls)=>`<th data-k="${k}" class="${(F[f].sort===k?'on'+(F[f].desc?' desc':''):'')+' '+(cls||'')}">${label}</th>`;
@@ -320,7 +337,7 @@ function vToday(td){
   x.act==='end'?`<button class="btn" type="button" data-setst="${esc(x.a.접수번호)}|유료">유료</button> <button class="btn" type="button" data-setst="${esc(x.a.접수번호)}|보류">보류</button>`:''}</td></tr>`).join('')||'<tr><td colspan="5" class="small">없어요.</td></tr>'}</tbody></table></div>`;
 }
 function vTasks(){
- const f=F.tasks;let L=D.tasks.slice();
+ const f=F.tasks;let L=D.tasks.filter(x=>{const a=store(x.접수번호);return !(a&&a.상태==='해지')||f.q});
  if(f.kind)L=L.filter(x=>x.종류===f.kind);
  if(f.stage==='진행 중')L=L.filter(x=>x.단계!=='넘김 완료');else if(f.stage)L=L.filter(x=>x.단계===f.stage);
  if(f.due==='늦음')L=L.filter(x=>x.단계!=='넘김 완료'&&dd(x.마감일)<0);else if(f.due==='7일 안')L=L.filter(x=>dd(x.마감일)!==null&&dd(x.마감일)<=7);
@@ -388,17 +405,20 @@ function vMoney(){
   <table><tbody>${[['기본',D.apply.filter(a=>a.상태==='유료').length,PRICE.기본],['업그레이드',D.apply.filter(a=>a.상태==='유료'&&has(a,'내 도메인|업그레이드')).length,PRICE.업그레이드],['쇼츠',D.apply.filter(a=>a.상태==='유료'&&has(a,'쇼츠')).length,PRICE.쇼츠]].map(r=>`<tr><td>${r[0]}</td><td class="n">${r[1]}곳</td><td class="n">${won(r[1]*r[2])}원</td></tr>`).join('')}</tbody></table></div></div>`;
  $('view')._S=S;
 }
-function vMaps(){GNMapAdmin.draw({el:$('view'),apply:D.apply,tasks:D.tasks,demo:DEMO,call,toast,today:today(),live:()=>view==='maps'})}
+function vMaps(){GNMapAdmin.draw({el:$('view'),apply:D.apply,tasks:D.tasks,demo:DEMO,call,bg,toast,today:today(),live:()=>view==='maps'})}
 function vStores(){
- const f=F.stores,G=['진행 중','새 신청','연락 완료','체험 중','유료','보류','해지','전체'];
+ const f=F.stores,G=['진행 중','새 신청','연락 완료','체험 중','유료','보류','무료 해지','유료 해지','전체'];
+ const paid=a=>D.pays.filter(p=>p.접수번호===a.접수번호&&p.상태==='입금 확인').reduce((s,p)=>s+(+p.합계||0),0);
+ const grp=a=>a.상태==='해지'?(paid(a)?'유료 해지':'무료 해지'):a.상태;
+ const cnt=g=>g==='전체'?D.apply.length:g==='진행 중'?D.apply.filter(a=>!/보류|해지/.test(a.상태)).length:D.apply.filter(a=>grp(a)===g).length;
  let A=D.apply.slice();
- if(f.st==='진행 중')A=A.filter(a=>!/보류|해지/.test(a.상태));else if(f.st!=='전체')A=A.filter(a=>a.상태===f.st);
+ if(f.st==='진행 중')A=A.filter(a=>!/보류|해지/.test(a.상태));else if(f.st==='해지')A=A.filter(a=>a.상태==='해지');else if(f.st!=='전체')A=A.filter(a=>grp(a)===f.st);
  if(f.q){const q=f.q.replace(/-/g,'');A=A.filter(a=>[a.가게이름,a.동네,a.업종,a.휴대폰,a.접수번호,a.담당메모].join(' ').includes(q))}
  const tk=a=>{const T=D.tasks.filter(x=>x.접수번호===a.접수번호);return [T.filter(x=>x.단계==='넘김 완료').length,T.length,T.filter(x=>x.단계!=='넘김 완료'&&dd(x.마감일)<0).length]};
- sortBy(A,f.sort,f.desc,(a,k)=>k==='월요금'?monthly(a):k==='D'?(a.상태==='체험 중'?dd(a.유료전환일):9999):k==='작업'?tk(a)[1]-tk(a)[0]:a[k]||'');
- $('view').innerHTML=`<div class="tool">${G.map(g=>`<button type="button" class="btn ${f.st===g?'p':''}" data-sg="${g}">${g} ${g==='전체'?D.apply.length:g==='진행 중'?D.apply.filter(a=>!/보류|해지/.test(a.상태)).length:D.apply.filter(a=>a.상태===g).length}</button>`).join('')}<input type="search" id="sq" placeholder="가게·동네·전화·메모 찾기" value="${esc(f.q)}"><button class="btn" type="button" id="csv">CSV</button><span class="n">${A.length}곳</span></div>
- <div class="wrap"><table><thead><tr>${th('stores','접수번호','접수번호')}${th('stores','가게이름','가게')}${th('stores','동네','동네')}${th('stores','상태','상태')}${th('stores','유료전환일','무료 종료·결제일')}${th('stores','D','D')}${th('stores','월요금','월 요금',' n')}<th>부가</th>${th('stores','작업','작업 남음')}<th>휴대폰</th><th>메모</th></tr></thead>
- <tbody>${A.map(a=>{const k=tk(a);return `<tr><td class="small">${esc(a.접수번호)}</td><td>${sl(a.접수번호,a.가게이름)}</td><td>${esc(a.동네)}</td><td><span class="tag" data-s="${esc(a.상태)}">${esc(a.상태)}</span></td><td>${a.유료전환일?(a.상태==='유료'?'매달 '+(+a.유료전환일.slice(8))+'일':md(a.유료전환일)):''}</td><td class="${a.상태==='체험 중'?dcls(a.유료전환일):''}">${a.상태==='체험 중'?dlabel(a.유료전환일):''}</td><td class="n">${won(monthly(a))}</td><td>${lines(a).slice(1).map(l=>l[0]).join(', ')}</td><td>${k[1]-k[0]}/${k[1]}${k[2]?' <span class="late">늦음 '+k[2]+'</span>':''}</td><td>${esc(tel(a.휴대폰))}</td><td class="small" style="max-width:220px;overflow:hidden;text-overflow:ellipsis">${esc(a.담당메모)}</td></tr>`}).join('')||'<tr><td colspan="11" class="small">없어요.</td></tr>'}</tbody></table></div>`;
+ sortBy(A,f.sort,f.desc,(a,k)=>k==='월요금'?monthly(a):k==='D'?(a.상태==='체험 중'?dd(a.유료전환일):9999):k==='작업'?tk(a)[1]-tk(a)[0]:k==='입금'?paid(a):a[k]||'');
+ $('view').innerHTML=`<div class="tool">${G.map(g=>`<button type="button" class="btn ${f.st===g?'p':''}" data-sg="${g}">${g} ${cnt(g)}</button>`).join('')}<input type="search" id="sq" placeholder="가게·동네·전화·메모 찾기" value="${esc(f.q)}"><button class="btn" type="button" id="csv">CSV</button><span class="n">${A.length}곳</span></div>
+ <div class="wrap"><table><thead><tr>${th('stores','접수번호','접수번호')}${th('stores','가게이름','가게')}${th('stores','동네','동네')}${th('stores','상태','상태')}${th('stores','유료전환일','무료 종료·결제일')}${th('stores','D','D')}${th('stores','월요금','월 요금',' n')}<th>부가</th>${th('stores','입금','받은 돈',' n')}${th('stores','작업','작업 남음')}<th>휴대폰</th><th>메모</th></tr></thead>
+ <tbody>${A.map(a=>{const k=tk(a);return `<tr><td class="small">${esc(a.접수번호)}</td><td>${sl(a.접수번호,a.가게이름)}</td><td>${esc(a.동네)}</td><td><span class="tag" data-s="${esc(a.상태)}">${esc(grp(a))}</span></td><td>${a.유료전환일?(a.상태==='유료'?'매달 '+(+a.유료전환일.slice(8))+'일':md(a.유료전환일)):''}</td><td class="${a.상태==='체험 중'?dcls(a.유료전환일):''}">${a.상태==='체험 중'?dlabel(a.유료전환일):''}</td><td class="n">${won(monthly(a))}</td><td>${lines(a).slice(1).map(l=>l[0]).join(', ')}</td><td class="n">${paid(a)?won(paid(a)):''}</td><td>${k[1]-k[0]}/${k[1]}${k[2]?' <span class="late">늦음 '+k[2]+'</span>':''}</td><td>${esc(tel(a.휴대폰))}</td><td class="small" style="max-width:220px;overflow:hidden;text-overflow:ellipsis">${esc(a.담당메모)}</td></tr>`}).join('')||'<tr><td colspan="12" class="small">없어요.</td></tr>'}</tbody></table></div>`;
 }
 function tmpl(a){
  const n=a.가게이름,end=a.유료전환일||'(전환일)',tot=won(monthly(a)*(1+VAT))+'원',me=a.현황키&&window.GN?'\n진행 상황 보기(사장님 전용 링크): '+GN.meUrl(a.현황키):'';
@@ -441,7 +461,7 @@ function panel(){
  if(!RP||RP.id!==a.접수번호){let qs=null;try{qs=JSON.parse(ls('gn_q_'+a.접수번호)||'null')}catch(e){}RP={id:a.접수번호,open:RP&&RP.open&&RP.id===a.접수번호,week:md(nextMon(addD(today(),-7))),qs:(qs||defQs(a)).map(q=>[q,'아직 안 나옴']),done:'',todo:''}}
  $('panel').innerHTML=`<button class="btn x" type="button" id="close">닫기 (Esc)</button>
   <h2>${esc(a.가게이름)}</h2><div class="small">${esc(a.접수번호)} · ${esc(a.접수시각)} 접수 · ${esc(a.경로)}</div>
-  <div class="st" style="margin-top:8px">${STATES.map(s=>`<button type="button" class="btn" data-st="${s}" aria-pressed="${a.상태===s}">${s}</button>`).join('')}</div>
+  <div class="st" style="margin-top:8px">${STATES.map(s=>`<button type="button" class="btn" data-st="${s}" aria-pressed="${a.상태===s}">${s}</button>`).join('')}</div><div id="psave" class="psave" role="status">${PS[a.접수번호]||'상태 버튼을 누르면 바로 저장돼요.'}</div>
   <dl><dt>휴대폰</dt><dd>${esc(tel(a.휴대폰))}${a.사장님성함?' · '+esc(a.사장님성함):''}</dd><dt>동네·업종</dt><dd>${esc(a.동네)} · ${esc(a.업종)}</dd><dt>대표 상품</dt><dd>${esc(a.대표상품)||'-'}</dd><dt>홈페이지</dt><dd>${esc(a.홈페이지디자인)||'-'}</dd>
   <dt>월 요금</dt><dd>${won(monthly(a))}원 (합계 ${won(monthly(a)*(1+VAT))}원) · ${lines(a).map(l=>l[0]+' '+won(l[1])).join(' + ')}</dd>
   <dt>무료 기간</dt><dd>${a.체험시작일?md(a.체험시작일)+' ~ '+md(a.유료전환일)+(a.상태==='체험 중'?' <span class="'+dcls(a.유료전환일)+'">'+dlabel(a.유료전환일)+'</span>':''):'시작 전'} · 시작일 <input type="date" id="tstart" value="${esc(a.체험시작일)}"></dd></dl>
@@ -471,12 +491,13 @@ function weekly(){
  });
  addTasks(items);
 }
-async function update(id,fields,msg){
- const a=store(id);const r=await call({action:'update',id,fields});
- if(!r.ok)return toast(r.error||'저장 못 했어요');
- if(DEMO){Object.assign(a,fields);if(fields.상태==='체험 중'&&!a.체험시작일)fields.체험시작일=today();if(fields.체험시작일){a.체험시작일=fields.체험시작일;a.유료전환일=addD(fields.체험시작일,7)}if(fields.상태==='유료'&&!a.유료전환일)a.유료전환일=today();draw()}
- else await load();
- toast(msg||'저장했어요');
+function update(id,fields,msg){
+ const a=store(id);if(!a)return;
+ Object.assign(a,fields);if(fields.상태==='체험 중'&&!a.체험시작일)fields.체험시작일=today();if(fields.체험시작일){a.체험시작일=fields.체험시작일;a.유료전환일=addD(fields.체험시작일,7)}if(fields.상태==='유료'&&!a.유료전환일)a.유료전환일=today();draw();
+ const ps=(t,c)=>{PS[id]=t;const e=$('psave');if(e&&sel===id){e.textContent=t;e.className='psave '+(c||'')}};
+ ps('저장 중… (닫아도 저장은 계속돼요)');
+ bg(a.가게이름+' 저장',{action:'update',id,fields}).then(r=>ps(r.ok?'✓ 저장됨 '+nowT().slice(11)+(fields.상태?' · '+fields.상태:''):'✗ 저장 안 됨: '+(r.error||'')+' · 다시 눌러 주세요',r.ok?'ok':'bad'));
+ toast(msg||(fields.상태==='해지'?'해지했어요. 할 일·작업 목록에서 빠지고, 고객 탭 \'무료 해지·유료 해지\'에서 볼 수 있어요':'저장했어요'));
 }
 const findPay=id=>schedule(ym(id.split('|')[1])).find(o=>o.id===id);
 function dl(name,rows){const q=v=>'"'+String(v==null?'':v).replace(/"/g,'""')+'"';const csv='\ufeff'+rows.map(r=>r.map(q).join(',')).join('\n');const l=document.createElement('a');l.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));l.download=name;l.click()}
@@ -486,6 +507,7 @@ const pickStore=v=>{const m=String(v).match(/GN-\d{4}-\d+/);return m?store(m[0])
 document.addEventListener('click',async e=>{
  const g=s=>e.target.closest(s);let b;
  if(b=g('[data-tab]')){view=b.dataset.tab;return draw()}
+ if(b=g('[data-go]')){const [v,x]=b.dataset.go.split(':');view=v;if(v==='today')F.today.g=x;else if(v==='tasks'){F.tasks.stage=x;F.tasks.due='';F.tasks.kind=''}else if(v==='reqs')F.reqs.st=x;else if(v==='stores')F.stores.st=x;else if(v==='money'){F.money.st=x;F.money.m=''}draw();return scrollTo({top:0})}
  if(b=g('[data-open]')){e.preventDefault();sel=b.dataset.open;return panel()}
  if(b=g('[data-report]')){sel=b.dataset.report;RP=null;panel();RP.open=true;return panel()}
  if(b=g('th[data-k]')){const f=F[view];if(f.sort===b.dataset.k)f.desc=!f.desc;else{f.sort=b.dataset.k;f.desc=false}return draw()}
@@ -500,7 +522,7 @@ document.addEventListener('click',async e=>{
  if(b=g('[data-hand]'))return handoff([D.tasks.find(t=>t.작업번호===b.dataset.hand)]);
  if(b=g('[data-rst]')){const [id,s]=b.dataset.rst.split('|');await setReq(id,{상태:s});return toast('요청 → '+s)}
  if(b=g('[data-cpsent]')){const x=D.sent.find(s=>s.번호===b.dataset.cpsent);toast(await copy(x.내용)?'복사했어요':'복사가 막혔어요');return}
- if(b=g('[data-nd]')){const r=await call({action:'noteDone',id:b.dataset.nd,done:!!b.dataset.v});if(!r.ok)return toast(r.error);if(DEMO){D.notes.find(y=>y.번호===b.dataset.nd).처리=b.dataset.v?'반영 '+today():'';draw()}else load();return}
+ if(b=g('[data-nd]')){const n=D.notes.find(y=>y.번호===b.dataset.nd);if(n)n.처리=b.dataset.v?'반영 '+today():'';draw();bg('사장님 요청 '+b.dataset.nd,{action:'noteDone',id:b.dataset.nd,done:!!b.dataset.v},true);return}
  if(e.target.id==='weekly')return weekly();
  if(e.target.id==='bapply'){const s=$('bs').value;await setTasks([...F.tasks.chk],{단계:s,완료일:s==='넘김 완료'?today():''});F.tasks.chk.clear();return draw()}
  if(e.target.id==='bdue'){if(!$('bd').value)return toast('마감일을 골라 주세요');await setTasks([...F.tasks.chk],{마감일:$('bd').value});F.tasks.chk.clear();return draw()}
