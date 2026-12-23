@@ -4,12 +4,12 @@
   "compatibility_date": "2026-12-01",
   "workers_dev": true,
   "preview_urls": false,
-  // 정적 파일 + /kakao(카카오 채널 챗봇 스킬)만 처리하는 작은 워커. 비밀값 없음.
+  // 정적 파일 + /kakao(카카오 채널 챗봇 스킬)만 처리하는 작은 워커. /api/tmap은 비밀값 TMAP_KEY가 있어야 켜짐(Cloudflare 화면에서 Secret으로 등록).
   "main": "worker/index.js",
   "assets": {
     "directory": "./",
     "binding": "ASSETS",
-    "run_worker_first": ["/kakao", "/assets/video/*"],
+    "run_worker_first": ["/kakao", "/api/tmap", "/assets/video/*"],
     "html_handling": "auto-trailing-slash",
     "not_found_handling": "none"
   }

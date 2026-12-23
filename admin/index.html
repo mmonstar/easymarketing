@@ -93,6 +93,15 @@ dialog .btn[aria-pressed=true]{background:var(--ink);color:#fff;border-color:var
 .fd small{display:block;color:var(--sub);font-weight:400}.fd div{white-space:pre-wrap;overflow-wrap:anywhere}.fd .no{color:#80868f}
 .wn{background:#fff6d6;border-radius:6px;padding:8px 10px;margin:8px 0}
 @media(max-width:560px){.fd{grid-template-columns:minmax(0,1fr) auto}.fd>b{grid-column:1/-1}}
+.late{color:var(--warn)}.tag[data-s="마무리"]{background:#d9f2e3}
+dialog a.btn{display:inline-flex;align-items:center;color:inherit;text-decoration:none}dialog details{margin:8px 0}dialog .psave{margin:0}
+.xd{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:10px 0}.xd small{display:block;color:var(--sub)}.xd input{width:100%;height:30px;font:inherit;font-weight:700;border:1px solid #c5cad3;border-radius:5px;padding:0 4px}
+.xt{margin:12px 0}.xt .btn{flex:1 1 0;height:auto;padding:5px 4px;line-height:1.3}.xt small{display:block;font-weight:400}
+.xs{margin:8px 0;padding:0;list-style:none;counter-reset:x}.xs li{counter-increment:x;border:1px solid var(--line);border-radius:6px;padding:8px 10px 8px 38px;margin:0 0 6px;position:relative}
+.xs li::before{content:counter(x);position:absolute;left:9px;top:9px;width:20px;height:20px;border-radius:50%;background:#e6e9ee;text-align:center;font:700 12px/20px sans-serif}
+.xs .done{color:var(--sub)}.xs .done::before{content:'✓';background:#137333;color:#fff}.xs .now{border:2px solid var(--ink)}.xs .now::before{background:var(--ink);color:#fff}
+.xs .hd{display:flex;gap:6px;align-items:center;flex-wrap:wrap}.xs .hd b{flex:1 1 12em}.xs li ul,.xs ul{margin:6px 0;padding-left:16px;list-style:disc}.xs ul li{counter-increment:none;border:0;padding:0;margin:2px 0;position:static}.xs ul li::before{content:none}
+.xs .go{margin-top:10px}.xs .go .btn{min-height:38px;height:auto;padding:4px 14px}.ours input{height:30px;border:1px solid #c5cad3;border-radius:5px;padding:0 6px}.ours small{display:block;color:var(--sub)}
 </style>
 </head>
 <body>
@@ -118,8 +127,8 @@ dialog .btn[aria-pressed=true]{background:var(--ink);color:#fff;border-color:var
 <div class="sbar hide" id="sbar" role="status" aria-live="polite"></div><div class="toast" id="toast" role="status"></div>
 
 <script src="../assets/gn-api.js"></script>
-<script src="../assets/map-core.js"></script>
-<script src="map.js"></script>
+<script src="../assets/map-core.js?v=3"></script>
+<script src="map.js?v=3"></script>
 <script>
 (function(){
 const $=i=>document.getElementById(i);
@@ -405,7 +414,7 @@ function vMoney(){
   <table><tbody>${[['기본',D.apply.filter(a=>a.상태==='유료').length,PRICE.기본],['업그레이드',D.apply.filter(a=>a.상태==='유료'&&has(a,'내 도메인|업그레이드')).length,PRICE.업그레이드],['쇼츠',D.apply.filter(a=>a.상태==='유료'&&has(a,'쇼츠')).length,PRICE.쇼츠]].map(r=>`<tr><td>${r[0]}</td><td class="n">${r[1]}곳</td><td class="n">${won(r[1]*r[2])}원</td></tr>`).join('')}</tbody></table></div></div>`;
  $('view')._S=S;
 }
-function vMaps(){GNMapAdmin.draw({el:$('view'),apply:D.apply,tasks:D.tasks,demo:DEMO,call,bg,toast,today:today(),live:()=>view==='maps'})}
+function vMaps(){GNMapAdmin.draw({el:$('view'),apply:D.apply,tasks:D.tasks,demo:DEMO,key:KEY,call,bg,toast,today:today(),live:()=>view==='maps'})}
 const meLink=a=>location.origin+'/me/?k='+encodeURIComponent(a.현황키||'');
 function vStores(){
  const f=F.stores,G=['진행 중','정보 덜 받음','새 신청','연락 완료','체험 중','유료','보류','무료 해지','유료 해지','전체'];

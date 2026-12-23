@@ -99,7 +99,7 @@ summary{cursor:pointer;font-weight:700;margin-top:14px;min-height:44px;display:f
  </main>
 </div>
 <script src="/assets/gn-api.js"></script>
-<script src="/assets/map-core.js"></script>
+<script src="/assets/map-core.js?v=2"></script>
 <script>
 {
 const $=i=>document.getElementById(i),G=GNMap,esc=x=>String(x==null?'':x).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
@@ -140,6 +140,7 @@ $('form').onsubmit=async e=>{e.preventDefault();const s=read(),bad=[[!s.name,'na
   const r=await send({action:'mapSave',k:key,consent:true,data:s,cert});if(!r.ok)throw new Error(r.error);
   dirty=false;hadCert=hadCert||!!cert;const x={...s,cert:hadCert,consentAt:'y'},m=[...new Set(G.MAPS.flatMap(y=>G.missing(x,y.k)))];
   $('dtext').textContent=m.length?'나중에 이것만 더 보내 주세요: '+m.join(', ')+'. 나머지는 먼저 준비할게요.':'이제 저희가 등록을 시작해요. 인증할 때 맞춰 연락드릴게요.';
+  if(r.dates&&r.dates.due)$('dtext').textContent+=' 처리 예정일은 '+ +r.dates.due.slice(5,7)+'월 '+ +r.dates.due.slice(8,10)+'일이에요. 그날까지 등록을 넣어 드리고, 지도 회사 확인에 며칠 더 걸릴 수 있어요.';
   $('form').hidden=true;$('done').hidden=false;$('done').focus();scrollTo(0,0);b.textContent='고친 내용 다시 보내기'}
  catch(x){$('err').textContent=(x.message&&/[가-힣]/.test(x.message)?x.message:'보내지 못했어요')+'. 적은 내용은 그대로 있으니 다시 눌러 주세요.';b.textContent=old}
  b.disabled=false};
