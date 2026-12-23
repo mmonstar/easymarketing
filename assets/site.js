@@ -59,7 +59,7 @@ let mode='',A={};
 const say=(h,c='bm')=>{const d=document.createElement('div');d.className=c;if(c==='um')d.textContent=h;else d.innerHTML=h;cbl.appendChild(d);cbl.scrollTop=cbl.scrollHeight;return d};
 const esc=x=>String(x).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const qr=a=>say('<div class="qr">'+a.map(x=>'<button type="button" data-q="'+esc(x)+'">'+esc(x)+'</button>').join('')+'</div>');
-const menu=()=>{mode='';say('무엇을 도와드릴까요?');qr(['서비스 신청하기','부가 서비스 신청','사진·문구 보내기','내 가게 현황','궁금한 점'])};
+const menu=()=>{mode='';say('무엇을 도와드릴까요?');qr(['서비스 신청하기','부가 서비스 신청','사진·문구 보내기','고객페이지','궁금한 점'])};
 function start(){if(cbl.children.length)return;say('안녕하세요, 가게나와 Store 매니저예요. 관리 페이지 없이 여기서 신청하고, 홍보할 사진과 문구도 보내실 수 있어요.');menu()}
 function openCb(){cb.classList.add('on');fab.style.display='none';fab.setAttribute('aria-expanded','true');start();inp.focus()}
 function closeCb(){cb.classList.remove('on');fab.style.display='';fab.setAttribute('aria-expanded','false');fab.focus()}
@@ -78,7 +78,7 @@ async function send(){
   A.done=r.id;
   if(A.up&&!A.tpl)say('<b>'+esc(A.up)+'</b> 신청이 접수됐어요. 접수번호 <b>'+esc(r.id)+'</b>. 담당자가 '+esc(A.p.replace(/^(\d{3})(\d{3,4})(\d{4})$/,'$1-$2-$3'))+'로 연락드려 필요한 사진과 주소를 여쭤볼게요. 결제는 확인 뒤에 안내해요.');
   else say('<b>'+esc(A.n)+'</b> 신청이 접수됐어요. 접수번호 <b>'+esc(r.id)+'</b>. 오늘 안에 gagenawa.oposs.workers.dev/'+esc(A.n.replace(/\s/g,''))+' 홈페이지를 만들어 카톡으로 보내 드릴게요. 7일은 무료예요. 끝나기 3일 전에 계속 쓰실지 여쭤보고, 동의하신 경우에만 월 19,900원(부가세 별도)으로 이어져요. 홈페이지 포함, 도메인 구매비는 별도예요.');
-  if(r.k)say('진행 상황은 <a href="/me/?k='+encodeURIComponent(r.k)+'">내 가게 현황</a>에서 언제든 볼 수 있어요. 같은 링크를 카톡으로도 보내 드려요.');
+  if(r.k)say('진행 상황은 <a href="/me/?k='+encodeURIComponent(r.k)+'">고객페이지</a>에서 언제든 볼 수 있어요. 같은 링크를 카톡으로도 보내 드려요.');
   qr(['사진·문구 보내기','부가 서비스 신청','처음으로']);
  }catch(e){w.remove();say('연결이 잠깐 끊겼어요. 다시 눌러 주세요.');qr(['다시 접수하기','처음으로'])}
 }
@@ -96,7 +96,7 @@ function act(x){
  say(x,'um');
  if(x==='서비스 신청하기'){mode='name';A={p:A.p};return say('좋아요. 가게 이름이 뭐예요?')}
  if(x==='사진·문구 보내기'){if(live()&&!A.p&&!GN.myKey())return askPhone('photo');mode='photo';return say('홍보하고 싶은 사진은 아래 📷 버튼으로, 알리고 싶은 말은 그냥 적어 주세요. 예) “이번 주 들기름 새로 짰어요”')}
- if(x==='내 가게 현황'){mode='';const k=live()&&GN.myKey();if(k){say('<a href="/me/?k='+encodeURIComponent(k)+'">내 가게 현황 열기</a>. 신청 상태, 무료 체험 남은 날, 보낸 사진이 반영됐는지 볼 수 있어요.');return qr(['처음으로'])}say('신청하신 뒤 카톡으로 보내 드린 ‘내 가게 현황’ 링크를 누르면 볼 수 있어요. 아직 신청 전이면 먼저 신청해 주세요.');return qr(['서비스 신청하기','처음으로'])}
+ if(x==='고객페이지'){mode='';const k=live()&&GN.myKey();if(k){say('<a href="/me/?k='+encodeURIComponent(k)+'">고객페이지 열기</a>. 신청 상태, 무료 체험 남은 날, 보낸 사진이 반영됐는지 볼 수 있어요.');return qr(['처음으로'])}say('신청하신 뒤 카톡으로 보내 드린 ‘고객페이지’ 링크를 누르면 볼 수 있어요. 아직 신청 전이면 먼저 신청해 주세요.');return qr(['서비스 신청하기','처음으로'])}
  if(x==='궁금한 점'){mode='';say('자주 묻는 질문이에요.');return qr(['얼마예요?','AI에 꼭 나와요?','처음으로'])}
  if(x==='얼마예요?'){say('7일은 무료예요. 끝나기 3일 전에 계속 쓰실지 여쭤보고, 동의하신 경우에만 월 19,900원(부가세 별도)으로 이어져요. 홈페이지와 지도등록 대행이 포함된 값이고 약정은 없어요. 우리 가게만의 도메인을 원하시면 구매비는 별도예요.');return qr(['서비스 신청하기','처음으로'])}
  if(x==='AI에 꼭 나와요?'){say('우리 가게가 AI 답에 나올 때까지 반복해서 처리해요. 매주 직접 물어보고, 안 나온 질문은 지도·홈페이지 정보를 보완해서 다시 확인해요. 그 과정과 결과를 매주 카톡으로 보여 드려요.');return qr(['서비스 신청하기','처음으로'])}

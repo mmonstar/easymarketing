@@ -478,7 +478,7 @@ apply(){
 },
 done(){
   return `<h1 style="margin-top:32px">신청이 접수됐어요</h1>
-  <div class="card">${S.applyId?`<p style="margin:0 0 8px">접수번호 <strong>${esc(S.applyId)}</strong></p>${getTpl()?`<p style="margin:0 0 8px">홈페이지 디자인 <strong>${getTpl()}</strong></p>`:''}<p style="margin:0 0 8px">${esc(S.who||'사장님')}, 오늘 안에 무료 가게 홈페이지를 만들어 ${esc(S.phone)} 카톡으로 보내 드릴게요. 궁금한 건 그 카톡이나 첫 화면의 Store 매니저 채팅으로 물어보세요.</p>${GN.myKey()?`<p style="margin:0 0 8px"><a class="btn pink" href="../me/?k=${encodeURIComponent(GN.myKey())}">내 가게 현황 보기</a></p>`:''}`:`<p style="margin:0 0 8px">${esc(S.who||'사장님')}, 전체 결과를 알림톡으로 보내드릴게요. (데모라 실제로 보내지 않아요)</p>`}
+  <div class="card">${S.applyId?`<p style="margin:0 0 8px">접수번호 <strong>${esc(S.applyId)}</strong></p>${getTpl()?`<p style="margin:0 0 8px">홈페이지 디자인 <strong>${getTpl()}</strong></p>`:''}<p style="margin:0 0 8px">${esc(S.who||'사장님')}, 오늘 안에 무료 가게 홈페이지를 만들어 ${esc(S.phone)} 카톡으로 보내 드릴게요. 궁금한 건 그 카톡이나 첫 화면의 Store 매니저 채팅으로 물어보세요.</p>${GN.myKey()?`<p style="margin:0 0 8px"><a class="btn pink" href="../me/?k=${encodeURIComponent(GN.myKey())}">고객페이지 보기</a></p>`:''}`:`<p style="margin:0 0 8px">${esc(S.who||'사장님')}, 전체 결과를 알림톡으로 보내드릴게요. (데모라 실제로 보내지 않아요)</p>`}
   <p class="hint" style="margin:0 0 16px">7일 무료 기간이 끝나기 3일 전에 계속 쓰실지 여쭤볼게요.</p>
   <button class="btn" data-go="page">내 가게 페이지 보기</button>
   <p class="note"><button class="link" id="restart">처음부터 다시 보기</button></p></div>`;
