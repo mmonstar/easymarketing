@@ -92,6 +92,7 @@ const won=n=>Number(n||0).toLocaleString('ko-KR');
 const nextMon=()=>{let d=today();while(new Date(d+'T00:00:00Z').getUTCDay()!==1)d=addD(d,1);return d};
 const DEMO=/[?&]demo/.test(location.search)||window.GN_FORCE_DEMO;
 const q=new URLSearchParams(location.search).get('k')||'';
+const NEW=new URLSearchParams(location.search).has('new');
 const k=DEMO?'demo':(q||GN.myKey());
 if(q&&!DEMO){GN.saveKey(q);history.replaceState(null,'',location.pathname)}
 function msg(h){app.innerHTML='<div class="card">'+h+'</div>'}
@@ -143,7 +144,8 @@ function todo(r){const L=[];
 function upCard(r){const u=r.upgrade;if(!u||!u.need||r.상태==='해지')return '';
  return u.sentAt?`<div class="card"><h2>홈페이지 업그레이드</h2><p style="margin:0">${md(u.sentAt.slice(0,10))}에 내용을 잘 받았어요. 먼저 만들어 본 화면을 카톡으로 보여 드릴게요.</p><div class="row"><a class="btn" href="upgrade/">보낸 내용 고치기</a></div></div>`
   :`<div class="card"><h2>홈페이지 업그레이드</h2><p style="margin:0">새 홈페이지에 넣을 내용을 7가지만 알려 주세요. 대부분 눌러서 고르고, 가게 사진도 바로 올릴 수 있어요.</p><div class="row"><a class="btn p" href="upgrade/">알려 주러 가기</a></div></div>`}
-function vHome(r){
+function vHome(r){if(NEW)return `<div class="card" style="background:var(--soft)"><h2>신청 고맙습니다!</h2><p style="margin:0">이제 여기서 진행 상황을 보실 수 있어요. 오늘 안에 무료 홈페이지를 만들어 카톡으로 보내 드릴게요. 아래 탭은 천천히 둘러보셔도 돼요.</p></div>`+home(r);return home(r)}
+function home(r){
  const i=ORDER.indexOf(r.상태),n=dd(r.유료전환일),fee=r.월요금||19900;let now='';
  if(r.상태==='새 신청')now='<p class="big">신청을 받았어요</p><p style="margin:0">무료 가게 홈페이지를 만들어 카톡으로 보내 드려요.</p>';
  else if(r.상태==='연락 완료')now='<p class="big">홈페이지를 준비하고 있어요</p><p style="margin:0">완성되면 카톡으로 링크를 보내 드리고, 그날부터 7일 무료 체험이 시작돼요.</p>';
