@@ -1,7 +1,8 @@
-// 가게나와 사이트 워커: 정적 파일은 그대로 내보내고, /kakao 와 /api/tmap 만 처리합니다.
+// 가게나와 사이트 워커: 정적 파일은 그대로 내보내고, /store/가게이름(기본 홈페이지), /kakao, /api/tmap 만 처리합니다.
 // /kakao = 카카오톡 채널 챗봇(챗봇 관리자센터) 스킬 주소.
 // 사장님이 채널에 보낸 말·사진을 구글 시트 '요청' 탭에 저장하고 대표에게 알림 메일을 보냅니다.
 // 카카오는 5초 안에 답을 받아야 해서, 먼저 '받았어요'로 답하고 저장은 뒤에서 합니다.
+import { TPL, fromApply, storePage } from './store-page.js';
 const API = 'https://script.google.com/macros/s/AKfycbw08okSrQ7a890nRCkGaZEAYYH2ckxcdjx5xtAMCd4w2apOgbNmggWFlQ0nWIYfcz6Zfw/exec';
 
 function reply(text) {
@@ -58,11 +59,33 @@ async function tmap(request, env) {
   } catch (e) { return json({ ok: false, error: '티맵을 찾아보지 못했어요. 다시 눌러 주세요.' }); }
 }
 
+// 신청하면 자동으로 생기는 기본 홈페이지. 직접 만든 페이지(store/ 폴더)가 있으면 그것이 먼저 나옵니다.
+const pages = new Map(); // 1분 동안 기억해 구글 서버를 덜 부름
+async function store(url) {
+  const say = (t, status) => new Response(t, { status, headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' } });
+  let slug; try { slug = decodeURIComponent(url.pathname.slice(7)).replace(/\/$/, ''); } catch (e) { slug = ''; }
+  if (!slug || slug.length > 80) return say('아직 없는 홈페이지예요', 404);
+  let c = pages.get(slug);
+  if (!c || c.exp < Date.now()) {
+    try {
+      const r = await (await fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: 'page', slug }) })).json();
+      if (pages.size > 500) pages.clear();
+      pages.set(slug, c = { r, exp: Date.now() + 6e4 });
+    } catch (e) { if (!c) return say('잠깐 연결이 안 돼요. 잠시 뒤 다시 열어 주세요', 503); }
+  }
+  if (!c.r.ok) return say('아직 없는 홈페이지예요', 404);
+  return storePage(fromApply(c.r.page), TPL[c.r.page['홈페이지디자인']] || 't3', c.r.done, url.origin + '/store/' + encodeURIComponent(slug));
+}
+
 export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
     if (url.pathname.startsWith('/assets/video/')) return video(request, env);
     if (url.pathname === '/api/tmap') return tmap(request, env);
+    if (url.pathname.startsWith('/store/') && request.method === 'GET') {
+      const r = await env.ASSETS.fetch(request);
+      return r.status === 404 ? store(url) : r;
+    }
     if (url.pathname === '/kakao') {
       if (request.method !== 'POST') return new Response('ok');
       let body;
