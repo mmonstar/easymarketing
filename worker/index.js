@@ -9,9 +9,26 @@ function reply(text) {
     { headers: { 'Content-Type': 'application/json; charset=utf-8' } });
 }
 
+// 아이폰 사파리는 영상을 조각(Range)으로 요청하는데, 정적 파일 응답은 조각을 지원하지 않아 여기서 잘라 보냅니다.
+async function video(request, env) {
+  const res = await env.ASSETS.fetch(new Request(request.url, { method: request.method }));
+  const m = /^bytes=(\d*)-(\d*)$/.exec(request.headers.get('Range') || '');
+  const headers = new Headers(res.headers);
+  headers.set('Accept-Ranges', 'bytes');
+  if (!res.ok || request.method !== 'GET' || !m || (!m[1] && !m[2])) return new Response(res.body, { status: res.status, headers });
+  const buf = await res.arrayBuffer(), size = buf.byteLength;
+  const start = m[1] ? +m[1] : Math.max(0, size - m[2]);
+  const end = m[1] && m[2] ? Math.min(+m[2], size - 1) : size - 1;
+  if (start > end) return new Response(null, { status: 416, headers: { 'Content-Range': `bytes */${size}` } });
+  headers.set('Content-Range', `bytes ${start}-${end}/${size}`);
+  headers.set('Content-Length', String(end - start + 1));
+  return new Response(buf.slice(start, end + 1), { status: 206, headers });
+}
+
 export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
+    if (url.pathname.startsWith('/assets/video/')) return video(request, env);
     if (url.pathname === '/kakao') {
       if (request.method !== 'POST') return new Response('ok');
       let body;
