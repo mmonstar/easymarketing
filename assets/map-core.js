@@ -272,6 +272,6 @@
   }
   // 구글 API 신청 가능일: 인증된 프로필이 60일 넘게 운영되어야 함
   const googleApiDay = verified => addDays(verified, 61);
-  const api = { MAPS, DAYS, STATES, telKind, telFmt, hoursText, describe, fields, missing, warnings, state, path, setState, steps, current, tick, untick, match, dates, next, message, googleLocation, googleApiDay, addBiz, addDays };
+  const api = { MAPS, DAYS, STATES, DUE, telKind, telFmt, hoursText, describe, fields, missing, warnings, state, path, setState, steps, current, tick, untick, match, dates, next, message, googleLocation, googleApiDay, addBiz, addDays };
   if (typeof module !== 'undefined') module.exports = api; else root.GNMap = api;
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -101,6 +101,7 @@ dialog a.btn{display:inline-flex;align-items:center;color:inherit;text-decoratio
 .xs li::before{content:counter(x);position:absolute;left:9px;top:9px;width:20px;height:20px;border-radius:50%;background:#e6e9ee;text-align:center;font:700 12px/20px sans-serif}
 .xs .done{color:var(--sub)}.xs .done::before{content:'✓';background:#137333;color:#fff}.xs .now{border:2px solid var(--ink)}.xs .now::before{background:var(--ink);color:#fff}
 .xs .hd{display:flex;gap:6px;align-items:center;flex-wrap:wrap}.xs .hd b{flex:1 1 12em}.xs li ul,.xs ul{margin:6px 0;padding-left:16px;list-style:disc}.xs ul li{counter-increment:none;border:0;padding:0;margin:2px 0;position:static}.xs ul li::before{content:none}
+#xman ol,#xman ul{margin:6px 0;padding-left:20px}#xman li{margin:4px 0}#xman details{border:1px solid var(--line);border-radius:6px;padding:8px 10px}#xman h3{border:0;margin:8px 0 0;padding:0}
 .xs .go{margin-top:10px}.xs .go .btn{min-height:38px;height:auto;padding:4px 14px}.ours input{height:30px;border:1px solid #c5cad3;border-radius:5px;padding:0 6px}.ours small{display:block;color:var(--sub)}
 </style>
 </head>
@@ -127,8 +128,8 @@ dialog a.btn{display:inline-flex;align-items:center;color:inherit;text-decoratio
 <div class="sbar hide" id="sbar" role="status" aria-live="polite"></div><div class="toast" id="toast" role="status"></div>
 
 <script src="../assets/gn-api.js"></script>
-<script src="../assets/map-core.js?v=3"></script>
-<script src="map.js?v=3"></script>
+<script src="../assets/map-core.js?v=4"></script>
+<script src="map.js?v=4"></script>
 <script>
 (function(){
 const $=i=>document.getElementById(i);

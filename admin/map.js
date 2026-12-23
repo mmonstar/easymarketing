@@ -39,7 +39,7 @@ window.GNMapAdmin={async draw(ctx){X=ctx;T=ctx.today;
   catch(e){if(ctx.live())ctx.el.innerHTML='<p class="err">지도등록 자료를 불러오지 못했어요. 위 새로고침을 눌러 주세요. ('+esc(e.message)+')</p>';return}}
  S=stores(RAW);if(ctx.live()){table();scan()}if(dlg.open&&!typing())panel()}};
 function table(){const N=S.map(s=>[s,G.next(s,T),G.dates(s,T)]),c=k=>k==='늦음'?N.filter(x=>x[2].late).length:k?N.filter(x=>x[1].who===k).length:N.length;
- X.el.innerHTML=`<div class="tool">${['','늦음'].concat(W).map(k=>`<button type="button" class="btn ${flt===k?'p':''}" data-xf="${k}">${k?WN[k]:'전체'} ${c(k)}</button>`).join('')}<input type="search" id="xq" placeholder="가게 찾기" aria-label="가게 찾기" value="${esc(find)}"><a class="l" href="${MANUAL}" target="_blank" rel="noopener">대행 매뉴얼</a></div>
+ X.el.innerHTML=`<div class="tool">${['','늦음'].concat(W).map(k=>`<button type="button" class="btn ${flt===k?'p':''}" data-xf="${k}">${k?WN[k]:'전체'} ${c(k)}</button>`).join('')}<input type="search" id="xq" placeholder="가게 찾기" aria-label="가게 찾기" value="${esc(find)}"><button type="button" class="btn" data-xman="">대행 매뉴얼</button></div>
  <div class="wrap"><table><thead><tr><th>가게</th><th>지금 할 일</th><th>차례</th><th>신청일</th><th>처리 예정일</th><th>완료일</th>${G.MAPS.map(m=>`<th>${m.n}</th>`).join('')}<th>접수번호</th></tr></thead><tbody id="xb"></tbody></table></div>
  <div class="box" style="margin-top:10px"><h3>구글 자동 등록 준비</h3><p>구글에서 인증받고 60일이 넘은 가게가 하나 있어야 공식 자동 등록 기능을 신청할 수 있어요. 베타 첫 가게는 구글부터 등록하고, 그 가게 구글 정보에 홈페이지 주소를 넣어 주세요.</p><p>${gday()}</p></div>`;rows(N)}
 function gday(){const d=S.map(s=>((s.prog||{}).google||{})).filter(p=>p.st==='완료'&&p.at).map(p=>p.at).sort()[0];return d?`<b>${G.googleApiDay(d)}부터 신청할 수 있어요.</b> (가장 먼저 완료한 가게: ${d})`:'아직 구글 등록을 마친 가게가 없어요.'}
@@ -62,7 +62,7 @@ function body(s,x,F){const p=(s.prog||{})[cm]||{},mi=G.missing(s,cm),C=x.copy?F.
  ${x.memo?`<label>보류 사유<textarea id="xmemo" maxlength="300">${esc(p.memo)}</textarea></label>`:''}
  ${x.auto?'':`<div class="row go">${x.pick?x.pick.map(o=>`<button class="btn p" data-xt="${x.id}" data-v="${o[0]}">${o[1]}</button>`).join(''):`<button class="btn p" data-xt="${x.id}">${x.btn||'했어요'}</button>`}</div>`}`}
 function panel(){const s=cur();if(!s)return dlg.close();const m=G.MAPS.find(x=>x.k===cm),F=G.fields(s,cm),w=G.warnings(s),t=G.state(s,cm),p=(s.prog||{})[cm]||{},L=G.steps(s,cm),now=t==='완료'?null:L.find(x=>!x.done),d=G.dates(s,T),top=dlg.scrollTop;
- dlg.innerHTML=`<div class="row" style="justify-content:space-between"><h2 id="dn">${esc(s.name)}</h2><span class="row"><span id="xsv" class="psave ${save[1]}" role="status">${esc(save[0])}</span><button class="btn" data-xa="x">닫기</button></span></div>
+ dlg.innerHTML=`<div class="row" style="justify-content:space-between"><h2 id="dn">${esc(s.name)}</h2><span class="row"><span id="xsv" class="psave ${save[1]}" role="status">${esc(save[0])}</span><button class="btn" data-xman="${cm}">매뉴얼</button><button class="btn" data-xa="x">닫기</button></span></div>
  <div class="xd"><div><small>신청일</small><b>${d.req||'신청 전'}</b></div><div><label for="xdue"><small>처리 예정일 ${left(d)}</small></label>${d.req?`<input type="date" id="xdue" value="${d.due}" ${d.done?'disabled':''}>`:'<b>-</b>'}</div><div><small>완료일</small><b>${d.done||'-'}</b></div></div>
  ${d.req?`<details class="c"><summary>${d.done?'완료 안내':'신청일·예정일 안내'} 카톡 보기</summary><div class="msg">${esc(G.message(s,d.done?'결과':'일정'))}</div><button class="btn" data-xg="${d.done?'결과':'일정'}">카톡 문구 복사</button></details>`:''}
  ${w.length?`<div class="wn">${w.map(esc).join('<br>')}</div>`:''}
@@ -72,6 +72,19 @@ function panel(){const s=cur();if(!s)return dlg.close();const m=G.MAPS.find(x=>x
  <details class="c" ${open==='all'?'open':''}><summary data-xall>${m.n}에 넣을 내용 모두 보기</summary><button class="btn" data-xa="all" style="margin-top:6px">전체 복사</button>${F.map(fd).join('')}</details>
  <details class="c"><summary>단계 없이 상태만 바꾸기</summary><p class="small">이미 등록돼 있거나 다른 곳에서 처리한 지도에 쓰세요.</p><div class="row">${G.STATES.map(x=>`<button class="btn" data-xs="${x}" aria-pressed="${t===x}">${x}</button>`).join('')}<button class="btn" data-xs="">이 지도 처음부터</button></div></details>`;dlg.scrollTop=top}
 
+/* 대행 매뉴얼: 지도별 순서는 처리 화면과 같은 G.steps에서 만들어 늘 같다. 이 파일은 누구나 주소로 열 수 있으니 내부 이야기나 키는 적지 않는다(자세한 문서는 MANUAL 링크) */
+const VARI=[['naver','지도에 없는 가게',{find:'없음'}],['naver','이미 있는 가게',{find:'있음',own:'모름'}],['kakao','',{}],['google','',{}],['google','다른 사람이 관리하는 가게',{find:'다른사람'}],['tmap','',{}]];
+function manual(k){const L=(t,a,o)=>`<details class="c" ${o?'open':''}><summary><b>${t}</b></summary>${a}</details>`,ol=a=>`<ol>${a.map(x=>`<li>${x}</li>`).join('')}</ol>`;
+ man.innerHTML=`<div class="row" style="justify-content:space-between"><h2 id="mn">지도등록 대행 매뉴얼</h2><button class="btn" data-xmc="1">닫기</button></div>
+ <p>자료를 받은 날부터 ${G.DUE}일 안에 네 지도에 등록을 넣어요. 가게를 누르면 아래 순서가 단계로 나와요.</p>
+ ${L('요청이 들어온 날',ol(['신청일과 처리 예정일을 보고, 안내 카톡을 복사해 보내요.','빠진 자료가 있으면 자료 안내 카톡을 보내요.','자료가 다 있는 지도부터 바로 넣어요. 하나가 막혀도 나머지는 먼저 해요.','사장님과 통화가 필요하면 네이버와 구글 인증을 한 번에 끝내요.','카카오맵을 먼저 넣고, 티맵은 나오는지 본 뒤 없을 때만 넣어요.']),!k)}
+ ${L('지킬 것','<ul><li>네이버, 카카오, 구글 비밀번호는 받지 않아요.</li><li>지도 순위나 AI 노출은 약속하지 않아요. 약속하는 것은 등록을 넣는 날이에요.</li><li>지도 회사 심사에 며칠 더 걸릴 수 있다고 같이 알려요.</li><li>서비스를 그만두시면 7영업일 안에 관리 권한을 돌려드려요.</li></ul>',!k)}
+ ${G.MAPS.map(m=>L(m.n,VARI.filter(v=>v[0]===m.k).map(([,t,o])=>{const st=G.steps({name:'가게',tel:'0311234567',prog:{[m.k]:{steps:Object.fromEntries(Object.entries(o).map(([a,b])=>[a,b+' '+T]))}}},m.k).filter(x=>x.id!=='data');return(t?`<h3>${t}</h3>`:'')+`<ol>${st.map(x=>`<li><b>${esc(x.t)}</b>${x.who==='사장님'?' <span class="tag">사장님과 함께</span>':''}<ul>${x.do.map(d=>`<li>${esc(d)}</li>`).join('')}</ul></li>`).join('')}</ol>`}).join(''),k===m.k)).join('')}
+ ${L('보류됐을 때',ol(['결과 단계에서 ‘보류됐어요’를 눌러요. 사유를 적는 칸이 열려요.','네이버는 내 업체, 카카오는 매장 관리 이력, 구글은 비즈니스 프로필에서 사유를 봐요.','고쳐서 낸 뒤 ‘다시 냈어요’를 눌러요. 확인할 날이 새로 잡혀요.']))}
+ ${L('모두 끝나면',ol(['완료일이 저절로 적히고 고객페이지에도 보여요.','완료 안내 카톡을 복사해 보내요.','사업자등록증 사진은 저절로 휴지통으로 가고 30일 뒤 완전히 지워져요.']))}
+ <p><a class="l" href="${MANUAL}" target="_blank" rel="noopener">자세한 매뉴얼 문서 열기</a> <span class="small">보류 사유 표, 티맵 키 넣는 법, 참고한 자료</span></p>`;
+ if(!man.open)man.showModal();man.scrollTop=0;const o=k&&man.querySelector('details[open]');if(o)o.scrollIntoView({block:'start'})}
+const man=document.createElement('dialog');man.id='xman';man.setAttribute('aria-labelledby','mn');document.body.append(man);
 const dlg=document.createElement('dialog');dlg.id='xdlg';dlg.setAttribute('aria-labelledby','dn');document.body.append(dlg);
 // 창이 떠 있으면 화면 아래 알림이 가려져서 창 안에 저장 상태를 보여 준다
 const note=(t,c)=>{save=[t,c||''];const e=$('xsv');if(e){e.textContent=t;e.className='psave '+save[1]}};
@@ -92,6 +105,8 @@ document.addEventListener('change',e=>{const t=e.target;
  if(t.id==='xdue'&&/^\d{4}-\d\d-\d\d$/.test(t.value)){const s=clone(cur());s.prog._={req:G.dates(s,T).req,due:t.value};put(s,s.prog,{due:t.value})}
  else if(t.dataset&&t.dataset.xu){try{localStorage.setItem('gn_map_ours',JSON.stringify(Object.assign(ours(),{[t.dataset.xu]:t.value.trim()})))}catch(x){}S=stores(RAW);panel()}});
 document.addEventListener('click',e=>{
+ const mb=e.target.closest('[data-xman]');if(mb)return manual(mb.dataset.xman);
+ if(e.target===man||e.target.closest('[data-xmc]'))return man.close();
  const o=e.target.closest('[data-xo],[data-xf]');
  if(o&&'xf' in o.dataset){flt=o.dataset.xf;return table()}
  if(o){e.preventDefault();cid=o.dataset.xo;const s=cur(),rank=k=>{const t=G.state(s,k),p=(s.prog||{})[k]||{};return t==='보류'||(t==='심사 중'&&p.next<=T)?0:t==='마무리'||t==='제출 준비'?1:t==='인증 대기'?2:t==='완료'?9:3};
