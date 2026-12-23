@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>지도등록 맡기기 · 가게나와</title>
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Noto+Sans+KR:wght@400;500;700;900&display=swap">
+<style>
+:root{color-scheme:light;--y:#ffe14d;--bg:#fffaf0;--ink:#111;--pink:#e0145f;--sub:#5c5c5c;--soft:#fff3b8;--line:#dde1e7;--ok:#0f7b4f;--warn:#c0281b}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Noto Sans KR",system-ui,sans-serif;word-break:keep-all;overflow-x:clip}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--pink);outline-offset:2px}
+[hidden]{display:none!important}
+/* 사장님 화면: 지금 사이트의 '내 가게 현황'과 같은 모양 */
+#own h1,#own h2,.brand{font-family:"Black Han Sans","Noto Sans KR",sans-serif;font-weight:400;margin:0;line-height:1.2}
+.top{background:var(--y);border-bottom:2.5px solid #111}
+.w{max-width:640px;margin:0 auto;padding:0 18px}
+.top .w{display:flex;gap:10px;align-items:center;padding-block:14px}.brand{font-size:24px}
+#own h1{font-size:34px;margin:24px 0 6px}
+#own h2{font-size:22px;margin-bottom:8px}
+.card{background:#fff;border:2.5px solid #111;border-radius:14px;box-shadow:4px 4px 0 #111;padding:18px;margin:18px 0}
+.muted{color:var(--sub);font-size:15px;margin:0 0 10px}
+.f{display:block;font-weight:700;margin:12px 0 0}
+.f small{font-weight:400;color:var(--sub);font-size:14px}
+#own input:not([type=checkbox],[type=radio],[type=file]),#own select,#own textarea{width:100%;min-height:48px;border:2px solid #999;border-radius:10px;padding:8px 12px;background:#fff;font-weight:400;margin-top:4px}
+.mp{display:grid;grid-template-columns:5em minmax(0,1fr);align-items:center;gap:8px;padding:6px 0;border-top:1.5px solid #eee5c9}
+.mp:first-of-type{border-top:0}
+.seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.seg label{position:relative;display:flex;align-items:center;justify-content:center;min-height:44px;border:2px solid #bbb;border-radius:10px;cursor:pointer;font-size:15px;text-align:center}
+.seg input{position:absolute;opacity:0}
+.seg label:has(:checked){background:var(--soft);border-color:#111;font-weight:700}
+.seg label:has(:focus-visible){outline:3px solid var(--pink)}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.it{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:8px}
+.big{display:flex;width:100%;min-height:54px;align-items:center;justify-content:center;border-radius:12px;border:2px solid var(--pink);background:var(--pink);color:#fff;font-weight:900;font-size:18px;cursor:pointer}
+.line{display:inline-flex;min-height:48px;align-items:center;border:2px solid #111;border-radius:12px;padding:0 16px;font-weight:900;background:#fff;cursor:pointer}
+#cert{position:absolute;opacity:0;width:1px;height:1px}
+.line:has(+ :focus-visible){outline:3px solid var(--pink)}
+canvas{display:block;width:100%;border:2px solid #111;border-radius:8px;margin:10px 0;touch-action:none;cursor:crosshair}
+.chk{display:flex;gap:10px;align-items:flex-start;margin-top:12px}.chk input{width:24px;height:24px;flex:none;margin:2px 0 0;accent-color:var(--pink)}
+.agree{background:var(--soft);border:1.5px dashed #111;border-radius:10px;padding:12px;font-size:15px}
+.agree ul{margin:6px 0 0;padding-left:20px}
+summary{cursor:pointer;font-weight:700;margin-top:14px;min-height:44px;display:flex;align-items:center;border:2px solid #bbb;border-radius:10px;padding:6px 12px}
+.err{color:#b42318;font-weight:700;margin:8px 0;min-height:1.6em}
+.brand{color:inherit;text-decoration:none}
+</style>
+</head>
+<body>
+<div id="own">
+ <div class="top"><div class="w"><a class="brand" href="/">가게나와</a><b>지도등록 맡기기</b></div></div>
+ <main class="w">
+ <div id="msg" class="card" role="status"><p class="muted" style="margin:0">불러오는 중이에요…</p></div>
+ <form id="form" novalidate hidden>
+  <h1>지도등록, 대신 해 드릴게요</h1>
+  <p class="muted">아래만 보내 주시면 네이버·카카오맵·구글·티맵에 넣을 내용을 저희가 만들고 등록해요. 5분이면 돼요.</p>
+  <section class="card"><h2>1. 지금 지도에 나오나요?</h2><p class="muted">잘 모르시면 그대로 두세요. 저희가 찾아볼게요.</p><div id="has"></div></section>
+  <section class="card"><h2>2. 가게 정보</h2><p class="muted">신청 때 적은 내용은 미리 채워 두었어요.</p>
+   <label class="f">간판에 적힌 가게 이름<input id="name" autocomplete="organization"></label>
+   <label class="f">주소<input id="addr" ></label>
+   <label class="f">층·호수 <small>없으면 비워 두세요</small><input id="addr2" ></label>
+   <label class="f">가게 대표 전화 <small>인증 전화가 이 번호로 와요</small><input id="tel" type="tel" inputmode="tel" placeholder="예) 031-123-4567"></label>
+   <label class="f">업종<input id="cat" ></label>
+   <div class="two"><label class="f">평일 여는 시간<input id="wo" type="time" value="10:00"></label><label class="f">평일 닫는 시간<input id="wc" type="time" value="20:00"></label></div>
+   <div class="two"><label class="f">주말 여는 시간<input id="eo" type="time" value="10:00"></label><label class="f">주말 닫는 시간<input id="ec" type="time" value="18:00"></label></div>
+   <fieldset style="border:0;padding:0;margin:12px 0 0"><legend class="f" style="margin:0">쉬는 요일</legend><div class="seg" id="off" style="grid-template-columns:repeat(7,minmax(0,1fr));margin-top:4px"></div></fieldset>
+   <div class="f">대표 상품과 가격 <small>1개 이상</small></div>
+   <div class="it"><input id="i1" aria-label="상품 1" placeholder="상품 이름"><input id="p1" aria-label="가격 1" inputmode="numeric" placeholder="가격(원)"></div>
+   <div class="it"><input id="i2" aria-label="상품 2" placeholder="상품 이름"><input id="p2" aria-label="가격 2" inputmode="numeric" placeholder="가격(원)"></div>
+   <div class="it"><input id="i3" aria-label="상품 3" placeholder="상품 이름"><input id="p3" aria-label="가격 3" inputmode="numeric" placeholder="가격(원)"></div>
+   <details><summary>더 적으면 좋은 것 (주차, 찾아오는 길 등 4가지)</summary>
+   <label class="f">쉬는 날 더 알릴 것 <small>선택</small><input id="closed" placeholder="예) 설날·추석 당일 휴무"></label>
+   <label class="f">가게 자랑 한 줄 <small>선택</small><input id="intro" maxlength="50" placeholder="예) 매일 새벽 육수를 직접 끓여요"></label>
+   <label class="f">주차 <small>선택</small><input id="parking" placeholder="예) 가게 앞 2대"></label>
+   <label class="f">찾아오는 길 <small>선택</small><textarea id="way" rows="2" maxlength="500" placeholder="예) 시장 정문에서 첫 번째 골목"></textarea></label>
+   </details>
+  </section>
+  <section class="card"><h2>3. 사업자등록증</h2><p class="muted">네이버와 카카오맵 등록에 필요해요. 등록이 모두 끝나면 지워요.</p>
+   <p id="had" hidden><b>전에 보내신 사진이 있어요.</b> 바꿀 때만 다시 골라 주세요.</p>
+   <label class="line" for="cert">사진 고르기</label><input id="cert" type="file" accept="image/*">
+   <div id="mask" hidden><p style="margin:10px 0 0"><b>주민등록번호가 보이면 손가락으로 문질러 가려 주세요.</b> 네모로 까맣게 가려져요.</p><canvas id="cv" aria-label="사업자등록증 사진. 끌어서 가리기"></canvas><button type="button" class="line" id="undo">가린 것 하나 지우기</button>
+   <label class="chk"><input type="checkbox" id="masked" data-keep><span>주민등록번호 뒷자리가 안 보이는 걸 확인했어요</span></label></div>
+  </section>
+  <section class="card"><h2>4. 가게 주인으로 등록할 계정</h2><p class="muted">등록한 가게의 주인은 사장님이에요. <b>비밀번호는 받지 않아요.</b></p>
+   <label class="f">네이버 아이디<input id="naverId" autocomplete="off" autocapitalize="off"></label>
+   <label class="f">구글 이메일<input id="gmail" type="email" autocomplete="email" placeholder="예) name@gmail.com"></label>
+   <label class="f">같이 인증하기 편한 시간 <small>전화 인증과 가게 영상 찍기, 10분쯤</small><input id="slot" placeholder="예) 평일 오후 2~4시"></label>
+  </section>
+  <section class="card"><h2>5. 대행 동의</h2>
+   <div class="agree">가게나와(엠몬스타)가 네이버, 카카오맵, 구글, 티맵에 우리 가게 정보를 대신 등록하고 고치는 데 동의해요.<ul><li>가게 정보의 주인은 사장님이에요. 그만두시면 7영업일 안에 관리 권한을 돌려드려요.</li><li>사업자등록증은 지도등록에만 쓰고, 등록이 모두 끝나면 지워요.</li><li>지도등록 자체는 무료예요. 가게나와 요금은 대신 등록하고 관리하는 비용이에요.</li></ul></div>
+   <label class="chk"><input type="checkbox" id="consent"><b>(필수) 위 내용에 동의해요</b></label>
+   <p class="err" id="err" role="alert"></p>
+   <button class="big" id="send">지도등록 맡기기</button>
+  </section>
+ </form>
+ <div id="done" class="card" hidden tabindex="-1"><h2>잘 받았어요</h2><p id="dtext"></p><a class="line" href="/me/" style="color:inherit;text-decoration:none">내 가게 현황으로</a> <button class="line" id="again">다시 고치기</button></div>
+ </main>
+</div>
+<script src="/assets/gn-api.js"></script>
+<script src="/assets/map-core.js"></script>
+<script>
+{
+const $=i=>document.getElementById(i),G=GNMap,esc=x=>String(x==null?'':x).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const wk=(a,b,c,d,off)=>Object.fromEntries(G.DAYS.map(([k],i)=>[k,off.includes(k)?null:i<5?[a,b]:[c,d]]));
+/* 사장님 */
+$('has').innerHTML=G.MAPS.map(m=>`<div class="mp" role="group" aria-label="${m.n}"><b>${m.n}</b><div class="seg">${['있음','없음','모름'].map((v,i)=>`<label><input type="radio" name="h-${m.k}" id="h-${m.k}-${i}" value="${v}" ${i===2?'checked':''}>${['나와요','안 나와요','몰라요'][i]}</label>`).join('')}</div></div>`).join('');
+$('off').innerHTML=G.DAYS.map(([k,n])=>`<label><input type="checkbox" id="off-${k}" >${n}</label>`).join('');
+let img=null,boxes=[],st=null;const cv=$('cv'),cx=cv.getContext('2d');
+const paint=b=>{cx.drawImage(img,0,0,cv.width,cv.height);cx.fillStyle='#000';for(const r of b?[...boxes,b]:boxes)cx.fillRect(...r)};
+$('cert').onchange=e=>{const f=e.target.files[0];if(!f)return;const u=URL.createObjectURL(f),im=new Image();im.onload=()=>{const k=Math.min(1,1600/Math.max(im.width,im.height));cv.width=im.width*k;cv.height=im.height*k;img=im;boxes=[];$('masked').checked=false;$('mask').hidden=false;paint();URL.revokeObjectURL(u)};im.onerror=()=>{$('err').textContent='사진을 열 수 없어요. 다른 사진을 골라 주세요'};im.src=u};
+const pt=e=>{const r=cv.getBoundingClientRect();return[(e.clientX-r.left)*cv.width/r.width,(e.clientY-r.top)*cv.height/r.height]};
+const bx=e=>{const[a,b]=pt(e),m=cv.width*.03;return[Math.min(st[0],a),Math.min(st[1],b)-m/2,Math.abs(a-st[0]),Math.abs(b-st[1])+m]};
+cv.onpointerdown=e=>{st=pt(e);cv.setPointerCapture(e.pointerId)};cv.onpointermove=e=>{if(st)paint(bx(e))};cv.onpointerup=e=>{if(!st)return;const b=bx(e);if(b[2]>4)boxes.push(b);st=null;paint()};cv.onpointercancel=()=>{st=null;paint()};
+$('undo').onclick=()=>{boxes.pop();paint()};
+const v=i=>$(i).value.trim();
+const read=()=>{const off=G.DAYS.map(d=>d[0]).filter(k=>$('off-'+k).checked);
+ return{name:v('name'),addr:v('addr'),addr2:v('addr2'),tel:v('tel'),cat:v('cat'),hours:v('wo')&&v('wc')&&v('eo')&&v('ec')?wk(v('wo'),v('wc'),v('eo'),v('ec'),off):null,closed:v('closed'),items:[1,2,3].map(i=>({n:v('i'+i),p:v('p'+i)})),intro:v('intro'),parking:v('parking'),way:v('way'),naverId:v('naverId'),gmail:v('gmail'),slot:v('slot'),has:Object.fromEntries(G.MAPS.map(m=>[m.k,document.querySelector(`[name=h-${m.k}]:checked`).value]))}};
+const msg=t=>{$('msg').hidden=!t;$('msg').innerHTML=t};
+const send=b=>fetch(GN_API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(b)}).then(r=>r.json());
+let key='',hadCert=false,dirty=false;
+function fill(r){const d=r.data||{},set=(i,x)=>{if(x)$(i).value=x};
+ set('name',d.shop||r.name);set('addr',d.addr||r.addr);set('cat',d.cat||r.cat);for(const i of['addr2','tel','closed','intro','parking','way','naverId','gmail','slot'])set(i,d[i]);
+ (d.items||String(r.products||'').split(',').map(n=>({n:n.trim()}))).slice(0,3).forEach((x,i)=>{set('i'+(i+1),x.n);set('p'+(i+1),x.p)});
+ if(d.hours){const f=a=>a.map(k=>d.hours[k]).find(Boolean),w=f(['mon','tue','wed','thu','fri']),e=f(['sat','sun']);if(w){set('wo',w[0]);set('wc',w[1])}if(e){set('eo',e[0]);set('ec',e[1])}for(const[k]of G.DAYS)$('off-'+k).checked=!d.hours[k]}
+ for(const m of G.MAPS){const h=(d.has||{})[m.k];if(h)document.querySelector(`[name=h-${m.k}][value="${h}"]`).checked=true}
+ hadCert=r.cert;$('had').hidden=!hadCert;if(r.sentAt)$('send').textContent='고친 내용 다시 보내기'}
+async function open(){const q=new URLSearchParams(location.search).get('k');if(q){GN.saveKey(q);history.replaceState(null,'',location.pathname)}key=q||GN.myKey();
+ if(!key)return msg('<h2>카톡으로 받은 링크로 열어 주세요</h2><p>서비스를 신청하시면 이 화면을 쓸 수 있어요.</p><a class="line" href="/check/" style="color:inherit;text-decoration:none">신청하러 가기</a>');
+ let r;try{r=await send({action:'mapGet',k:key})}catch(e){r={error:'잠깐 연결이 안 돼요. 잠시 뒤 다시 열어 주세요'}}
+ if(!r.ok)return msg('<h2>열지 못했어요</h2><p>'+esc(r.error)+'</p>');
+ fill(r);msg('');$('form').hidden=false}
+$('form').addEventListener('input',()=>{dirty=true});
+addEventListener('beforeunload',e=>{if(dirty)e.preventDefault()});
+$('form').onsubmit=async e=>{e.preventDefault();const s=read(),bad=[[!s.name,'name','가게 이름을 적어 주세요'],[!s.addr,'addr','주소를 적어 주세요'],[!s.tel,'tel','가게 대표 전화를 적어 주세요'],[G.telKind(s.tel)==='확인 필요','tel','전화번호를 다시 확인해 주세요'],[!s.cat,'cat','업종을 적어 주세요'],[img&&!$('masked').checked,'masked','사업자등록증에서 주민등록번호가 가려졌는지 확인해 주세요'],[!$('consent').checked,'consent','대행 동의에 표시해 주세요']].find(x=>x[0]);
+ if(bad){$('err').textContent=bad[2];$(bad[1]).focus();return}
+ const b=$('send'),old=b.textContent;$('err').textContent='';b.disabled=true;b.textContent='보내는 중이에요…';
+ try{let cert='';if(img){paint();cert=cv.toDataURL('image/jpeg',.85).split(',')[1]}
+  const r=await send({action:'mapSave',k:key,consent:true,data:s,cert});if(!r.ok)throw new Error(r.error);
+  dirty=false;hadCert=hadCert||!!cert;const x={...s,cert:hadCert,consentAt:'y'},m=[...new Set(G.MAPS.flatMap(y=>G.missing(x,y.k)))];
+  $('dtext').textContent=m.length?'나중에 이것만 더 보내 주세요: '+m.join(', ')+'. 나머지는 먼저 준비할게요.':'이제 저희가 등록을 시작해요. 인증할 때 맞춰 연락드릴게요.';
+  $('form').hidden=true;$('done').hidden=false;$('done').focus();scrollTo(0,0);b.textContent='고친 내용 다시 보내기'}
+ catch(x){$('err').textContent=(x.message&&/[가-힣]/.test(x.message)?x.message:'보내지 못했어요')+'. 적은 내용은 그대로 있으니 다시 눌러 주세요.';b.textContent=old}
+ b.disabled=false};
+$('again').onclick=()=>{$('form').hidden=false;$('done').hidden=true};
+open();
+}
+</script>
+</body>
+</html>

@@ -81,6 +81,16 @@ textarea{width:100%;min-height:60px;border:1px solid #c5cad3;border-radius:5px;p
 .cost{display:flex;gap:8px;flex-wrap:wrap;align-items:center;padding:8px 10px}
 .cost input{height:30px;border:1px solid #c5cad3;border-radius:5px;padding:0 6px}
 details.c summary{cursor:pointer;color:#0b57d0}
+.tag[data-s="제출 준비"]{background:var(--acc);color:#fff}.tag[data-s="심사 중"]{background:#dde8ff}.tag[data-s="인증 대기"]{background:#ffe8a3}
+dialog{border:0;padding:14px 16px;width:min(700px,100%);max-width:100%;height:100dvh;max-height:100dvh;margin:0 0 0 auto;color:inherit}
+dialog::backdrop{background:#0005}
+dialog h2{font-size:18px;margin:0}dialog h3{border:0;border-top:1px solid var(--line);padding:10px 0 0;margin:14px 0 6px}
+dialog .row{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+dialog .btn[aria-pressed=true]{background:var(--ink);color:#fff;border-color:var(--ink)}
+.fd{display:grid;grid-template-columns:7em minmax(0,1fr) auto;gap:8px;padding:6px 0;border-bottom:1px solid #edf0f3;align-items:start}
+.fd small{display:block;color:var(--sub);font-weight:400}.fd div{white-space:pre-wrap;overflow-wrap:anywhere}.fd .no{color:#80868f}
+.wn{background:#fff6d6;border-radius:6px;padding:8px 10px;margin:8px 0}
+@media(max-width:560px){.fd{grid-template-columns:minmax(0,1fr) auto}.fd>b{grid-column:1/-1}}
 </style>
 </head>
 <body>
@@ -106,6 +116,8 @@ details.c summary{cursor:pointer;color:#0b57d0}
 <div class="toast" id="toast" role="status"></div>
 
 <script src="../assets/gn-api.js"></script>
+<script src="../assets/map-core.js"></script>
+<script src="map.js"></script>
 <script>
 (function(){
 const $=i=>document.getElementById(i);
@@ -267,13 +279,13 @@ function todos(){
 }
 
 // ── 그리기
-const TABS=[['today','할 일'],['tasks','작업'],['reqs','요청'],['sent','보낸 내역'],['money','결제·수익'],['stores','가게']];
+const TABS=[['today','할 일'],['tasks','작업'],['reqs','요청'],['sent','보낸 내역'],['money','결제·수익'],['stores','가게'],['maps','지도등록']];
 function draw(){
  const td=todos(),urgent=td.filter(x=>x.g==='늦음'||x.g==='오늘').length,nr=D.reqs.filter(x=>x.상태==='새 요청').length+D.notes.filter(n=>!n.처리).length;
  $('tabs').innerHTML=TABS.map(x=>`<button type="button" role="tab" data-tab="${x[0]}" aria-selected="${view===x[0]}">${x[1]}${x[0]==='today'&&urgent?'<i>'+urgent+'</i>':''}${x[0]==='reqs'&&nr?'<i>'+nr+'</i>':''}</button>`).join('');
  $('storelist').innerHTML=D.apply.map(a=>`<option value="${esc(a.가게이름+' · '+a.접수번호)}">`).join('');
  summary(td);
- ({today:vToday,tasks:vTasks,reqs:vReqs,sent:vSent,money:vMoney,stores:vStores})[view](td);
+ ({today:vToday,tasks:vTasks,reqs:vReqs,sent:vSent,money:vMoney,stores:vStores,maps:vMaps})[view](td);
  if(sel)panel();
 }
 function summary(td){
@@ -376,6 +388,7 @@ function vMoney(){
   <table><tbody>${[['기본',D.apply.filter(a=>a.상태==='유료').length,PRICE.기본],['업그레이드',D.apply.filter(a=>a.상태==='유료'&&has(a,'내 도메인|업그레이드')).length,PRICE.업그레이드],['쇼츠',D.apply.filter(a=>a.상태==='유료'&&has(a,'쇼츠')).length,PRICE.쇼츠]].map(r=>`<tr><td>${r[0]}</td><td class="n">${r[1]}곳</td><td class="n">${won(r[1]*r[2])}원</td></tr>`).join('')}</tbody></table></div></div>`;
  $('view')._S=S;
 }
+function vMaps(){GNMapAdmin.draw({el:$('view'),apply:D.apply,tasks:D.tasks,demo:DEMO,call,toast,today:today(),live:()=>view==='maps'})}
 function vStores(){
  const f=F.stores,G=['진행 중','새 신청','연락 완료','체험 중','유료','보류','해지','전체'];
  let A=D.apply.slice();
