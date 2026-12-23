@@ -85,7 +85,7 @@ function draw(r){
  else if(r.상태==='보류')now='<p class="big">잠시 멈춰 있어요</p><p style="margin:0">연락이 닿지 않았거나 확인할 게 있어요. 채팅으로 말씀해 주시면 이어서 도와드려요.</p>';
  else if(r.상태==='해지')now='<p class="big">서비스를 그만두셨어요</p><p style="margin:0">다시 쓰고 싶으시면 언제든 채팅으로 말씀해 주세요.</p>';
  const steps=(r.상태==='보류'||r.상태==='해지')?'':'<ol class="steps">'+LABEL.map((l,j)=>'<li class="'+(j<i?'done':j===i?'now':'')+'"'+(j===i?' aria-current="step"':'')+'>'+l+'</li>').join('')+'</ol>';
- const notes=r.notes||[];
+ const notes=r.notes||[],reps=(r.reports||[]).slice().reverse();
  app.innerHTML=`
  <div class="card">
   <div class="muted">접수번호 ${esc(r.접수번호)} · ${esc(r.접수시각)} 신청</div>
@@ -102,19 +102,23 @@ function draw(r){
   </dl>
  </div>
  <div class="card">
-  <h2>사진·문구 보내기</h2>
-  <p class="muted" style="margin:0 0 8px">홍보하고 싶은 사진이나 알리고 싶은 말을 보내 주세요. 홈페이지에 넣고 AI가 읽는 정보로도 바꿔 드려요.</p>
+  <h2>AI 검색 리포트 ${reps.length}건</h2>
+  ${reps.length?reps.map((x,i)=>`<details class="note" ${i?'':'open'}><summary><b>${esc(x.보낸시각.slice(0,10))}</b> 리포트</summary><div style="white-space:pre-wrap;margin-top:6px">${esc(x.내용)}</div></details>`).join(''):'<p class="muted" style="margin:0">첫 리포트는 월요일에 보내 드려요. 보내 드린 리포트는 여기 모두 남아요.</p>'}
+ </div>
+ <div class="card">
+  <h2>요청·사진 보내기</h2>
+  <p class="muted" style="margin:0 0 8px">휴무 안내, 전화번호·영업시간 변경, 새 상품 사진, 궁금한 점 무엇이든 보내 주세요. 보내신 내용은 모두 저장되고 담당자에게 바로 알림이 가요.</p>
   <form id="nf">
    <label for="nt" class="hide">보낼 문구</label>
-   <textarea id="nt" maxlength="1000" placeholder="예) 이번 주 들기름 새로 짰어요"></textarea>
+   <textarea id="nt" maxlength="1000" placeholder="예) 다음 주 월요일은 쉬어요 / 이번 주 들기름 새로 짰어요"></textarea>
    <div class="row"><label class="btn file" for="fileIn">📷 사진 고르기 (3장까지)</label><input type="file" id="fileIn" accept="image/*" multiple><span class="muted" id="fc"></span></div>
    <p class="err" id="ne" role="alert"></p>
    <button class="btn p" type="submit" id="ns">보내기</button>
   </form>
  </div>
  <div class="card">
-  <h2>보낸 사진·문구 ${notes.length}건</h2>
-  ${notes.length?notes.slice().reverse().map(x=>`<div class="note"><div class="muted">${esc(x.받은시각)}${x.사진수?' · 사진 '+x.사진수+'장':''}<span class="tag ${x.처리?'ok':''}">${x.처리?'홈페이지에 반영됨':'확인 중'}</span></div>${esc(x.문구)||'(사진만 보냄)'}</div>`).join(''):'<p class="muted" style="margin:0">아직 없어요.</p>'}
+  <h2>보낸 요청·사진 ${notes.length}건</h2>
+  ${notes.length?notes.slice().reverse().map(x=>`<div class="note"><div class="muted">${esc(x.받은시각)}${x.사진수?' · 사진 '+x.사진수+'장':''}<span class="tag ${x.처리?'ok':''}">${x.처리?'처리 완료':'확인 중'}</span></div>${esc(x.문구)||'(사진만 보냄)'}</div>`).join(''):'<p class="muted" style="margin:0">아직 없어요.</p>'}
  </div>
  <div class="row"><a class="btn" href="../?chat=1">Store 매니저에게 물어보기</a></div>
  <p class="foot">이 페이지 주소는 사장님만 아는 링크예요. 다른 사람에게 보내지 마세요. 전화번호는 이 화면에 나오지 않아요.</p>`;
