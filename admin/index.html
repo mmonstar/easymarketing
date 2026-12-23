@@ -276,6 +276,8 @@ function logSent(a,kind,text){
  const f={접수번호:a.접수번호,가게이름:a.가게이름,종류:kind,내용:text};
  D.sent.push(Object.assign({번호:'…'+(++seq),보낸시각:nowT()},f));
  bg(a.가게이름+' 보낸 내역',{action:'sentAdd',fields:f});
+ // 완성 안내를 보내면 기본 홈페이지의 '확인 전' 표시를 빼고 검색에 공개
+ const h=kind==='홈페이지 완성'&&D.tasks.find(t=>t.접수번호===a.접수번호&&t.종류==='기본 홈페이지'&&t.결과물링크&&t.단계!=='넘김 완료');if(h)setTasks([h.작업번호],{단계:'넘김 완료',완료일:today()});
  return true;
 }
 function addReq(f){

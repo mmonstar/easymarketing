@@ -77,11 +77,39 @@ async function store(url) {
   return storePage(fromApply(c.r.page, c.r.map, c.r.info), TPL[c.r.page['홈페이지디자인']] || 't3', c.r.done, url.origin + '/store/' + encodeURIComponent(slug));
 }
 
+// 검색 사이트에 알리기: sitemap.xml·robots.txt, 그리고 새로 공개한 홈페이지를 하루 한 번 IndexNow(빙·네이버 등)로 보냄. 무료.
+// INDEXNOW는 비밀값이 아니라 같은 이름의 .txt로 누구나 볼 수 있어야 하는 확인용 글자입니다.
+const INDEXNOW = 'gb1c07a03e0978944292057e87dda4546', ORIGIN = 'https://gagenawa.oposs.workers.dev';
+async function openPages() {
+  const r = await (await fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: 'pages' }) })).json();
+  return r.ok ? r.pages : [];
+}
+const text = (s, type) => new Response(s, { headers: { 'Content-Type': type + '; charset=utf-8', 'Cache-Control': 'public, max-age=3600' } });
+async function sitemap() {
+  try {
+    const L = await openPages();
+    return text('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + L.map(p => '<url><loc>' + p.url + '</loc>' + (/^\d{4}-\d\d-\d\d$/.test(p.done) ? '<lastmod>' + p.done + '</lastmod>' : '') + '</url>\n').join('') + '</urlset>\n', 'application/xml');
+  } catch (e) { return new Response('', { status: 503 }); }
+}
+async function ping(now) {
+  const from = new Date(now + 9 * 36e5 - 864e5).toISOString().slice(0, 10); // 한국 날짜로 어제부터
+  const urlList = (await openPages()).filter(p => p.done >= from).map(p => p.url);
+  if (!urlList.length) return;
+  const r = await fetch('https://api.indexnow.org/indexnow', { method: 'POST', headers: { 'Content-Type': 'application/json; charset=utf-8' }, body: JSON.stringify({ host: new URL(ORIGIN).host, key: INDEXNOW, keyLocation: ORIGIN + '/' + INDEXNOW + '.txt', urlList }) });
+  console.log('IndexNow', r.status, urlList.length);
+}
+
 export default {
+  async scheduled(event, env, ctx) { ctx.waitUntil(ping(event.scheduledTime)); },
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
     if (url.pathname.startsWith('/assets/video/')) return video(request, env);
     if (url.pathname === '/api/tmap') return tmap(request, env);
+    if (url.pathname === '/sitemap.xml') return sitemap();
+    if (url.pathname === '/robots.txt') return text('User-agent: *\nAllow: /\n\nSitemap: ' + ORIGIN + '/sitemap.xml\n', 'text/plain');
+    if (url.pathname === '/' + INDEXNOW + '.txt') return text(INDEXNOW, 'text/plain');
+    // 짧은 주소: /가게이름 → /store/가게이름
+    if (request.method === 'GET' && /^\/[^/]*%[a-e][0-9a-f][^/]*\/?$/i.test(url.pathname)) return Response.redirect(url.origin + '/store' + url.pathname.replace(/\/$/, ''), 302);
     if (url.pathname.startsWith('/store/') && request.method === 'GET') {
       const r = await env.ASSETS.fetch(request);
       return r.status === 404 ? store(url) : r;
