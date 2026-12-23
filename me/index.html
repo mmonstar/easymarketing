@@ -93,11 +93,11 @@ function draw(r){
   <div class="muted">${esc(r.동네)}${r.업종?' · '+esc(r.업종):''}</div>
   ${steps}${now}
  </div>
- ${r.상태==='해지'?'':`<div class="card">
+ ${r.상태==='해지'?'':`<div class="card" id="mapc">
   <h2>지도등록 맡기기</h2>
   <p style="margin:0">네이버·카카오맵·구글·티맵에 우리 가게를 대신 등록해 드려요. 가게 정보와 사업자등록증만 보내 주세요.</p>
   <div class="row"><a class="btn p" href="map/">자료 보내기</a></div>
- </div>`}
+ </div>`}}
  <div class="card">
   <h2>신청한 내용</h2>
   <dl>
@@ -127,6 +127,7 @@ function draw(r){
  </div>
  <div class="row"><a class="btn" href="../?chat=1">Store 매니저에게 물어보기</a></div>
  <p class="foot">이 페이지 주소는 사장님만 아는 링크예요. 다른 사람에게 보내지 마세요. 전화번호는 이 화면에 나오지 않아요.</p>`;
+ if(r.상태!=='해지')mapDates();
  let files=[];
  $('fileIn').addEventListener('change',e=>{files=[...e.target.files].slice(0,3);$('fc').textContent=files.length?'사진 '+files.length+'장 골랐어요':''});
  $('nf').addEventListener('submit',async e=>{
@@ -136,6 +137,14 @@ function draw(r){
   try{const x=await GN.note({k,text:t,files});if(!x.ok)throw new Error(x.error);await load()}
   catch(err){$('ne').textContent=(err.message||'보내지 못했어요')+'. 다시 눌러 주세요.';$('ns').disabled=false;$('ns').textContent='보내기'}
  });
+}
+/* 지도등록을 맡긴 가게는 신청일·처리 예정일·완료일을 보여 준다. 못 불러오면 원래 안내를 그대로 둔다 */
+async function mapDates(){
+ let m;try{m=await (await fetch(GN_API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action:'mapGet',k})})).json()}catch(e){return}
+ const d=m&&m.ok&&m.dates,el=$('mapc');if(!d||!d.req||!el)return;
+ const ko=x=>x?+x.slice(5,7)+'월 '+ +x.slice(8,10)+'일':'',N=[['naver','네이버'],['kakao','카카오맵'],['google','구글'],['tmap','티맵']];
+ const st=x=>({'완료':'등록 완료','심사 중':'지도 회사 확인 중','인증 대기':'사장님 인증 필요','보류':'내용 보완 중','마무리':'마무리 중'})[x]||'준비 중';
+ el.innerHTML='<h2>'+(d.done?'지도등록이 끝났어요':'지도등록을 진행하고 있어요')+'</h2><dl><dt>신청일</dt><dd>'+ko(d.req)+'</dd><dt>처리 예정일</dt><dd>'+ko(d.due)+'</dd><dt>완료일</dt><dd>'+(ko(d.done)||'네 곳이 모두 끝나면 표시돼요')+'</dd>'+N.map(x=>'<dt>'+x[1]+'</dt><dd>'+st((m.states||{})[x[0]])+'</dd>').join('')+'</dl>'+(d.done?'':'<p class="muted" style="margin:10px 0 0">처리 예정일까지 네 지도에 등록을 넣어 드려요. 그 뒤 지도 회사 확인에 며칠 더 걸릴 수 있어요.</p>')+'<div class="row"><a class="btn" href="map/">보낸 내용 보기·고치기</a></div>';
 }
 load();
 })();

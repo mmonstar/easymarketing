@@ -1,7 +1,8 @@
 /* 가게나와 지도등록 도우미: 사장님이 보낸 자료 한 벌로 지도 4곳의 입력 문구와 다음 할 일을 만든다.
    화면(사장님 페이지·관리자)과 시험 코드가 같이 쓴다. 외부 서비스에 접속하지 않으며, 사장님이 주지 않은 사실은 지어내지 않는다.
    store = {id,name,addr,addr2,zip,tel,cat,hours:{mon:['09:00','19:00']|null,...},closed,items:[{n,p}],parking,way,intro,keywords:[],
-            site,naverId,gmail,slot,cert,consentAt,has:{naver:'있음|없음|모름',...},prog:{naver:{st,at,next,memo},...}} */
+            site,naverId,gmail,slot,cert,consentAt,has:{naver:'있음|없음|모름',...},prog:{_:{req,due},naver:{st,at,next,memo,steps:{단계:'[고른 답 ]날짜'}},...}}
+   단계(steps)는 관리자 '지도등록' 화면과 대행 매뉴얼이 함께 쓰는 순서다. 순서를 바꾸면 매뉴얼도 고칠 것 */
 (function (root) {
   const MAPS = [
     { k: 'naver', n: '네이버', url: 'https://new.smartplace.naver.com/', wait: 5 },
@@ -12,7 +13,8 @@
   const DAYS = [['mon', '월'], ['tue', '화'], ['wed', '수'], ['thu', '목'], ['fri', '금'], ['sat', '토'], ['sun', '일']];
   const GDAY = { mon: 'MONDAY', tue: 'TUESDAY', wed: 'WEDNESDAY', thu: 'THURSDAY', fri: 'FRIDAY', sat: 'SATURDAY', sun: 'SUNDAY' };
   // 관리자가 고르는 상태. 비어 있으면 자료를 보고 '자료 대기' 또는 '제출 준비'로 자동 표시
-  const STATES = ['심사 중', '인증 대기', '보류', '완료'];
+  const STATES = ['심사 중', '인증 대기', '보류', '마무리', '완료'];
+  const DUE = 7; // 처리 예정일: 신청일부터 며칠 뒤 (대표 결정 2026-12-23)
   const AREA = { 서울: '02', 경기: '031', 인천: '032', 강원: '033', 충남: '041', 충청남도: '041', 대전: '042', 충북: '043', 충청북도: '043', 세종: '044', 부산: '051', 울산: '052', 대구: '053', 경북: '054', 경상북도: '054', 경남: '055', 경상남도: '055', 전남: '061', 전라남도: '061', 광주: '062', 전북: '063', 전라북도: '063', 제주: '064' };
   const t = v => String(v == null ? '' : v).trim();
   const cut = (v, n) => { const a = [...t(v)]; return a.length <= n ? a.join('') : a.slice(0, n - 1).join('').trim() + '…'; };
@@ -74,7 +76,7 @@
   function fields(s, k) {
     const nm = t(s.name), tel = telFmt(s.tel), kind = telKind(s.tel), addr = [t(s.addr), t(s.addr2)].filter(Boolean).join(' '), h = hoursText(s.hours);
     const hx = h + (t(s.closed) ? '\n' + t(s.closed) : '');
-    if (k === 'naver') return [['업종 검색', t(s.cat), '바꾸면 입력한 내용이 지워지니 먼저 정확히 고르기'], ['업체명', nm], ['대표키워드', tags(s).slice(0, 5).join(', '), '5개까지'], ['전화번호', tel, kind === '휴대폰' ? '휴대폰은 인증번호 필요' : ''], ['주소', addr, '지도 핀 위치도 확인'], ['영업시간', hx], ['메뉴·상품', itemsText(s)], ['주차', t(s.parking)], ['찾아오는 길', t(s.way)], ['소개', describe(s, 1000)], ['홈페이지', t(s.site)]];
+    if (k === 'naver') return [['업종 검색', t(s.cat), '바꾸면 입력한 내용이 지워지니 먼저 정확히 고르기'], ['업체명', nm], ['대표키워드', tags(s).slice(0, 5).join(', '), '5개까지'], ['전화번호', tel, kind === '휴대폰' ? '휴대폰은 인증번호 필요' : ''], ['주소', addr, '지도 핀 위치도 확인'], ['영업시간', hx], ['메뉴·상품', itemsText(s)], ['주차', t(s.parking)], ['찾아오는 길', t(s.way)], ['소개', describe(s, 1000)], ['홈페이지', t(s.site)], ['사장님 네이버 ID', t(s.naverId), '주인 권한을 넘길 때']];
     if (k === 'kakao') return [['사업자등록번호', '', '등록증을 보고 입력해 이미 있는 매장인지 먼저 조회'], ['매장명', nm], ['주소', addr], ['전화번호', tel], ['한 줄 소개', cut(t(s.intro) || describe(s, 50), 50), '50자까지'], ['태그', tags(s).filter(x => [...x].length <= 8).slice(0, 5).join(', '), '8자 이하로 5개까지'], ['영업시간', hx], ['상품·가격', itemsText(s), '추천 표시는 2개까지'], ['홈페이지', t(s.site)]];
     if (k === 'google') return [['비즈니스 이름', nm], ['카테고리', t(s.cat), '구글 목록에서 가장 가까운 것 고르기'], ['주소', addr], ['전화번호', tel], ['웹사이트', t(s.site)], ['영업시간', hx], ['설명', describe(s, 750), '750자까지'], ['초대할 사장님 이메일', t(s.gmail), '소유자는 사장님, 우리는 관리자']];
     const ok = kind === '유선' || kind === '인터넷전화';
@@ -106,10 +108,99 @@
   // 영업일 더하기(주말만 뺌, 공휴일은 직접 조정)
   function addBiz(day, n) { const d = new Date(day + 'T00:00:00Z'); while (n > 0) { d.setUTCDate(d.getUTCDate() + 1); if (d.getUTCDay() % 6) n--; } return d.toISOString().slice(0, 10); }
   function addDays(day, n) { return new Date(Date.parse(day + 'T00:00:00Z') + n * 864e5).toISOString().slice(0, 10); }
-  function setState(s, k, st, today) {
+  function setState(s, k, st, today, wait) {
     const m = MAPS.find(x => x.k === k), p = Object.assign({}, P(s, k), { st, at: today });
-    p.next = st === '심사 중' ? addBiz(today, m.wait) : st === '보류' ? today : '';
+    p.next = st === '심사 중' ? addBiz(today, wait || m.wait) : st === '보류' ? today : '';
     s.prog = Object.assign({}, s.prog, { [k]: p }); return s;
+  }
+
+  /* ---- 지도별 처리 순서 ----
+     {id, t:제목, who:'우리|사장님', do:[할 일], link:[이름,주소], copy:'all'|[칸 이름], msg:카톡 종류, pick:[[값,버튼,상태]], sets:상태, wait:영업일} */
+  const PICK = (s, k, id) => { const v = t((P(s, k).steps || {})[id]).split(' '); return v.length > 1 ? v[0] : ''; };
+  const RESULT = [['승인', '승인됐어요', '마무리'], ['보류', '보류됐어요', '보류']];
+  function steps(s, k) {
+    const q = encodeURIComponent([dong(s), t(s.name)].filter(Boolean).join(' ')), got = id => PICK(s, k, id), L = [];
+    const add = (id, ti, o) => L.push(Object.assign({ id, t: ti, who: '우리', do: [] }, o));
+    const redo = () => { if (got('result') === '보류') add('redo', '보류 사유 고쳐서 다시 내기', { memo: 1, btn: '다시 냈어요', do: [k === 'naver' ? '스마트플레이스 > 내 업체에서 보류 사유를 봐요.' : k === 'kakao' ? '매장관리 > 매장 관리 이력에서 사유를 봐요. 다시 낼 때는 전에 낸 서류도 모두 다시 붙여요.' : k === 'google' ? '비즈니스 프로필에서 안내를 읽어요. 영상에 간판, 거리, 계산대가 한 번에 이어서 나왔는지 봐요.' : '이름과 주소를 다시 확인하고 제보를 한 번 더 넣어요.', '아래에 사유를 적고, 고친 뒤 버튼을 눌러요. 확인할 날이 새로 잡혀요.'] }); };
+    add('data', '자료 확인', { auto: 1, do: ['대행 동의와 이 지도에 필요한 자료가 다 있는지 봐요. 다 있으면 저절로 표시돼요.'], msg: '자료' });
+
+    if (k === 'naver') {
+      add('find', '네이버 지도에서 가게 찾기', { link: ['네이버 지도에서 찾아보기', 'https://map.naver.com/p/search/' + q], do: ['가게 이름으로 찾고, 안 나오면 전화번호로도 찾아요.', '이미 있는데 새로 넣으면 중복으로 보류돼요. 있던 가게를 지우면 리뷰도 같이 사라지니 지우지 마세요.'], pick: [['있음', '이미 있어요', ''], ['없음', '없어요', '']] });
+      if (got('find') === '있음') {
+        add('own', '지금 주인이 누구인지 여쭤보기', { msg: '주인', do: ['네이버에서 이 가게를 관리하는 아이디가 있는지 사장님께 물어봐요.'], pick: [['사장님', '사장님 아이디예요', ''], ['모름', '모르거나 다른 사람이에요', '']] });
+        if (got('own') === '모름') add('ars', '사장님이 전화 인증으로 주인 되기', { who: '사장님', msg: '주인변경', do: ['통화하면서 사장님이 본인 네이버 아이디로 해요: 스마트플레이스 > 업체 찾기 > 전화번호로 조회 > 주인 변경.', '가게 대표 전화로 오는 인증 전화를 받으면 바로 바뀌어요.', '전화를 못 받는 가게는 사업자등록증으로 신청해요. 영업일로 최대 5일 걸려요.'], btn: '사장님이 주인이 됐어요' });
+        add('grant', '관리 권한 넘겨받기', { who: '사장님', msg: '위임', do: ['사장님이 해요: 내 업체 > 가게 이름 > 더보기(⋯) > 주인 권한 위임 > 우리 네이버 아이디 입력.', '우리는 1주일 안에 스마트플레이스 ‘등록 내역’에서 수락해요.', '네이버 예약·주문을 쓰는 가게는 권한관리에 먼저 우리를 운영자로 넣어야 해요.'], btn: '수락했어요' });
+        add('fill', '틀린 내용 고치고 저장하기', { link: ['스마트플레이스 열기', 'https://new.smartplace.naver.com/'], copy: 'all', do: ['아래 내용과 다른 칸을 고쳐요.', '칸마다 저장 버튼을 눌러야 반영돼요.'], sets: '마무리' });
+      } else {
+        if (telKind(s.tel) === '휴대폰') add('call', '사장님과 통화할 시간 잡기', { who: '사장님', msg: '인증', do: ['대표 전화가 휴대폰이라 사장님께 인증번호가 가요. 통화하면서 번호를 받아야 해요.'], btn: '시간을 잡았어요', sets: '인증 대기' });
+        add('submit', '새로 등록 넣기', { link: ['스마트플레이스 열기', 'https://new.smartplace.naver.com/'], copy: 'all', cert: 1, do: ['우리 네이버 아이디로 들어가 업체 신규 등록을 눌러요.', '업종부터 정확히 골라요. 나중에 바꾸면 적은 내용이 지워져요.', '사업자등록증을 올리고 중복 조회를 해요. 우리 가게가 나오면 멈추고 앞 단계를 ‘이미 있어요’로 바꿔요.', '업체명은 간판이나 등록증 그대로 적어요. 지역 이름이나 홍보 글을 붙이면 보류돼요.', '지도 핀 위치를 확인하고 신청해요.'], btn: '신청을 넣었어요', sets: '심사 중' });
+        add('result', '심사 결과 확인하기', { do: ['결과는 신청한 네이버 아이디의 이메일로 와요. 영업일로 2시간에서 5일 걸려요.'], pick: RESULT }); redo();
+      }
+      add('back', '주인 권한을 누가 가질지 정하기', { copy: ['사장님 네이버 ID'], do: ['사장님이 직접 들어가 볼 일이 없으면 우리가 계속 관리해요. 그만두실 때 7영업일 안에 돌려드려요.', '사장님이 리뷰 답글이나 예약을 직접 하시면 지금 넘겨요. 아래 순서예요.', '내 업체 > 가게 이름 > 더보기(⋯) > 주인 권한 위임에서 사장님 아이디를 넣어요.', '사장님이 1주일 안에 ‘등록 내역’에서 수락하면 끝나요.'], msg: '넘기기', pick: [['나중', '우리가 계속 관리해요', ''], ['넘김', '사장님이 수락했어요', '']] });
+      add('check', '손님처럼 검색해서 확인하기', { link: ['네이버 지도에서 찾아보기', 'https://map.naver.com/p/search/' + q], do: ['승인 뒤 3시간쯤 지나면 나와요. 이름, 전화, 영업시간, 핀 위치를 봐요.'], btn: '잘 나와요. 완료', sets: '완료' });
+    }
+
+    if (k === 'kakao') {
+      add('find', '사업자등록번호로 매장 조회하기', { link: ['카카오비즈니스 열기', 'https://business.kakao.com/'], cert: 1, do: ['우리 카카오계정으로 들어가 매장관리에서 사업자등록번호로 조회해요. 번호는 등록증을 보고 넣어요.', '카카오맵에서도 이름으로 한 번 찾아봐요.'], pick: [['있음', '이미 있어요', ''], ['없음', '없어요', '']] });
+      add('submit', got('find') === '있음' ? '관리 권한 신청하기' : '새 매장으로 등록하기', { link: ['카카오비즈니스 열기', 'https://business.kakao.com/'], copy: 'all', cert: 1, do: [got('find') === '있음' ? '조회된 매장에서 ‘관리자 권한 등록하기’를 눌러요.' : '‘내 매장을 새로 등록할래요’를 누르고 아래 내용을 넣어요.', '사업자등록증을 붙이고 비즈니스 심사에 동의한 뒤 신청해요.', '서류를 더 달라고 하면 무엇인지 메모하고 사장님께 부탁해요.'], btn: '신청을 넣었어요', sets: '심사 중' });
+      add('result', '심사 결과 확인하기', { do: ['결과는 신청한 카카오계정의 카톡으로 와요.'], pick: RESULT }); redo();
+      add('fill', '소개·시간·상품 채우기', { copy: ['한 줄 소개', '태그', '영업시간', '상품·가격', '홈페이지'], do: ['매장관리에서 빈칸을 채워요. 추천 상품은 2개까지예요.', '사장님이 보내 준 사진이 있으면 같이 올려요.'] });
+      add('check', '손님처럼 검색해서 확인하기', { link: ['카카오맵에서 찾아보기', 'https://map.kakao.com/?q=' + q], do: ['이름, 전화, 영업시간, 핀 위치를 봐요.'], btn: '잘 나와요. 완료', sets: '완료' });
+    }
+
+    if (k === 'google') {
+      const g = got('find');
+      add('find', '구글 지도에서 가게 찾기', { link: ['구글 지도에서 찾아보기', 'https://www.google.com/maps/search/?api=1&query=' + q], do: ['가게가 나오면 정보에 ‘비즈니스에 대한 소유권 주장’이 있는지 봐요.', '그 글이 없으면 이미 누가 관리하는 가게예요. 사장님 계정인지 먼저 여쭤봐요.'], pick: [['없음', '없어요', ''], ['주인없음', '있고, 주인이 없어요', ''], ['사장님', '사장님이 이미 관리해요', ''], ['다른사람', '다른 사람이 관리해요', '']] });
+      if (g !== '사장님') {
+        add('call', '사장님과 통화할 시간 잡기', { who: '사장님', msg: '구글', do: ['구글은 사장님 계정으로 만들고, 가게에서 영상을 찍어야 해요. 사장님이 가게에 있는 시간으로 잡아요.', '네이버 인증도 남아 있으면 같은 통화에서 한 번에 끝내요. 사장님께 두 번 부탁하지 않게요.', '비밀번호는 받지 않아요.'], btn: '시간을 잡았어요', sets: '인증 대기' });
+        if (g === '다른사람') {
+          add('ask', '통화하면서 권한 요청 보내기', { who: '사장님', link: ['구글 비즈니스 추가 화면', 'https://business.google.com/add'], do: ['사장님 구글 계정으로 들어가 가게 이름과 주소를 넣고 가게를 골라요.', '‘액세스 요청’을 누르고 양식을 내요. 지금 관리하는 사람이 3일 안에 답해야 해요.'], btn: '요청을 보냈어요', sets: '심사 중', wait: 3 });
+          add('got', '권한 요청 결과 확인하기', { do: ['허락되면 바로 다음으로 가요.', '3일 동안 답이 없으면 확인 이메일의 ‘요청 보기’에서 ‘확인’을 누르고 직접 인증해요. 이 버튼이 없을 때도 있어요.', '거절되면 이의 신청을 하거나 구글 고객센터에 물어봐요.'], btn: '우리 가게로 받았어요', sets: '인증 대기' });
+        } else add('make', g === '주인없음' ? '통화하면서 소유권 주장하기' : '통화하면서 가게 추가하기', { who: '사장님', link: ['구글 비즈니스 추가 화면', 'https://business.google.com/add'], copy: 'all', do: ['반드시 사장님 구글 계정으로 해요.', g === '주인없음' ? '구글 지도에서 가게를 누르고 ‘비즈니스에 대한 소유권 주장’, ‘지금 관리’를 눌러요.' : '‘Google에 비즈니스 추가’를 누르고 이름, 카테고리, 주소, 전화를 넣어요.'], btn: '넣었어요' });
+        add('video', '사장님이 인증 영상 찍기', { who: '사장님', do: ['휴대폰 인증 화면에서 바로 찍어요. 끊지 않고 30초 넘게요.', '순서: 거리와 간판, 문 열고 들어가기, 가게 안, 계산대나 창고.', '사람 얼굴과 서류의 개인정보는 나오지 않게 해요.', '다른 인증 방법이 나오면 그 안내대로 해요.'], btn: '영상을 보냈어요', sets: '심사 중' });
+        add('result', '인증 결과 확인하기', { do: ['영업일로 최대 5일 걸려요. 결과는 사장님 구글 계정으로 와서 사장님께 여쭤봐야 해요.'], pick: RESULT }); redo();
+      }
+      add('invite', '우리를 관리자로 초대받기', { who: '사장님', msg: '구글초대', do: ['사장님이 해요: 더보기(⋮) > 비즈니스 프로필 설정 > 사용자 및 액세스 권한 > 추가 > 우리 이메일 > 관리자.', '소유자는 계속 사장님이에요. 초대받고 7일 동안은 못 쓰는 기능이 일부 있어요.'], btn: '초대를 수락했어요' });
+      add('fill', '소개·시간·홈페이지 채우기', { copy: ['웹사이트', '영업시간', '설명'], do: ['홈페이지 주소를 꼭 넣어요. 60일 뒤 구글 자동 등록을 신청할 때 필요해요.'], sets: '마무리' });
+      add('check', '손님처럼 검색해서 확인하기', { link: ['구글 지도에서 찾아보기', 'https://www.google.com/maps/search/?api=1&query=' + q], do: ['이름, 전화, 영업시간, 핀 위치를 봐요.'], btn: '잘 나와요. 완료', sets: '완료' });
+    }
+
+    if (k === 'tmap') {
+      const site = ['티맵 장소 화면 열기', 'https://www.tmapmobility.com/service/place/biz'];
+      add('find', '티맵에서 가게 찾기', { link: site, do: ['PC의 티맵 장소정보 제보 화면에서 가게 이름으로 찾아요. 로그인과 서류는 필요 없어요.', '등록한 적이 없어도 이미 나오는 가게가 많아요. 이름, 주소, 전화가 맞으면 여기서 끝나요.', '이름 뒤에 주차장이나 정문이 붙은 줄은 우리 가게가 아니에요.'], pick: [['맞음', '있고 다 맞아요. 완료', '완료'], ['있음', '있는데 틀린 곳이 있어요', ''], ['없음', '없어요', '']] });
+      if (got('find') !== '맞음') {
+      add('submit', got('find') === '있음' ? '틀린 정보 고쳐 달라고 하기' : '새 장소로 제보하기', { link: site, copy: 'all', do: [got('find') === '있음' ? '찾은 가게를 골라 정보 수정 요청을 눌러요.' : '도로명 주소로 위치를 찾고 업체 신규 등록을 눌러요.', '낸 뒤에는 되돌릴 수 없으니 이름과 주소를 한 번 더 봐요.'], btn: got('find') === '있음' ? '수정을 요청했어요' : '제보를 넣었어요', sets: '심사 중' });
+      add('result', '티맵에서 나오는지 확인하기', { do: ['따로 연락이 오지 않아요. 1~2주 뒤 휴대폰 티맵에서 가게 이름으로 찾아봐요.'], pick: [['나와요', '잘 나와요. 완료', '완료'], ['보류', '아직 안 나와요', '보류']] }); redo();
+      }
+    }
+    L.forEach(x => { const v = t((P(s, k).steps || {})[x.id]); x.done = x.auto ? !missing(s, k).length : !!v; x.at = v.split(' ').pop(); x.got = got(x.id); });
+    return L;
+  }
+  const current = (s, k) => steps(s, k).find(x => !x.done);
+  /** 단계 하나를 끝냈다고 표시. 상태와 확인할 날도 같이 바뀐다 */
+  function tick(s, k, id, val, today) {
+    const x = steps(s, k).find(y => y.id === id); if (!x || x.auto) return s;
+    const o = (x.pick || []).find(y => y[0] === val); if (x.pick && !o) return s;
+    const d = Object.assign({}, P(s, k).steps); let st = x.pick ? o[2] : x.sets;
+    if (id === 'redo') { delete d.result; st = '심사 중'; } else d[id] = (x.pick ? val + ' ' : '') + today;
+    s.prog = Object.assign({}, s.prog, { [k]: Object.assign({ st: '', at: '', next: '' }, P(s, k), { steps: d }) });
+    return st ? setState(s, k, st, today, x.wait) : s;
+  }
+  /** 잘못 누른 단계 되돌리기: 그 단계와 뒤 단계를 지우고 상태를 다시 계산 */
+  function untick(s, k, id) {
+    const L = steps(s, k), i = L.findIndex(x => x.id === id), d = Object.assign({}, P(s, k).steps); if (i < 0) return s;
+    L.slice(i).forEach(x => delete d[x.id]);
+    s.prog = Object.assign({}, s.prog, { [k]: Object.assign({}, P(s, k), { st: '', at: '', next: '', steps: d }) });
+    L.slice(0, i).forEach(x => { const st = x.pick ? (x.pick.find(y => y[0] === x.got) || [])[2] : x.sets; if (x.done && st) setState(s, k, st, x.at, x.wait); });
+    return s;
+  }
+  /** 대행 요청의 날짜. 신청일은 사장님이 동의하고 자료를 처음 보낸 날, 완료일은 네 지도가 모두 끝난 날 */
+  function dates(s, today) {
+    const m = (s.prog && s.prog._) || {}, req = m.req || t(s.consentAt).slice(0, 10), ok = /^\d{4}-/.test(req), due = m.due || (ok ? addDays(req, DUE) : '');
+    const all = MAPS.every(x => state(s, x.k) === '완료'), done = all ? MAPS.map(x => P(s, x.k).at || '').sort().pop() : '';
+    // 우리 손을 떠나 심사 중이면 늦은 것이 아님
+    const ours = MAPS.some(x => !['심사 중', '마무리', '완료'].includes(state(s, x.k))), left = due && today ? Math.round((Date.parse(due) - Date.parse(today)) / 864e5) : null;
+    return { req: ok ? req : '', due, done, left, late: !done && ours && left !== null && left < 0 };
   }
   /** 가게 하나에서 가장 먼저 할 일. who: 우리 | 사장님 | 기다림 | 끝 */
   function next(s, today) {
@@ -123,8 +214,13 @@
     let a;
     if ((a = f('보류')).length) return { who: '우리', text: names(a) + ' 보류 사유 확인' };
     if ((a = f('심사 중').filter(x => x.p.next && x.p.next <= today)).length) return { who: '우리', text: names(a) + ' 결과 확인' };
-    if ((a = f('제출 준비')).length) return { who: '우리', text: names(a) + ' ' + (a.length === 1 ? path(s, a[0].m.k) : '제출') };
+    // 같은 단계끼리 묶어서. 사장님이 해야 넘어가는 단계는 '사장님 차례'로
+    const ti = x => (current(s, x.m.k) || { t: '확인' }).t, own = x => (current(s, x.m.k) || {}).who === '사장님';
+    const group = (a, who) => { const b = a.filter(x => ti(x) === ti(a[0])); return { who, text: names(b) + ' ' + ti(a[0]) + (a.length > b.length ? ' 외 ' + (a.length - b.length) + '곳' : '') }; };
+    const go = f('마무리').concat(f('제출 준비'));
+    if ((a = go.filter(x => !own(x))).length) return group(a, '우리');
     if ((a = f('인증 대기')).length) return { who: '사장님', text: names(a) + ' 인증' + (t(s.slot) ? ' (' + t(s.slot) + ')' : ' 시간 잡기') };
+    if ((a = go).length) return group(a, '사장님');
     if ((a = f('자료 대기')).length) return { who: '사장님', text: '자료 받기: ' + [...new Set(a.flatMap(x => missing(s, x.m.k)))].join(', ') };
     if ((a = f('심사 중')).length) return { who: '기다림', text: a.map(x => x.p.next).sort()[0] + ' 결과 확인' };
     return { who: '끝', text: '모두 등록 완료' };
@@ -133,9 +229,17 @@
   function message(s, kind) {
     const hi = '안녕하세요, ' + t(s.name) + ' 사장님. 가게나와예요.\n';
     if (kind === '자료') return hi + '지도등록에 이것만 더 있으면 돼요.\n' + [...new Set(MAPS.flatMap(m => missing(s, m.k)))].map(x => '- ' + x).join('\n') + '\n' + (t(s.link) ? '아래 링크에서 넣어 주세요.\n' + t(s.link) + '\n' : '보내 드린 ‘내 가게 현황’ 링크에서 넣어 주세요. ') + '네이버·구글 비밀번호는 받지 않아요.';
+    const D = dates(s), md = v => v ? +v.slice(5, 7) + '월 ' + +v.slice(8, 10) + '일' : '';
+    if (kind === '일정') return hi + '지도등록 신청을 잘 받았어요. 가게나와가 처리해 드릴게요.\n- 신청일: ' + md(D.req) + '\n- 처리 예정일: ' + md(D.due) + '\n예정일까지 네이버, 카카오맵, 구글, 티맵에 등록을 넣어 드려요. 그 뒤 지도 회사 확인에 며칠 더 걸릴 수 있어요.' + (t(s.link) ? '\n진행 상황은 여기서 보실 수 있어요.\n' + t(s.link).replace('/me/map/', '/me/') : '');
+    if (kind === '주인') return hi + '네이버 지도에 가게가 이미 있어요. 혹시 네이버에서 이 가게를 관리하는 아이디가 있으세요?\n1. 제 아이디로 관리해요\n2. 다른 사람이 해 줬어요\n3. 잘 모르겠어요\n번호로 답해 주세요.';
+    if (kind === '주인변경') return hi + '네이버 지도 가게를 사장님 이름으로 돌려놓을게요. 통화하면서 5분이면 돼요.\n- 준비: 사장님 네이버 아이디로 로그인, 가게 전화 옆에 계시기\n- 가게 전화로 인증 전화가 오면 받아 주세요.\n편하신 시간을 알려 주세요. 비밀번호는 받지 않아요.' + (t(s.slot) ? '\n(적어 주신 시간: ' + t(s.slot) + ')' : '');
+    if (kind === '위임') return hi + '네이버 가게 정보를 대신 고칠 수 있게 권한을 잠깐 넘겨주세요.\n1. 네이버 스마트플레이스 > 내 업체 > 가게 이름\n2. 더보기(⋯) > 주인 권한 위임\n3. 아이디 칸에 넣기: ' + (t((s.ours || {}).naver) || '(우리 네이버 아이디)') + '\n다 고치면 다시 사장님께 돌려드려요.';
+    if (kind === '넘기기') return hi + '네이버 가게의 주인 권한을 사장님 아이디로 보내 드렸어요. 1주일 안에 네이버 스마트플레이스 > 등록 내역에서 ‘수락’을 눌러 주세요.';
+    if (kind === '구글') return hi + '구글 지도는 사장님 계정으로 만들고, 가게에서 짧은 영상을 찍어야 해요. 통화하면서 15분쯤 같이 해요.\n- 준비: 구글 계정(지메일)이 로그인된 휴대폰\n- 영상: 거리와 간판, 가게 안, 계산대를 끊지 않고 30초 이상\n가게에 계신 시간 중 편한 때를 알려 주세요. 비밀번호는 받지 않아요.' + (t(s.slot) ? '\n(적어 주신 시간: ' + t(s.slot) + ')' : '');
+    if (kind === '구글초대') return hi + '구글 지도 인증이 끝났어요. 저희가 정보를 채울 수 있게 관리자로 초대해 주세요.\n1. 구글에서 가게 이름 검색 > 더보기(⋮)\n2. 비즈니스 프로필 설정 > 사용자 및 액세스 권한 > 추가\n3. 이메일 칸에 넣기: ' + (t((s.ours || {}).google) || '(우리 구글 이메일)') + ', 권한은 ‘관리자’\n가게 주인은 계속 사장님이에요.';
     if (kind === '인증') return hi + '지도등록 마지막 확인이 남았어요. 10분쯤 통화하면서 같이 해요.\n- 네이버: 가게 전화로 오는 인증 전화 받기\n- 구글: 휴대폰으로 간판, 가게 안, 계산대를 한 번에 이어서 30초 이상 찍기\n편하신 시간을 알려 주세요.' + (t(s.slot) ? '\n(적어 주신 시간: ' + t(s.slot) + ')' : '');
     const done = MAPS.filter(m => state(s, m.k) === '완료').map(m => m.n), rest = MAPS.filter(m => state(s, m.k) !== '완료').map(m => m.n);
-    return hi + (done.length ? done.join(', ') + '에 가게 등록이 끝났어요. 가게 이름으로 검색해 보세요.' : '지도등록을 진행하고 있어요.') + (done.length && rest.length ? '\n' + rest.join(', ') + '도 끝나는 대로 알려 드릴게요.' : '');
+    return hi + (done.length ? (D.done ? md(D.done) + '에 ' : '') + done.join(', ') + ' 등록이 끝났어요. 가게 이름으로 검색해 보세요.' : '지도등록을 진행하고 있어요.') + (done.length && rest.length ? '\n' + rest.join(', ') + '도 끝나는 대로 알려 드릴게요.' : '');
   }
   /** 구글 공식 API(Business Information v1)로 보낼 모양. 승인 전이라 실제 전송 시험은 못 했음. 카테고리는 구글 목록 값(gcat)을 따로 받아야 함 */
   function googleLocation(s) {
@@ -153,6 +257,6 @@
   }
   // 구글 API 신청 가능일: 인증된 프로필이 60일 넘게 운영되어야 함
   const googleApiDay = verified => addDays(verified, 61);
-  const api = { MAPS, DAYS, STATES, telKind, telFmt, hoursText, describe, fields, missing, warnings, state, path, setState, next, message, googleLocation, googleApiDay, addBiz, addDays };
+  const api = { MAPS, DAYS, STATES, telKind, telFmt, hoursText, describe, fields, missing, warnings, state, path, setState, steps, current, tick, untick, dates, next, message, googleLocation, googleApiDay, addBiz, addDays };
   if (typeof module !== 'undefined') module.exports = api; else root.GNMap = api;
 })(typeof window !== 'undefined' ? window : globalThis);
