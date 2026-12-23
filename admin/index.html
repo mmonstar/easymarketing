@@ -233,7 +233,7 @@ async function load(quiet){
  if(quiet&&pend)return;
  if(quiet&&/INPUT|TEXTAREA|SELECT/.test((document.activeElement||{}).tagName||'')){clearTimeout(syncT);syncT=setTimeout(()=>load(true),4000);return}
  $('refresh').disabled=true;
- try{const r=await call({action:'list'});if(!r.ok)throw new Error(r.error);D={apply:r.apply||[],notes:r.notes||[],tasks:r.tasks||[],pays:r.pays||[],sent:r.sent||[],reqs:r.reqs||[],ups:r.ups||[]};draw()}
+ try{const r=await call({action:'list'});if(!r.ok)throw new Error(r.error);D={apply:r.apply||[],notes:r.notes||[],tasks:r.tasks||[],pays:r.pays||[],sent:r.sent||[],reqs:r.reqs||[],ups:r.ups||[],joins:r.joins||[]};draw()}
  catch(e){if(quiet){fails.push('새로 불러오기: '+e.message);sbar()}else toast('불러오지 못했어요: '+e.message)}
  $('refresh').disabled=false;
 }
@@ -418,7 +418,7 @@ function vMoney(){
   <table><tbody>${[['기본',D.apply.filter(a=>a.상태==='유료').length,PRICE.기본],['업그레이드',D.apply.filter(a=>a.상태==='유료'&&has(a,'내 도메인|업그레이드')).length,PRICE.업그레이드],['쇼츠',D.apply.filter(a=>a.상태==='유료'&&has(a,'쇼츠')).length,PRICE.쇼츠]].map(r=>`<tr><td>${r[0]}</td><td class="n">${r[1]}곳</td><td class="n">${won(r[1]*r[2])}원</td></tr>`).join('')}</tbody></table></div></div>`;
  $('view')._S=S;
 }
-function vMaps(){GNMapAdmin.draw({el:$('view'),apply:D.apply,tasks:D.tasks,demo:DEMO,key:KEY,call,bg,toast,today:today(),live:()=>view==='maps'})}
+function vMaps(){GNMapAdmin.draw({el:$('view'),apply:D.apply,tasks:D.tasks,joins:D.joins,demo:DEMO,key:KEY,call,bg,toast,today:today(),live:()=>view==='maps'})}
 const meLink=a=>location.origin+'/me/?k='+encodeURIComponent(a.현황키||'');
 function vStores(){
  const f=F.stores,G=['진행 중','정보 덜 받음','새 신청','연락 완료','체험 중','유료','보류','무료 해지','유료 해지','전체'];

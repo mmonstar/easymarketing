@@ -85,7 +85,7 @@
   /** 이 지도에 내기 전에 꼭 있어야 하는 것 */
   function missing(s, k) {
     const m = [], need = (v, n) => { if (!t(v)) m.push(n); };
-    if (!s.consentAt) m.push('대행 동의');
+    if (!s.consentAt && !s.agreedAt) m.push('대행 동의');
     need(s.name, '가게 이름'); need(s.addr, '주소'); need(s.cat, '업종'); need(hoursText(s.hours), '영업시간');
     if (k === 'naver' || k === 'kakao') { need(s.tel, '전화번호'); need(s.cert, '사업자등록증'); }
     if (k === 'naver') { if (!items(s).length) m.push('상품·가격'); need(s.naverId, '네이버 ID'); }
@@ -246,7 +246,8 @@
   /** 사장님께 보낼 카톡 문구 */
   function message(s, kind) {
     const hi = '안녕하세요, ' + t(s.name) + ' 사장님. 가게나와예요.\n';
-    if (kind === '자료') return hi + '지도등록에 이것만 더 있으면 돼요.\n' + [...new Set(MAPS.flatMap(m => missing(s, m.k)))].map(x => '- ' + x).join('\n') + '\n' + (t(s.link) ? '아래 링크에서 넣어 주세요.\n' + t(s.link) + '\n' : '보내 드린 ‘고객페이지’ 링크에서 넣어 주세요. ') + '네이버·구글 비밀번호는 받지 않아요.';
+    // 동의는 링크 화면이 필요할 때만 묻는다(가입 때 동의한 분께 다시 적지 않음)
+    if (kind === '자료') return hi + '지도등록에 이것만 더 있으면 돼요.\n' + [...new Set(MAPS.flatMap(m => missing(s, m.k)))].filter(x => x !== '대행 동의').map(x => '- ' + x).join('\n') + '\n' + (t(s.link) ? '아래 링크에서 넣어 주세요.\n' + t(s.link) + '\n' : '보내 드린 ‘고객페이지’ 링크에서 넣어 주세요. ') + '네이버·구글 비밀번호는 받지 않아요.';
     const D = dates(s), md = v => v ? +v.slice(5, 7) + '월 ' + +v.slice(8, 10) + '일' : '';
     if (kind === '일정') return hi + '지도등록 신청을 잘 받았어요. 가게나와가 처리해 드릴게요.\n- 신청일: ' + md(D.req) + '\n- 처리 예정일: ' + md(D.due) + '\n예정일까지 네이버, 카카오맵, 구글, 티맵에 등록을 넣어 드려요. 그 뒤 지도 회사 확인에 며칠 더 걸릴 수 있어요.' + (t(s.link) ? '\n진행 상황은 여기서 보실 수 있어요.\n' + t(s.link).replace('/me/map/', '/me/') : '');
     if (kind === '주인') return hi + '네이버 지도에 가게가 이미 있어요. 혹시 네이버에서 이 가게를 관리하는 아이디가 있으세요?\n1. 제 아이디로 관리해요\n2. 다른 사람이 해 줬어요\n3. 잘 모르겠어요\n번호로 답해 주세요.';
