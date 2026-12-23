@@ -231,7 +231,7 @@
     if ((a = f('심사 중').filter(x => x.p.next && x.p.next <= today)).length) return { who: '우리', text: names(a) + ' 결과 확인' };
     // 같은 단계끼리 묶어서. 사장님이 해야 넘어가는 단계는 '사장님 차례'로
     const ti = x => (current(s, x.m.k) || { t: '확인' }).t, own = x => (current(s, x.m.k) || {}).who === '사장님';
-    const group = (a, who) => { const b = a.filter(x => ti(x) === ti(a[0])); return { who, text: names(b) + ' ' + ti(a[0]) + (a.length > b.length ? ' 외 ' + (a.length - b.length) + '곳' : '') }; };
+    const group = (a, who) => { const b = a.filter(x => ti(x) === ti(a[0])); return { who, text: (ti(a[0]).startsWith(names(b)) ? '' : names(b) + ' ') + ti(a[0]) + (a.length > b.length ? ' 외 ' + (a.length - b.length) + '곳' : '') }; };
     const go = f('마무리').concat(f('제출 준비'));
     if ((a = go.filter(x => !own(x))).length) return group(a, '우리');
     if ((a = f('인증 대기')).length) return { who: '사장님', text: names(a) + ' 인증' + (t(s.slot) ? ' (' + t(s.slot) + ')' : ' 시간 잡기') };
