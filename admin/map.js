@@ -3,6 +3,25 @@
 const G=GNMap,$=i=>document.getElementById(i),esc=x=>String(x==null?'':x).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const W=['우리','사장님','기다림','끝'],WN={우리:'우리가 할 일',사장님:'사장님 차례',기다림:'심사 기다림',끝:'끝난 가게',늦음:'예정일 지남'};
 const MANUAL='https://claude.ai/artifact/V8apFhZan8HKihx9XMM4Wj';
+/* 카카오맵·티맵에 이미 나오는지 자동으로 찾아보기. 결과는 이 화면에만 잠깐 두고 저장하지 않는다(티맵 약관: 받은 데이터는 24시간까지). 네이버·구글은 직접 찾는다 */
+const KJS='59f76370fc150deef759ae1c2e687070',AUTO=['kakao','tmap'],SEEN={},VN={맞음:'나와요',다름:'나와요(다른 곳 있음)',비슷:'확인 필요',없음:'안 나와요'};let kk=null,scanning=false,tmapOff='';
+function kakaoPlaces(){return kk||(kk=new Promise((ok,no)=>{const s=document.createElement('script');s.src='https://dapi.kakao.com/v2/maps/sdk.js?appkey='+KJS+'&libraries=services&autoload=false';s.onload=()=>kakao.maps.load(()=>ok(new kakao.maps.services.Places()));s.onerror=()=>{kk=null;no(new Error('카카오맵에 연결하지 못했어요'))};document.head.append(s)}))}
+const ask={async kakao(q){const p=await kakaoPlaces();return new Promise((ok,no)=>p.keywordSearch(q,(d,st)=>st===kakao.maps.services.Status.ERROR?no(new Error('카카오맵 검색이 안 됐어요')):ok((st===kakao.maps.services.Status.OK?d:[]).map(x=>({n:x.place_name,a:x.road_address_name||x.address_name,t:x.phone}))),{size:10}))},
+ async tmap(q){const r=await(await fetch('/api/tmap',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({key:X.key,q})})).json();if(r.off)tmapOff=r.error;if(!r.ok)throw new Error(r.error);return r.list}};
+async function look(s,k){const area=(String(s.addr||'').match(/[가-힣]+(시|군|구)(?=\s)/g)||[]).pop()||'';let r;
+ try{if(X.demo)r={v:k==='kakao'?'맞음':'없음',list:k==='kakao'?[{n:s.name,a:s.addr,t:G.telFmt(s.tel),diff:[]}]:[]};
+  else if(k==='tmap'&&tmapOff)throw new Error(tmapOff);
+  else{r=G.match(s,await ask[k]((area+' '+s.name).trim()));if(r.v==='없음'&&area)r=G.match(s,await ask[k](s.name))}}
+ catch(e){r={v:'',err:e.message||'찾아보지 못했어요',list:[]}}
+ SEEN[s.id+k]=r}
+const typing=()=>document.activeElement.closest('#xdlg input,#xdlg textarea');
+/* 아직 안 끝난 가게를 하나씩 차례로 찾아본다. 이미 단계에서 답을 고른 지도는 건너뛴다 */
+async function scan(){if(scanning)return;scanning=true;try{for(const s of S.slice())for(const k of AUTO){if(SEEN[s.id+k]||!s.name||G.state(s,k)==='완료'||(((s.prog||{})[k]||{}).steps||{}).find)continue;await look(s,k);if(!X.live())return;rows();if(dlg.open&&cid===s.id&&cm===k&&!typing())panel()}}finally{scanning=false}}
+const seen=(s,k)=>{const r=SEEN[s.id+k];return r&&r.v&&['자료 대기','제출 준비'].includes(G.state(s,k))&&!(((s.prog||{})[k]||{}).steps||{}).find?`<br><span class="small">${VN[r.v]}</span>`:''};
+function found(s){if(!AUTO.includes(cm))return'';const r=SEEN[s.id+cm],n=cm==='kakao'?'카카오맵':'티맵',B='<button class="btn" data-xr="1">다시 찾아보기</button>';
+ if(!r)return`<div class="wn">${n}에 나오는지 찾아보는 중이에요…</div>`;
+ if(r.err)return`<div class="wn">자동 확인: ${esc(r.err)} ${B}</div>`;
+ return`<div class="wn"><b>자동 확인: ${n}에 ${{맞음:'나와요. 이름, 주소, 전화가 모두 같아요',다름:'나오는데 다른 곳이 있어요',비슷:'이름이 비슷한 곳이 있어요. 우리 가게인지 봐 주세요',없음:'안 나와요'}[r.v]}.</b>${r.list.map(x=>`<div>${esc(x.n)} · ${esc(x.a)} · ${esc(x.t||'전화 없음')}${x.diff.length?` <span class="late">다른 곳: ${x.diff.join(', ')}</span>`:''}</div>`).join('')}<div class="row" style="margin-top:4px">${B}<span class="small">맞는 답을 아래에서 눌러 주세요.</span></div></div>`}
 let X=null,S=[],RAW=null,src=null,flt='',find='',cid='',cm='naver',T='',open='',Q=Promise.resolve(),save=['',''];const busy={};
 const json=v=>{try{return JSON.parse(v||'{}')}catch(e){return{}}},cur=()=>S.find(s=>s.id===cid);
 const ours=()=>{try{return json(localStorage.getItem('gn_map_ours'))}catch(e){return{}}};
@@ -18,7 +37,7 @@ window.GNMapAdmin={async draw(ctx){X=ctx;T=ctx.today;
    for(const m of r.maps){const o=busy[m.접수번호]&&RAW&&RAW.find(x=>x.접수번호===m.접수번호);if(o)m.진행=o.진행} // 아직 저장 중인 가게는 화면 내용을 지킴
    RAW=r.maps;src=ctx.apply}
   catch(e){if(ctx.live())ctx.el.innerHTML='<p class="err">지도등록 자료를 불러오지 못했어요. 위 새로고침을 눌러 주세요. ('+esc(e.message)+')</p>';return}}
- S=stores(RAW);if(ctx.live())table();if(dlg.open&&!document.activeElement.closest('#xdlg input,#xdlg textarea'))panel()}};
+ S=stores(RAW);if(ctx.live()){table();scan()}if(dlg.open&&!typing())panel()}};
 function table(){const N=S.map(s=>[s,G.next(s,T),G.dates(s,T)]),c=k=>k==='늦음'?N.filter(x=>x[2].late).length:k?N.filter(x=>x[1].who===k).length:N.length;
  X.el.innerHTML=`<div class="tool">${['','늦음'].concat(W).map(k=>`<button type="button" class="btn ${flt===k?'p':''}" data-xf="${k}">${k?WN[k]:'전체'} ${c(k)}</button>`).join('')}<input type="search" id="xq" placeholder="가게 찾기" aria-label="가게 찾기" value="${esc(find)}"><a class="l" href="${MANUAL}" target="_blank" rel="noopener">대행 매뉴얼</a></div>
  <div class="wrap"><table><thead><tr><th>가게</th><th>지금 할 일</th><th>차례</th><th>신청일</th><th>처리 예정일</th><th>완료일</th>${G.MAPS.map(m=>`<th>${m.n}</th>`).join('')}<th>접수번호</th></tr></thead><tbody id="xb"></tbody></table></div>
@@ -27,13 +46,14 @@ function gday(){const d=S.map(s=>((s.prog||{}).google||{})).filter(p=>p.st==='�
 const left=d=>d.done||d.left===null?'':d.late?`<b class="late">${-d.left}일 지남</b>`:d.left<0?'심사 중':d.left===0?'<b>오늘</b>':d.left+'일 남음';
 const tag=(s,k)=>{const t=G.state(s,k),p=(s.prog||{})[k]||{};return`<span class="tag" data-s="${t}">${t}${t==='완료'&&p.at?' '+md(p.at):''}</span>`};
 function rows(N){N=N||S.map(s=>[s,G.next(s,T),G.dates(s,T)]);$('xb').innerHTML=N.filter(x=>(!flt||(flt==='늦음'?x[2].late:x[1].who===flt))&&(!find||(x[0].name+x[0].id).includes(find)))
- .sort((a,b)=>W.indexOf(a[1].who)-W.indexOf(b[1].who)||(a[2].due||'9').localeCompare(b[2].due||'9')).map(([s,n,d])=>`<tr><td><a class="l" href="#" data-xo="${esc(s.id)}">${esc(s.name)}</a></td><td class="w">${esc(n.text)}</td><td>${n.who}</td><td>${d.req||'<span class="small">신청 전</span>'}</td><td>${d.due} <span class="small">${left(d)}</span></td><td>${d.done}</td>${G.MAPS.map(m=>`<td>${tag(s,m.k)}</td>`).join('')}<td class="small">${esc(s.id)}</td></tr>`).join('')||'<tr><td colspan="11" class="small">해당하는 가게가 없어요.</td></tr>'}
+ .sort((a,b)=>W.indexOf(a[1].who)-W.indexOf(b[1].who)||(a[2].due||'9').localeCompare(b[2].due||'9')).map(([s,n,d])=>`<tr><td><a class="l" href="#" data-xo="${esc(s.id)}">${esc(s.name)}</a></td><td class="w">${esc(n.text)}</td><td>${n.who}</td><td>${d.req||'<span class="small">신청 전</span>'}</td><td>${d.due} <span class="small">${left(d)}</span></td><td>${d.done}</td>${G.MAPS.map(m=>`<td>${tag(s,m.k)}${seen(s,m.k)}</td>`).join('')}<td class="small">${esc(s.id)}</td></tr>`).join('')||'<tr><td colspan="11" class="small">해당하는 가게가 없어요.</td></tr>'}
 
 const fd=(f,i)=>`<div class="fd"><b>${f[0]}${f[2]?`<small>${esc(f[2])}</small>`:''}</b><div class="${f[1]?'':'no'}">${esc(f[1])||'비어 있음'}</div>${f[1]?`<button class="btn" data-xc="${i}" aria-label="${f[0]} 복사">복사</button>`:'<span></span>'}</div>`;
 const msg=(s,k)=>`<details class="c" open><summary>사장님께 보낼 카톡</summary><div class="msg">${esc(G.message(s,k))}</div><button class="btn" data-xg="${k}">카톡 문구 복사</button></details>`;
 /* 단계 하나의 속: 할 일 → 여는 화면 → 붙여 넣을 내용 → 카톡 → 끝냈다는 버튼 */
 function body(s,x,F){const p=(s.prog||{})[cm]||{},mi=G.missing(s,cm),C=x.copy?F.map((f,i)=>[f,i]).filter(y=>x.copy==='all'?y[0][0]!=='사장님 네이버 ID':x.copy.includes(y[0][0])):[],who=x.msg==='위임'?'naver':x.msg==='구글초대'?'google':'';
  return `<ul>${x.do.map(d=>`<li>${esc(d)}</li>`).join('')}</ul>
+ ${x.id==='find'?found(s):''}
  ${x.id==='data'?`<div class="wn">아직 없는 것: <b>${esc(mi.join(', '))}</b></div>`:''}
  ${x.link||(x.cert&&/^https:/.test(s.cert))?`<div class="row">${x.link?`<a class="btn" href="${esc(x.link[1])}" target="_blank" rel="noopener">${esc(x.link[0])}</a>`:''}${x.cert&&/^https:/.test(s.cert)?`<a class="btn" href="${esc(s.cert)}" target="_blank" rel="noopener">사업자등록증 보기</a>`:''}</div>`:''}
  ${C.length?`<div style="margin:6px 0">${C.map(y=>fd(...y)).join('')}</div>`:''}
@@ -79,6 +99,7 @@ document.addEventListener('click',e=>{
  if(e.target===dlg)return dlg.close();
  const b=e.target.closest('#xdlg button');if(!b)return;const d=b.dataset,F=G.fields(cur(),cm);
  if(d.xa==='x')dlg.close();else if(d.xa==='all')copy(F.filter(f=>f[1]&&f[0]!=='사장님 네이버 ID').map(f=>f[0]+': '+f[1]).join('\n'));else if(d.xc)copy(F[d.xc][1]);else if(d.xg)copy(G.message(cur(),d.xg));
+ else if(d.xr){const s=cur(),k=cm;delete SEEN[s.id+k];if(k==='tmap')tmapOff='';panel();look(s,k).then(()=>{if(dlg.open)panel();if(X.live())rows()})}
  else if(d.xm){cm=d.xm;open='';panel();dlg.querySelector(`[data-xm=${cm}]`).focus()}
  else if(d.xv){open=open===d.xv?'':d.xv;panel();dlg.querySelector(`[data-xv=${d.xv}]`).focus()}
  else if(d.xt){const s=clone(cur()),me=$('xmemo');G.tick(s,cm,d.xt,d.v,T);if(me)s.prog[cm].memo=me.value.trim().slice(0,300);putMap(s);const n=dlg.querySelector('.xs .now');if(n)n.scrollIntoView({block:'nearest'})}

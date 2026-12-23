@@ -127,8 +127,8 @@ dialog a.btn{display:inline-flex;align-items:center;color:inherit;text-decoratio
 <div class="sbar hide" id="sbar" role="status" aria-live="polite"></div><div class="toast" id="toast" role="status"></div>
 
 <script src="../assets/gn-api.js"></script>
-<script src="../assets/map-core.js?v=2"></script>
-<script src="map.js?v=2"></script>
+<script src="../assets/map-core.js?v=3"></script>
+<script src="map.js?v=3"></script>
 <script>
 (function(){
 const $=i=>document.getElementById(i);
@@ -414,7 +414,7 @@ function vMoney(){
   <table><tbody>${[['기본',D.apply.filter(a=>a.상태==='유료').length,PRICE.기본],['업그레이드',D.apply.filter(a=>a.상태==='유료'&&has(a,'내 도메인|업그레이드')).length,PRICE.업그레이드],['쇼츠',D.apply.filter(a=>a.상태==='유료'&&has(a,'쇼츠')).length,PRICE.쇼츠]].map(r=>`<tr><td>${r[0]}</td><td class="n">${r[1]}곳</td><td class="n">${won(r[1]*r[2])}원</td></tr>`).join('')}</tbody></table></div></div>`;
  $('view')._S=S;
 }
-function vMaps(){GNMapAdmin.draw({el:$('view'),apply:D.apply,tasks:D.tasks,demo:DEMO,call,bg,toast,today:today(),live:()=>view==='maps'})}
+function vMaps(){GNMapAdmin.draw({el:$('view'),apply:D.apply,tasks:D.tasks,demo:DEMO,key:KEY,call,bg,toast,today:today(),live:()=>view==='maps'})}
 const meLink=a=>location.origin+'/me/?k='+encodeURIComponent(a.현황키||'');
 function vStores(){
  const f=F.stores,G=['진행 중','정보 덜 받음','새 신청','연락 완료','체험 중','유료','보류','무료 해지','유료 해지','전체'];

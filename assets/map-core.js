@@ -167,7 +167,7 @@
 
     if (k === 'tmap') {
       const site = ['티맵 장소 화면 열기', 'https://www.tmapmobility.com/service/place/biz'];
-      add('find', '티맵에서 가게 찾기', { link: site, do: ['PC의 티맵 장소정보 제보 화면에서 가게 이름으로 찾아요. 로그인과 서류는 필요 없어요.', '등록한 적이 없어도 이미 나오는 가게가 많아요. 이름, 주소, 전화가 맞으면 여기서 끝나요.', '이름 뒤에 주차장이나 정문이 붙은 줄은 우리 가게가 아니에요.'], pick: [['맞음', '있고 다 맞아요. 완료', '완료'], ['있음', '있는데 틀린 곳이 있어요', ''], ['없음', '없어요', '']] });
+      add('find', '티맵에서 가게 찾기', { link: site, do: ['PC의 티맵 장소정보 제보 화면에서 가게 이름으로 찾아요. 로그인과 서류는 필요 없어요.', '등록한 적이 없어도 이미 나오는 가게가 많아요. 이름, 주소, 전화가 맞으면 여기서 끝나요.', '없으면 카카오맵 등록이 끝난 뒤 한 번 더 찾아보고, 그래도 없을 때 새로 제보해요.', '이름 뒤에 주차장이나 정문이 붙은 줄은 우리 가게가 아니에요.'], pick: [['맞음', '있고 다 맞아요. 완료', '완료'], ['있음', '있는데 틀린 곳이 있어요', ''], ['없음', '없어요', '']] });
       if (got('find') !== '맞음') {
       add('submit', got('find') === '있음' ? '틀린 정보 고쳐 달라고 하기' : '새 장소로 제보하기', { link: site, copy: 'all', do: [got('find') === '있음' ? '찾은 가게를 골라 정보 수정 요청을 눌러요.' : '도로명 주소로 위치를 찾고 업체 신규 등록을 눌러요.', '낸 뒤에는 되돌릴 수 없으니 이름과 주소를 한 번 더 봐요.'], btn: got('find') === '있음' ? '수정을 요청했어요' : '제보를 넣었어요', sets: '심사 중' });
       add('result', '티맵에서 나오는지 확인하기', { do: ['따로 연락이 오지 않아요. 1~2주 뒤 휴대폰 티맵에서 가게 이름으로 찾아봐요.'], pick: [['나와요', '잘 나와요. 완료', '완료'], ['보류', '아직 안 나와요', '보류']] }); redo();
@@ -193,6 +193,21 @@
     s.prog = Object.assign({}, s.prog, { [k]: Object.assign({}, P(s, k), { st: '', at: '', next: '', steps: d }) });
     L.slice(0, i).forEach(x => { const st = x.pick ? (x.pick.find(y => y[0] === x.got) || [])[2] : x.sets; if (x.done && st) setState(s, k, st, x.at, x.wait); });
     return s;
+  }
+  /** 지도 검색 결과에서 우리 가게 찾기. list = [{n:이름, a:도로명주소, t:전화}]
+      v: '맞음'(이름·주소·전화 모두 같음) | '다름'(우리 가게인데 diff가 다름) | '비슷'(이름만 비슷, 사람이 확인) | '없음' */
+  function match(s, list) {
+    const nz = v => t(v).toLowerCase().replace(/주식회사|\(주\)|㈜|[^0-9a-z가-힣]/g, ''), road = v => { const m = t(v).match(/([가-힣0-9.·]+(?:로|길))\s*(\d+(?:-\d+)?)/); return m ? m[1] + m[2] : ''; };
+    const me = nz(s.name), ar = road(s.addr), tel = digits(s.tel), out = [];
+    for (const x of list || []) {
+      const n = nz(x.n); if (!me || !n || /(주차장|정문|후문|입구)$/.test(n) && !/(주차장|정문|후문|입구)$/.test(me)) continue;
+      const name = n === me, near = name || (Math.min(n.length, me.length) > 1 && (n.includes(me) || me.includes(n))), a = !!ar && road(x.a) === ar, p = !!tel && digits(x.t) === tel;
+      if (!near && !(a && p)) continue;
+      const diff = [!name && '이름', !a && '주소', !p && '전화'].filter(Boolean);
+      out.push(Object.assign({}, x, { diff, v: a || p ? (diff.length ? '다름' : '맞음') : '비슷' }));
+    }
+    const R = ['맞음', '다름', '비슷']; out.sort((x, y) => R.indexOf(x.v) - R.indexOf(y.v));
+    return { v: out.length ? out[0].v : '없음', list: out.slice(0, 5) };
   }
   /** 대행 요청의 날짜. 신청일은 사장님이 동의하고 자료를 처음 보낸 날, 완료일은 네 지도가 모두 끝난 날 */
   function dates(s, today) {
@@ -257,6 +272,6 @@
   }
   // 구글 API 신청 가능일: 인증된 프로필이 60일 넘게 운영되어야 함
   const googleApiDay = verified => addDays(verified, 61);
-  const api = { MAPS, DAYS, STATES, telKind, telFmt, hoursText, describe, fields, missing, warnings, state, path, setState, steps, current, tick, untick, dates, next, message, googleLocation, googleApiDay, addBiz, addDays };
+  const api = { MAPS, DAYS, STATES, telKind, telFmt, hoursText, describe, fields, missing, warnings, state, path, setState, steps, current, tick, untick, match, dates, next, message, googleLocation, googleApiDay, addBiz, addDays };
   if (typeof module !== 'undefined') module.exports = api; else root.GNMap = api;
 })(typeof window !== 'undefined' ? window : globalThis);
