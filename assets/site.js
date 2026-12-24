@@ -60,7 +60,7 @@ function act(x){
  if(UP[x]){
   if(!live()){mode='';say('<b>'+esc(x)+'</b> 신청을 받았어요. 실제 서비스에서는 담당자가 채팅으로 필요한 사진과 원하는 주소를 여쭤보고 시작해요. 결제는 확인 뒤에 안내해요. (체험판이라 아직 접수되지 않아요. 카톡으로 “신청”이라고 남겨 주세요)');return qr(['사진·문구 보내기','처음으로'])}
   A.up=UP[x];if(A.done){return send()}
-  if(!A.n){mode='upname';return say('어느 가게에 더할까요? 가게 이름과 동네를 적어 주세요. 예) 두번째방앗간 서판교')}
+  if(!A.n){mode='upname';return say('어느 가게에 더할까요? 가게 이름과 동네를 적어 주세요. 예) 나와반찬 행복동')}
   return A.p?consent():askPhone('consent');
  }
  if(x==='다시 접수하기')return send();

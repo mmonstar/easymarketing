@@ -79,7 +79,7 @@ footer{background:var(--ink);color:#fff;padding:52px 0 140px}footer .w{display:f
 /* 새 메인: 내 가게 현재 노출 상태 */
 .top2{grid-template-columns:1fr 430px;align-items:center;gap:56px!important}.ht2{display:grid;gap:20px;justify-items:start}.hero .top2 h1{font-size:58px}.ht2 .tag{grid-template-columns:auto auto;column-gap:16px;align-items:baseline}.ht2 .tag span{grid-column:1/-1}
 .stw{display:grid;gap:8px}.stw>.small{text-align:center}
-.app{background:var(--paper);border:3px solid var(--ink);border-radius:24px;box-shadow:8px 8px 0 var(--ink);overflow:hidden}.app>div{display:grid;gap:12px;padding:20px}.app p{color:var(--ink)}
+.app{background:var(--ink);border:3px solid var(--ink);border-radius:24px;box-shadow:8px 8px 0 var(--ink);overflow:hidden}.app>div{background:var(--paper);display:grid;gap:12px;padding:20px}.app p{color:var(--ink)}
 .ah b{display:block;font:400 30px/1.2 var(--hf)}.ah span{font-weight:700;font-size:16px}
 .bx{background:#fff;border:2px solid var(--ink);border-radius:16px;padding:14px 16px;display:grid;gap:8px;font-size:16px}
 .app .pips i{height:22px;border:2px solid var(--ink)}.app .pips i:nth-child(n+3){background:#f1ede3}
