@@ -104,6 +104,7 @@ table.pay{width:100%;border-collapse:collapse;font-size:15px}table.pay td,table.
 .gs figcaption b{flex:0 0 34px;height:34px;border-radius:50%;background:var(--pink);color:#fff;display:flex;align-items:center;justify-content:center;font-size:18px}
 .help{display:block;margin:-4px 0 10px;font-weight:900;color:var(--pinkt);background:none;border:0;padding:0;font-size:17px;cursor:pointer;text-decoration:underline}
 .demo{background:var(--pink);color:#fff;font-size:13px;font-weight:900;text-align:center;padding:4px}
+.kc{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}.kbtn{display:inline-flex;align-items:center;gap:8px;min-height:52px;padding:0 20px;border-radius:14px;background:#fee500;color:#191919;font-weight:700;font-size:17px;text-decoration:none}.kbtn svg{width:22px;height:22px}
 </style>
 </head>
 <body>
@@ -113,6 +114,9 @@ table.pay{width:100%;border-collapse:collapse;font-size:15px}table.pay td,table.
 <nav class="tabs" id="tabs" aria-label="내 가게 메뉴"></nav>
 <script src="../assets/gn-api.js?v=1224b"></script>
 <script>
+const KAKAO_CHAT='https://pf.kakao.com/_xlHEkX/chat'; // 가게나와 카카오톡 채널 채팅방
+const KTALK='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3C6.5 3 2 6.6 2 11c0 2.8 1.9 5.3 4.7 6.7l-1 3.6c-.1.3.3.6.6.4l4.2-2.8c.5.1 1 .1 1.5.1 5.5 0 10-3.6 10-8S17.5 3 12 3z" fill="currentColor"/></svg>';
+const KCARD='<div class="card kc"><div><b>궁금한 게 있으세요?</b><p class="muted" style="margin:2px 0 0">가게나와 담당자에게 카톡으로 물어보세요.</p></div><a class="kbtn" href="'+KAKAO_CHAT+'" target="_blank" rel="noopener">'+KTALK+'카톡 문의</a></div>';
 (function(){
 const $=i=>document.getElementById(i), app=$('app');
 const esc=x=>String(x==null?'':x).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -153,6 +157,7 @@ function vLogin(err,list){$('tabs').innerHTML='';
   <p class="err" id="s-err" role="alert"></p></details>`:''}
  <div class="alert" style="margin-top:14px" id="l-help">비밀번호가 없거나 잊으셨으면, 카톡으로 받은 ‘내 가게’ 링크를 눌러 들어와서 비밀번호를 만들어 주세요. 링크가 없으면 아래를 눌러 주세요. 가게나와가 카톡으로 다시 보내 드려요.
  <button class="btn" type="button" id="l-again" style="width:100%;margin-top:10px">카톡으로 내 가게 링크 다시 받기</button><p id="l-amsg" role="status" style="margin:8px 0 0;font-weight:700"></p></div>
+ <p style="margin:14px 0 0;text-align:center">그래도 안 되면 <a class="kbtn" style="margin-top:8px" href="https://pf.kakao.com/_xlHEkX/chat" target="_blank" rel="noopener">카톡으로 문의하기</a></p>
  <div class="row"><a class="btn" href="/join/">처음이에요 · 내 가게 등록하기</a></div></div>`;
  const f=$('lf');f.addEventListener('submit',async e=>{e.preventDefault();const b=f.querySelector('button');b.disabled=true;b.textContent='확인하는 중…';
   try{const x=await GN.login({phone:$('l-ph').value,pin:$('l-pin').value});if(!x.ok)throw new Error(x.error);
@@ -465,7 +470,7 @@ function draw(){const r=R;if(VIEWS.indexOf(tab)<0)tab='home';
  const open=(r.reqs||[]).filter(x=>x.상태!=='완료').length+(r.notes||[]).filter(x=>!x.처리).length;
  const cur={card:'home',map:'home',more:'home',pay:'guide'}[tab]||tab;
  $('tabs').innerHTML='<div class="w" role="tablist">'+TABS.map(t=>`<button type="button" role="tab" aria-selected="${cur===t[0]}" data-go="${t[0]}">${t[1]}${t[0]==='req'&&open?'<b>'+open+'</b>':''}</button>`).join('')+'</div>';
- app.innerHTML=({home:vHome,report:vReport,req:vReq,map:vMap,pay:vPay,guide:vGuide,card:vCard,more:vMore})[tab](r)+'<p class="foot">카톡으로 받은 내 가게 링크는 사장님만 쓰세요. 다른 사람에게 보내지 마세요. 전화번호는 이 화면에 나오지 않아요.</p>';
+ app.innerHTML=({home:vHome,report:vReport,req:vReq,map:vMap,pay:vPay,guide:vGuide,card:vCard,more:vMore})[tab](r)+KCARD+'<p class="foot">카톡으로 받은 내 가게 링크는 사장님만 쓰세요. 다른 사람에게 보내지 마세요. 전화번호는 이 화면에 나오지 않아요.</p>';
  if(tab==='home')bindHome();if(tab==='req')bindForm();if(tab==='card')bindCard();if(tab==='more')bindMore();
 }
 function bindJoin(){const all=$('jall'),T=[...document.querySelectorAll('.jt')];
