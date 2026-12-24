@@ -1,8 +1,9 @@
 // 가게나와 신청·관리 서버 (Cloudflare Workers + D1)
-// 구글 Apps Script Code.gs 버전 18과 같은 요청·응답 형식. 사진·메일·시트 백업은 files.js, 지도등록·업그레이드 양식은 maps.js.
+// 구글 Apps Script Code.gs 버전 19와 같은 요청·응답 형식. 사진·메일·시트 백업은 files.js, 지도등록·업그레이드 양식은 maps.js.
 // 설정: ADMIN_KEY(비밀값), FILES_URL(Apps Script 주소), HOST(가게 홈페이지 주소)
 import { makePage, homeUpdate, page, openPages } from './pages.js';
 import { gas, later, flush, backup, importAll, compare } from './files.js';
+import { login, pinSet, pinPut, loginWays, kakaoLogin, smsSend, smsCheck, loginOf } from './login.js';
 import { card, cardOut, exposeOut, exposeAdd } from './cards.js';
 import { mapGet, mapSave, mapUpdate, upGet, up, upOf } from './maps.js';
 const STATES = ['새 신청', '연락 완료', '체험 중', '유료', '보류', '해지'];
@@ -75,6 +76,7 @@ const open = {
     // 신청 화면에서 약관(서비스·대행위임·개인정보)에 함께 동의하면 고객페이지 가입까지 한 번에
     const t = d.terms || {};
     if (t.svc && t.agent && t.priv) await joinAdd(db, id, '신청', t);
+    if (/^\d{4}$/.test(String(d.pin || ''))) await pinPut(db, id, phone, String(d.pin), now()).catch(e => console.error('pin', e)); // 다른 기기에서 '내 가게' 열 때 쓰는 비밀번호
     const home = await makePage(db, id, store, env.HOST).catch(e => { console.error('page', e); return ''; }); // 홈페이지 오류가 접수를 막지 않게
     await later(db, 'mail', { subject: '새 신청: ' + store, body: id + ' · ' + store + ' (' + s(d.dong, 40) + ')\n부가 서비스: ' + (addons || '없음') + '\n경로: ' + s(d.source, 30) + (home ? '\n\n기본 홈페이지를 만들었어요: ' + home : '') });
     return { ok: true, id, k };
@@ -120,7 +122,7 @@ const open = {
       reqs: reqs.map(r => pick(r, ['받은시각', '경로', '내용', '상태', '처리메모'])), pays: pays.map(r => pick(r, ['결제예정일', '합계', '상태'])),
       upgrade: { need: all.some(r => /내 도메인|업그레이드/.test(r['부가서비스'])) || tasks.some(t => t['종류'] === '홈페이지 업그레이드'), sentAt: u ? u['보낸시각'] : '' },
       card: await cardOut(db, id), expose: await exposeOut(db, id),
-      가입: j ? { 방법: j['방법'], agent: j['대행위임'] === '동의', agentAt: j['대행위임'] === '동의' ? j['가입시각'] : '', 시각: j['가입시각'] } : null };
+      가입: j ? { 방법: j['방법'], agent: j['대행위임'] === '동의', agentAt: j['대행위임'] === '동의' ? j['가입시각'] : '', 시각: j['가입시각'] } : null, ...await loginOf(db, id) };
   },
   async join(db, d) {
     const a = await byKey(db, d.k); if (!a) return err(LINK);
@@ -133,6 +135,10 @@ const open = {
   async mapGet(db, d) { const a = await byKey(db, d.k); return a ? mapGet(db, a) : err(LINK); },
   async mapSave(db, d, env) { const a = await byKey(db, d.k); return a ? mapSave(db, a, d, { env, now, throttle }) : err(LINK); },
   async upGet(db, d) { const a = await byKey(db, d.k); return a ? upGet(db, a) : err(LINK); },
+  login: (db, d) => login(db, d, { now, throttle }),
+  async pinSet(db, d) { const a = await byKey(db, d.k); return a ? pinSet(db, a, d, { now, throttle }) : err(LINK); },
+  loginWays, kakaoLogin, smsSend,
+  smsCheck: (db, d) => smsCheck(db, d, { throttle }),
   cardGet: cardAny, cardPhoto: cardAny, cardDrop: cardAny, cardSave: cardAny,
   upPhoto: upAny, upDrop: upAny, upSave: upAny
 };
@@ -225,7 +231,7 @@ const secured = {
 };
 const setLive = (db, v) => db.prepare("INSERT INTO meta (k, v) VALUES ('live', ?1) ON CONFLICT(k) DO UPDATE SET v = ?1").bind(v).run();
 const MOVE = { moveIn: 1, moveBack: 1, compare: 1 };
-const READ = ['cardGet', 'page', 'pages', 'status', 'list', 'mapGet', 'mapList', 'upGet', 'compare', 'moveIn', 'moveBack'];
+const READ = ['loginWays', 'cardGet', 'page', 'pages', 'status', 'list', 'mapGet', 'mapList', 'upGet', 'compare', 'moveIn', 'moveBack'];
 // 저장한 뒤 메일·파일 보내기는 뒤에서 하고, 시트 백업이 필요하다고 표시
 async function after(env, ctx, action, r) {
   if (!r.ok || READ.includes(action)) return r;
