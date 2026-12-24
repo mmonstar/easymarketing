@@ -40,7 +40,7 @@ export async function backup(env) {
 // 구글 시트 → 데이터베이스
 export async function importAll(env) {
   if (!env.FILES_URL) return { ok: false, error: '구글 시트와 연결되지 않은 시험판이에요' };
-  const { tabs, salt } = await gas(env, 'dump', {}), db = env.DB;
+  const { tabs, salt, base } = await gas(env, 'dump', {}), db = env.DB;
   if (!salt) return { ok: false, error: '비밀번호 확인용 값을 받지 못했어요' };
   // 옮기기 전에는 시트가 원본이라, 전에 가져온 것은 비우고 새로 가져옴
   const st = Object.keys(TABS).map(t => db.prepare(`DELETE FROM ${t}`)), none = st.length;
@@ -53,8 +53,11 @@ export async function importAll(env) {
     }
   }
   st.push(db.prepare("INSERT INTO meta (k, v) VALUES ('pin_salt', ?1) ON CONFLICT(k) DO UPDATE SET v = ?1").bind(salt)); // 만들어 둔 비밀번호가 옮긴 뒤에도 맞게
+  // 시트를 비운 뒤에도 옛 접수번호와 겹치지 않게: 새 번호는 적어도 base 다음부터 (AUTOINCREMENT가 지운 번호를 기억함)
+  const top = Math.max(0, ...(tabs[TABS.apply[0]] || []).map(o => +(String(o['접수번호']).match(/(\d+)$/) || [0, 0])[1])), skip = +base > top;
+  if (skip) st.push(db.prepare('INSERT INTO apply (seq) VALUES (?)').bind(+base), db.prepare('DELETE FROM apply WHERE seq = ?').bind(+base));
   await db.batch(st); // 하나라도 실패하면 전부 취소됨
-  return { ...(await compare(env, tabs)), moved: st.length - none - 1 };
+  return { ...(await compare(env, tabs)), moved: st.length - none - 1 - (skip ? 2 : 0) };
 }
 export async function compare(env, tabs) {
   if (!env.FILES_URL) return { ok: false, error: '구글 시트와 연결되지 않은 시험판이에요' };

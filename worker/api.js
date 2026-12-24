@@ -1,5 +1,5 @@
 // 가게나와 신청·관리 서버 (Cloudflare Workers + D1)
-// 구글 Apps Script Code.gs 버전 19와 같은 요청·응답 형식. 사진·메일·시트 백업은 files.js, 지도등록·업그레이드 양식은 maps.js.
+// 구글 Apps Script Code.gs 버전 20과 같은 요청·응답 형식. 사진·메일·시트 백업은 files.js, 지도등록·업그레이드 양식은 maps.js.
 // 설정: ADMIN_KEY(비밀값), FILES_URL(Apps Script 주소), HOST(가게 홈페이지 주소)
 import { makePage, homeUpdate, page, openPages } from './pages.js';
 import { gas, later, flush, backup, importAll, compare } from './files.js';
@@ -67,6 +67,15 @@ const open = {
     if (!/^01[016789]\d{7,8}$/.test(phone)) return err('휴대폰 번호를 확인해 주세요');
     if (!d.consent) return err('개인정보 수집·이용에 동의해 주세요');
     if (!await throttle(db, 'ap' + phone, 5) || !await throttle(db, 'apall', 300)) return err('잠시 뒤 다시 시도해 주세요');
+    // 새 가입 화면: 이미 등록된 가게(이름·주소 같음)는 새로 만들지 않고 알림만. 기존 정보·연락처는 보여 주지 않음
+    if (d.source === '가입') {
+      const nm = x => String(x || '').replace(/\s|\(.*?\)/g, '');
+      const same = nm(d.addr) ? (await db.prepare(`SELECT "접수번호","가게이름","주소" FROM apply WHERE "상태" <> '해지' ORDER BY seq`).all()).results.filter(r => nm(r['가게이름']) === nm(d.store) && nm(r['주소']) === nm(d.addr)) : [];
+      if (same.length) {
+        await later(db, 'mail', { subject: '가입 시도: 이미 등록된 가게 ' + store, body: '기존 접수 ' + same.map(r => r['접수번호']).join(', ') + '\n시도한 분: ' + s(d.name, 30) + ' · ' + phone + '\n같은 사장님이면 관리페이지에서 \'내 가게 링크\'를 카톡으로 보내 주세요.' });
+        return { ok: false, dup: true, error: '이미 등록된 가게예요' };
+      }
+    }
     const k = crypto.randomUUID().replace(/-/g, '').slice(0, 12);
     const id = await insert(db, 'apply', '접수번호', 'GN-' + day().slice(5).replace('-', '') + '-', 3, {
       접수시각: now(), 경로: s(d.source, 30), 가게이름: store, 동네: s(d.dong, 40), 주소: s(d.addr, 120), 업종: s(d.cat, 40), 대표상품: s(d.products),
@@ -137,6 +146,16 @@ const open = {
   async upGet(db, d) { const a = await byKey(db, d.k); return a ? upGet(db, a) : err(LINK); },
   login: (db, d) => login(db, d, { now, throttle }),
   async pinSet(db, d) { const a = await byKey(db, d.k); return a ? pinSet(db, a, d, { now, throttle }) : err(LINK); },
+  // 비밀번호를 잊은 사장님: '내 가게' 링크를 다시 보내 달라는 요청 (가입 여부를 알 수 없게 답은 늘 같음)
+  async linkAgain(db, d) {
+    const phone = String(d.phone || '').replace(/\D/g, '');
+    if (!/^01[016789]\d{7,8}$/.test(phone)) return err('휴대폰 번호를 확인해 주세요');
+    if (!await throttle(db, 'la' + phone, 2) || !await throttle(db, 'laall', 50)) return { ok: true };
+    const st = (await db.prepare(`SELECT "접수번호","가게이름" FROM apply WHERE "휴대폰" = ? AND "상태" <> '해지' ORDER BY seq`).bind(phone).all()).results;
+    for (const a of st) await secured.reqAdd(db, { fields: { ...a, 경로: '내 가게 링크', 내용: "내 가게 링크를 카톡으로 다시 보내 주세요 (로그인 화면에서 요청). 관리페이지 가게 창 카톡 문구 '내 가게 링크'를 복사해 보내 주세요." } });
+    if (st.length) await later(db, 'mail', { subject: '내 가게 링크 다시 보내기 요청: ' + st.map(a => a['가게이름']).join(', '), body: st.map(a => a['접수번호'] + ' ' + a['가게이름']).join('\n') });
+    return { ok: true };
+  },
   loginWays, kakaoLogin, smsSend,
   smsCheck: (db, d) => smsCheck(db, d, { throttle }),
   cardGet: cardAny, cardPhoto: cardAny, cardDrop: cardAny, cardSave: cardAny,
