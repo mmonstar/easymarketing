@@ -1,4 +1,5 @@
-// 기본 제공형 홈페이지 자료 (Apps Script 버전 16의 홈페이지채우기·page_·pages_와 같은 규칙). 화면은 store-page.js가 그림
+import { cardOut } from './cards.js';
+// 기본 제공형 홈페이지 자료 (Apps Script 버전 18의 홈페이지채우기·page_·pages_와 같은 규칙). 화면은 store-page.js가 그림
 const s = (v, n = 200) => String(v ?? '').trim().slice(0, n);
 const json = v => { try { return JSON.parse(v || '{}'); } catch (e) { return {}; } };
 // 주소가 바뀌어도(예: 새 도메인) 같은 가게를 찾도록 /store/ 뒤쪽만 비교
@@ -30,7 +31,7 @@ export async function page(db, d) {
   // 사장님이 지도등록 자료를 보냈으면 손님에게 보일 칸만 함께 (계정 아이디·예약 시간 같은 칸은 뺌)
   const m = x && x['동의시각'] ? json(x['자료']) : null, has = i && HOME.slice(0, 5).some(k => i[k]);
   return { ok: true, done: t['단계'] === '넘김 완료', map: m && Object.fromEntries(['addr', 'addr2', 'tel', 'closed', 'parking', 'intro', 'site', 'items', 'hours'].map(k => [k, m[k]])),
-    info: has ? { tel: i['전화'], hr: i['영업시간'], closed: i['쉬는날'], intro: i['소개'], parking: i['주차'] } : null, page: a };
+    info: has ? { tel: i['전화'], hr: i['영업시간'], closed: i['쉬는날'], intro: i['소개'], parking: i['주차'] } : null, card: await cardOut(db, t['접수번호'], true), page: a };
 }
 
 // 검색에 공개한 홈페이지 주소와 완료일. 확인 전이거나 해지한 가게는 뺌

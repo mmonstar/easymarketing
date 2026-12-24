@@ -233,7 +233,7 @@ async function load(quiet){
  if(quiet&&pend)return;
  if(quiet&&/INPUT|TEXTAREA|SELECT/.test((document.activeElement||{}).tagName||'')){clearTimeout(syncT);syncT=setTimeout(()=>load(true),4000);return}
  $('refresh').disabled=true;
- try{const r=await call({action:'list'});if(!r.ok)throw new Error(r.error);D={apply:r.apply||[],notes:r.notes||[],tasks:r.tasks||[],pays:r.pays||[],sent:r.sent||[],reqs:r.reqs||[],ups:r.ups||[],joins:r.joins||[]};draw()}
+ try{const r=await call({action:'list'});if(!r.ok)throw new Error(r.error);D={apply:r.apply||[],notes:r.notes||[],tasks:r.tasks||[],pays:r.pays||[],sent:r.sent||[],reqs:r.reqs||[],ups:r.ups||[],joins:r.joins||[],cards:r.cards||[],exposes:r.exposes||[]};draw()}
  catch(e){if(quiet){fails.push('새로 불러오기: '+e.message);sbar()}else toast('불러오지 못했어요: '+e.message)}
  $('refresh').disabled=false;
 }
@@ -437,6 +437,17 @@ function vStores(){
  <tbody>${A.map(a=>{const k=tk(a);return `<tr><td class="small">${esc(a.접수번호)}</td><td>${sl(a.접수번호,a.가게이름)}${a.현황키?` <a class="l small" href="${esc(meLink(a))}" target="_blank" rel="noopener" title="이 고객이 보는 화면">고객페이지↗</a>`:''}</td><td>${esc(a.동네)}</td><td><span class="tag" data-s="${esc(a.상태)}">${esc(grp(a))}</span></td><td>${a.유료전환일?(a.상태==='유료'?'매달 '+(+a.유료전환일.slice(8))+'일':md(a.유료전환일)):''}</td><td class="${a.상태==='체험 중'?dcls(a.유료전환일):''}">${a.상태==='체험 중'?dlabel(a.유료전환일):''}</td><td class="n">${won(monthly(a))}</td><td>${lines(a).slice(1).map(l=>l[0]).join(', ')}</td><td class="n">${paid(a)?won(paid(a)):''}</td><td>${k[1]-k[0]}/${k[1]}${k[2]?' <span class="late">늦음 '+k[2]+'</span>':''}</td><td>${esc(tel(a.휴대폰))}</td><td class="small" style="max-width:220px;overflow:hidden;text-overflow:ellipsis">${f.st==='정보 덜 받음'?`<span class="late">${esc(missing(a).join(', '))}</span> <button class="btn" type="button" data-cplog="${esc(a.접수번호)}|정보 요청">요청 카톡 복사</button>`:esc(a.담당메모)}</td></tr>`}).join('')||'<tr><td colspan="12" class="small">없어요.</td></tr>'}</tbody></table></div>`;
 }
 function missing(a){const L=[];if(!a.대표상품)L.push('대표 상품 1~3개');if(!D.notes.some(x=>x.휴대폰===a.휴대폰&&x.사진))L.push('가게·상품 사진');return L}
+// 내 가게 카드·노출 점검 (2026-12-24): 가게가 등록한 카드와 3일마다 확인한 결과
+const EXS=['나와요','정보 다름','안 나와요','확인 중'];
+const exOf=id=>(D.exposes||[]).filter(x=>x.접수번호===id).slice(-1)[0];
+const cardOf=id=>(D.cards||[]).find(x=>x.접수번호===id&&x.등록시각);
+function cardBox(a){const c=cardOf(a.접수번호),ex=exOf(a.접수번호);let it=[];try{it=JSON.parse(c&&c.상품||'[]')}catch(e){}
+ return `<h4>내 가게 카드 ${c?'· '+esc(c.등록시각)+' 등록':'· 아직 등록 전'}</h4>${c?`<dl><dt>업종</dt><dd>${esc(c.업종)||'-'}</dd><dt>상품</dt><dd>${it.map(x=>esc(x.n)+(x.p?' '+esc(x.p):'')).join(', ')}</dd><dt>영업시간</dt><dd>${esc(c.영업시간)} ${esc(c.쉬는날)}</dd><dt>전화·주차</dt><dd>${esc(c.전화)||'-'} · ${esc(c.주차)||'-'}</dd><dt>소개</dt><dd>${esc(c.소개)||'-'}</dd><dt>사진</dt><dd>${(()=>{try{return JSON.parse(c.사진||'[]').map((id,i)=>`<a class="l" href="https://drive.google.com/file/d/${encodeURIComponent(id)}/view" target="_blank" rel="noopener">사진 ${i+1}</a>`).join(' ')||'없음'}catch(e){return '없음'}})()}</dd></dl>`:''}
+ <h4>노출 점검 ${ex?'· 마지막 '+esc(ex.확인일)+' (AI '+(ex.AI===''?'-':esc(ex.AI)+'/5')+')':'· 아직 없음 (고객 화면에 \'점검 중\')'}</h4>
+ <div style="display:flex;gap:4px;flex-wrap:wrap;align-items:center"><label class="small">AI <select id="exai">${['','0','1','2','3','4','5'].map(v=>`<option value="${v}">${v===''?'모름':v+'/5'}</option>`).join('')}</select></label>
+ ${[['카카오맵','exk'],['네이버','exn'],['구글','exg'],['티맵','ext']].map(m=>`<label class="small">${m[0]} <select id="${m[1]}">${EXS.map(v=>`<option ${ex&&ex[m[0]]===v?'selected':''}>${v}</option>`).join('')}</select></label>`).join('')}
+ <input id="exm" placeholder="메모 (고객에게 보여요, 선택)" style="flex:1;min-width:160px"><button class="btn a" type="button" id="exadd">결과 기록</button></div>
+ <div class="small">주간 리포트에 적은 질문 결과가 있으면 함께 저장돼요. 기록하면 고객 '내 가게' 화면에 바로 보이고, 아래 카톡 문구에 '점검 결과'가 생겨요.</div>`}
 function tmpl(a){
  const n=a.가게이름,end=a.유료전환일||'(전환일)',tot=won(monthly(a)*(1+VAT))+'원',me=a.현황키&&window.GN?'\n가게나와 고객페이지(사장님 전용 링크): '+GN.meUrl(a.현황키):'';
  const T={
@@ -449,6 +460,8 @@ function tmpl(a){
  if(a.현황키&&window.GN&&(has(a,'내 도메인|업그레이드')||D.tasks.some(t=>t.접수번호===a.접수번호&&t.종류==='홈페이지 업그레이드')))T[UPK]=`[가게나와] ${n} 사장님, 맞춤형 홈페이지 신청 고맙습니다.\n아래에서 가게 사진을 올리고 우리 가게 장점을 써 주시면 바로 만들기 시작해요. 올려 주신 사진은 가게나와가 예쁘게 보정해 드려요.\n${GN.meUrl(a.현황키).replace('/me/','/me/upgrade/')}#apply\n쓰시다 멈춰도 적은 내용은 남아 있어요. 어려우시면 이 카톡에 "전화 주세요"라고 남겨 주세요.`;
  const hp=D.tasks.find(t=>t.접수번호===a.접수번호&&t.종류==='기본 홈페이지'&&t.결과물링크);
  if(hp)T['홈페이지 완성']=`[가게나와] ${n} 사장님, 가게 홈페이지를 만들었어요. 눌러서 봐 주세요.\n${hp.결과물링크}\n\n전화번호와 영업시간이 맞는지, 빠진 것은 없는지 봐 주시고 다르면 알려 주세요.\n\n${need.length?'지금은 사진과 설명이 부족해서 기본 문구로 먼저 만들어 두었어요. 이 카톡에 답장으로 가게 사진, 소개 글, 상품 설명을 보내 주세요. 받는 대로 홈페이지에 넣어 드릴게요.':'바꾸고 싶은 사진이나 글이 있으면 이 카톡에 답장으로 보내 주세요.'} 수정은 한 달에 2번까지 해 드려요.`+me;
+ const ex=exOf(a.접수번호);
+ if(ex)T['점검 결과']=`[가게나와] ${n} 사장님, 내 가게 노출 점검 결과가 나왔어요.\n${ex.AI!==''?'· AI: 손님 질문 5개 중 '+ex.AI+'개에 내 가게가 나와요\n':''}· 지도: ${[['카카오맵','카카오맵'],['네이버','네이버'],['구글','구글'],['티맵','티맵']].map(m=>m[1]+' '+(ex[m[0]]||'확인 중')).join(', ')}\n자세한 내용과 다음 할 일은 '내 가게'에서 보실 수 있어요.`+me;
  if(a.현황키&&window.GN)T['현황 링크']=GN.meUrl(a.현황키);
  return T;
 }
@@ -492,6 +505,7 @@ function panel(){
   ${RP.open?`<div class="small">질문은 이 가게에 마지막으로 쓴 질문을 기억해요.</div>${RP.qs.map((q,i)=>`<div class="rq"><input data-rpq="${i}" value="${esc(q[0])}" aria-label="질문 ${i+1}"><select data-rpr="${i}" aria-label="결과 ${i+1}">${RES.map(r=>`<option ${r===q[1]?'selected':''}>${r}</option>`).join('')}</select></div>`).join('')}
    <div class="rq" style="grid-template-columns:1fr"><input id="rpdone" value="${esc(RP.done)}" placeholder="이번 주 가게나와가 한 일 (예: 카카오맵 업종을 바로잡았어요)"><input id="rptodo" value="${esc(RP.todo)}" placeholder="사장님 할 일 하나 (선택)"></div>
    <div class="msg" id="rpview">${esc(reportText(a,RP))}</div><button class="btn a" type="button" id="rpsend">복사하고 보낸 내역에 기록</button> <span class="small">이번 주 리포트 작업도 ‘넘김 완료’로 바뀌어요.</span>`:''}
+  ${cardBox(a)}
   <h4>작업 ${tasks.filter(x=>x.단계==='넘김 완료').length}/${tasks.length} 완료</h4>
   <table><thead><tr><th>마감</th><th>종류</th><th>단계</th><th>결과물·메모</th></tr></thead><tbody>${tasks.map(x=>`<tr><td class="${x.단계==='넘김 완료'?'done':dcls(x.마감일)}">${md(x.마감일)}</td><td>${esc(x.종류)}${x.제목?' '+esc(x.제목):''}</td><td>${stageSel(x)}${handBtn(x)}</td><td><input data-tf="${esc(x.작업번호)}|결과물링크" value="${esc(x.결과물링크)}" placeholder="https://" style="width:140px" aria-label="결과물 주소"> <input data-tf="${esc(x.작업번호)}|메모" value="${esc(x.메모)}" placeholder="메모" style="width:110px" aria-label="메모"></td></tr>`).join('')}</tbody></table>
   <div style="display:flex;gap:4px;flex-wrap:wrap;margin-top:6px"><select id="nk" aria-label="새 작업 종류">${KINDS.map(k=>`<option>${k}</option>`).join('')}</select><input id="nt" placeholder="제목" aria-label="제목" style="width:120px"><input type="date" id="nd" value="${addD(today(),3)}" aria-label="마감일"><button class="btn" type="button" id="addTask">작업 더하기</button></div>
@@ -564,6 +578,10 @@ document.addEventListener('click',async e=>{
   const mon=nextMon(addD(today(),-7)),tk=D.tasks.find(x=>x.접수번호===a.접수번호&&x.종류==='주간 리포트'&&x.단계!=='넘김 완료'&&x.마감일<=addD(mon,6));if(tk)await setTasks([tk.작업번호],{단계:'넘김 완료',완료일:today()});
   RP.open=false;draw();return toast((ok?'리포트를 복사했어요. 카톡에 붙여 넣으세요. ':'복사가 막혔어요. ')+'보낸 내역에 남겼어요')}
  if(b=g('[data-st]'))return update(sel,{상태:b.dataset.st},'상태를 ‘'+b.dataset.st+'’로 바꿨어요');
+ if(e.target.id==='exadd'){const a=store(sel),qs=(RP&&RP.open&&RP.id===a.접수번호?RP.qs:[]).filter(q=>q[0]).map(q=>({q:q[0],ok:q[1]==='나옴'}));
+  const f={접수번호:a.접수번호,확인일:today(),AI:$('exai').value,질문:qs,카카오맵:$('exk').value,네이버:$('exn').value,구글:$('exg').value,티맵:$('ext').value,메모:$('exm').value.trim()};
+  D.exposes=(D.exposes||[]).concat([{...f,AI:String(f.AI)}]);panel();
+  bg(a.가게이름+' 노출 점검',{action:'exposeAdd',fields:f}).then(r=>toast(r.ok?'노출 점검을 기록했어요. 카톡 문구 \'점검 결과\'로 알려 주세요':'기록하지 못했어요: '+(r.error||'')));return}
  if(e.target.id==='saveMemo')return update(sel,{담당메모:$('memo').value},'메모를 저장했어요');
  if(e.target.id==='addTask'){const a=store(sel);return addTasks([{접수번호:a.접수번호,가게이름:a.가게이름,종류:$('nk').value,제목:$('nt').value.trim(),단계:'할 일',마감일:$('nd').value||today()}])}
  if(e.target.id==='pradd'){const a=store(sel),t=$('prt').value.trim();if(!t)return toast('요청 내용을 적어 주세요');return addReq({접수번호:a.접수번호,가게이름:a.가게이름,경로:$('prf').value,내용:t})}

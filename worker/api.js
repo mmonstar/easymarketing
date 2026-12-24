@@ -1,8 +1,9 @@
 // 가게나와 신청·관리 서버 (Cloudflare Workers + D1)
-// 구글 Apps Script Code.gs 버전 17과 같은 요청·응답 형식. 사진·메일·시트 백업은 files.js, 지도등록·업그레이드 양식은 maps.js.
+// 구글 Apps Script Code.gs 버전 18과 같은 요청·응답 형식. 사진·메일·시트 백업은 files.js, 지도등록·업그레이드 양식은 maps.js.
 // 설정: ADMIN_KEY(비밀값), FILES_URL(Apps Script 주소), HOST(가게 홈페이지 주소)
 import { makePage, homeUpdate, page, openPages } from './pages.js';
 import { gas, later, flush, backup, importAll, compare } from './files.js';
+import { card, cardOut, exposeOut, exposeAdd } from './cards.js';
 import { mapGet, mapSave, mapUpdate, upGet, up, upOf } from './maps.js';
 const STATES = ['새 신청', '연락 완료', '체험 중', '유료', '보류', '해지'];
 const KINDS = ['기본 홈페이지', '지도 3곳 맞추기', '주간 리포트', '홈페이지 업그레이드', '쇼츠', '블로그', '기타'];
@@ -110,7 +111,7 @@ const open = {
     const [all, notes, sent, tasks, reqs, pays, joins] = (await db.batch([by('apply', '"휴대폰"', a['휴대폰']), by('notes', '"휴대폰"', a['휴대폰']), by('sent'), by('tasks'), by('reqs'), by('pays'), by('joins')])).map(rows);
     const u = await upOf(db, id);
     const pick = (o, ks) => Object.fromEntries(ks.map(k => [k, o[k]])), j = joins.pop();
-    return { ok: true, ...pick(a, ['접수번호', '접수시각', '가게이름', '동네', '업종', '대표상품', '홈페이지디자인', '상태', '체험시작일', '유료전환일']),
+    return { ok: true, ...pick(a, ['접수번호', '접수시각', '가게이름', '동네', '주소', '업종', '대표상품', '홈페이지디자인', '상태', '체험시작일', '유료전환일']),
       부가서비스: all.map(r => r['부가서비스']).filter(Boolean),
       notes: notes.map(n => ({ 받은시각: n['받은시각'], 문구: n['문구'], 사진수: n['사진'] ? n['사진'].split('\n').length : 0, 처리: n['처리'] })),
       reports: sent.filter(r => r['종류'] === '주간 리포트').map(r => pick(r, ['보낸시각', '내용'])),
@@ -118,6 +119,7 @@ const open = {
       homepage: (tasks.filter(t => /홈페이지/.test(t['종류']) && /^https:\/\//.test(t['결과물링크'])).pop() || {})['결과물링크'] || '',
       reqs: reqs.map(r => pick(r, ['받은시각', '경로', '내용', '상태', '처리메모'])), pays: pays.map(r => pick(r, ['결제예정일', '합계', '상태'])),
       upgrade: { need: all.some(r => /내 도메인|업그레이드/.test(r['부가서비스'])) || tasks.some(t => t['종류'] === '홈페이지 업그레이드'), sentAt: u ? u['보낸시각'] : '' },
+      card: await cardOut(db, id), expose: await exposeOut(db, id),
       가입: j ? { 방법: j['방법'], agent: j['대행위임'] === '동의', agentAt: j['대행위임'] === '동의' ? j['가입시각'] : '', 시각: j['가입시각'] } : null };
   },
   async join(db, d) {
@@ -131,8 +133,10 @@ const open = {
   async mapGet(db, d) { const a = await byKey(db, d.k); return a ? mapGet(db, a) : err(LINK); },
   async mapSave(db, d, env) { const a = await byKey(db, d.k); return a ? mapSave(db, a, d, { env, now, throttle }) : err(LINK); },
   async upGet(db, d) { const a = await byKey(db, d.k); return a ? upGet(db, a) : err(LINK); },
+  cardGet: cardAny, cardPhoto: cardAny, cardDrop: cardAny, cardSave: cardAny,
   upPhoto: upAny, upDrop: upAny, upSave: upAny
 };
+async function cardAny(db, d, env) { const a = await byKey(db, d.k); return a ? card(db, a, d, { env, now, throttle }) : err(LINK); }
 async function upAny(db, d, env) { const a = await byKey(db, d.k); return a ? up(db, a, d, { env, now, throttle, taskAdd }) : err(LINK); }
 
 async function taskAdd(db, d) {
@@ -159,8 +163,9 @@ async function rowUpdate(db, t, idCol, allowed, enums, d, missing = '그 번호�
 }
 const secured = {
   homeUpdate,
+  exposeAdd: (db, d) => exposeAdd(db, d.fields || {}, { now, day, date }),
   async list(db) {
-    const T = ['apply', 'notes', 'tasks', 'pays', 'sent', 'reqs', 'ups', 'joins'];
+    const T = ['apply', 'notes', 'tasks', 'pays', 'sent', 'reqs', 'ups', 'joins', 'cards', 'exposes'];
     const r = await db.batch(T.map(t => db.prepare(`SELECT * FROM ${t} ORDER BY seq`)));
     return { ok: true, states: STATES, ...Object.fromEntries(T.map((t, i) => [t, rows(r[i])])) };
   },
@@ -220,7 +225,7 @@ const secured = {
 };
 const setLive = (db, v) => db.prepare("INSERT INTO meta (k, v) VALUES ('live', ?1) ON CONFLICT(k) DO UPDATE SET v = ?1").bind(v).run();
 const MOVE = { moveIn: 1, moveBack: 1, compare: 1 };
-const READ = ['page', 'pages', 'status', 'list', 'mapGet', 'mapList', 'upGet', 'compare', 'moveIn', 'moveBack'];
+const READ = ['cardGet', 'page', 'pages', 'status', 'list', 'mapGet', 'mapList', 'upGet', 'compare', 'moveIn', 'moveBack'];
 // 저장한 뒤 메일·파일 보내기는 뒤에서 하고, 시트 백업이 필요하다고 표시
 async function after(env, ctx, action, r) {
   if (!r.ok || READ.includes(action)) return r;

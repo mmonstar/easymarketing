@@ -1,0 +1,59 @@
+// '내 가게 카드'(사장님이 직접 등록하는 가게 정보)와 노출점검 결과 (Apps Script 버전 18과 같은 요청·응답)
+import { gas, later } from './files.js';
+const STATES = ['나와요', '정보 다름', '안 나와요', '확인 중'];
+const s = (v, n = 200) => String(v == null ? '' : v).trim().slice(0, n);
+const err = error => ({ ok: false, error });
+const arr = v => { try { const x = JSON.parse(v || '[]'); return Array.isArray(x) ? x : []; } catch (e) { return []; } };
+const photoUrl = id => 'https://drive.google.com/thumbnail?id=' + encodeURIComponent(id) + '&sz=w1000';
+const rowOf = (db, id) => db.prepare('SELECT * FROM cards WHERE "접수번호" = ?').bind(id).first();
+
+// pub: 공개 화면용(등록한 뒤에만, 사진은 주소로)
+export async function cardOut(db, id, pub) {
+  const r = await rowOf(db, id);
+  if (!r || (pub && !r['등록시각'])) return null;
+  return { cat: r['업종'], items: arr(r['상품']), hours: r['영업시간'], closed: r['쉬는날'], tel: r['전화'], parking: r['주차'], intro: r['소개'],
+    photos: arr(r['사진']).map(p => pub ? photoUrl(p) : { id: p, url: photoUrl(p) }), at: r['등록시각'], edited: r['최근수정'] };
+}
+export async function card(db, a, d, { env, now, throttle }) {
+  const id = a['접수번호'], make = () => db.prepare('INSERT OR IGNORE INTO cards ("접수번호","가게이름","최근수정") VALUES (?,?,?)').bind(id, a['가게이름'], now()).run();
+  if (d.action === 'cardGet') return { ok: true, card: await cardOut(db, id) };
+  if (!await throttle(db, 'cd' + id, 60)) return err('잠시 뒤 다시 시도해 주세요');
+  if (d.action === 'cardPhoto') {
+    const b = String(d.b || ''), full = err('사진은 3장까지 넣을 수 있어요');
+    if (!b) return err('사진을 다시 골라 주세요');
+    if (b.length > 2500000) return err('사진이 너무 커요');
+    await make();
+    if (arr((await rowOf(db, id))['사진']).length >= 3) return full;
+    const f = await gas(env, 'put', { root: 'HOME', id, store: a['가게이름'], name: '내가게카드_' + Date.now() + '.jpg', b, open: true }); // open: 공개 카드에 보이게
+    // 여러 장이 동시에 와도 3장을 넘거나 빠지지 않게 데이터베이스 안에서 바로 덧붙임
+    const r = await db.prepare(`UPDATE cards SET "사진" = json_insert("사진", '$[#]', ?1), "최근수정" = ?2 WHERE "접수번호" = ?3 AND json_array_length("사진") < 3`).bind(f.id, now(), id).run();
+    if (!r.meta.changes) { await later(db, 'trash', { id: f.id }); return full; }
+    return { ok: true, id: f.id, url: photoUrl(f.id) };
+  }
+  if (d.action === 'cardDrop') {
+    const pid = String(d.id), r = await db.prepare(`UPDATE cards SET "사진" = (SELECT json_group_array(value) FROM json_each(cards."사진") WHERE value <> ?1), "최근수정" = ?2 WHERE "접수번호" = ?3 AND EXISTS (SELECT 1 FROM json_each(cards."사진") WHERE value = ?1)`).bind(pid, now(), id).run();
+    if (r.meta.changes) await later(db, 'trash', { id: pid });
+    return { ok: true };
+  }
+  const f = d.data || {}, items = (Array.isArray(f.items) ? f.items : []).slice(0, 8).map(i => ({ n: s(i && i.n, 40), p: s(i && i.p, 20) })).filter(i => i.n);
+  if (!items.length) return err('대표 상품을 하나 이상 골라 주세요');
+  await make();
+  const first = !(await rowOf(db, id))['등록시각'], v = { 업종: s(f.cat, 30), 상품: JSON.stringify(items), 영업시간: s(f.hours, 80), 쉬는날: s(f.closed, 40), 전화: s(f.tel, 20), 주차: s(f.parking, 60), 소개: s(f.intro, 120), 최근수정: now() };
+  if (first) v['등록시각'] = now();
+  const k = Object.keys(v);
+  await db.prepare(`UPDATE cards SET ${k.map(x => `"${x}" = ?`)} WHERE "접수번호" = ?`).bind(...k.map(x => v[x]), id).run();
+  await later(db, 'mail', { subject: '내 가게 카드 ' + (first ? '등록' : '수정') + ': ' + a['가게이름'], body: id + '\n업종: ' + v['업종'] + '\n상품: ' + items.map(i => i.n + (i.p ? ' ' + i.p : '')).join(', ') + '\n영업시간: ' + v['영업시간'] + '\n소개: ' + v['소개'] });
+  return { ok: true, card: await cardOut(db, id) };
+}
+export async function exposeOut(db, id) {
+  const r = await db.prepare('SELECT *, (SELECT count(*) FROM exposes WHERE "접수번호" = ?1) AS n FROM exposes WHERE "접수번호" = ?1 ORDER BY seq DESC LIMIT 1').bind(id).first();
+  return r && { day: r['확인일'], ai: r['AI'] === '' ? null : +r['AI'], qs: arr(r['질문']), maps: { kakao: r['카카오맵'], naver: r['네이버'], google: r['구글'], tmap: r['티맵'] }, memo: r['메모'], n: r.n };
+}
+export async function exposeAdd(db, f, { now, day, date }) {
+  if (!await db.prepare('SELECT 1 AS x FROM apply WHERE "접수번호" = ?').bind(String(f['접수번호'])).first()) return err('접수번호가 없어요');
+  const ai = f['AI'] === '' || f['AI'] == null ? '' : Math.max(0, Math.min(5, +f['AI'] || 0)), st = v => STATES.includes(v) ? v : '';
+  const q = (Array.isArray(f['질문']) ? f['질문'] : []).slice(0, 5).map(x => ({ q: s(x && x.q, 80), ok: !!(x && x.ok) }));
+  await db.prepare('INSERT INTO exposes ("접수번호","확인일","AI","질문","카카오맵","네이버","구글","티맵","메모","기록시각") VALUES (?,?,?,?,?,?,?,?,?,?)')
+    .bind(String(f['접수번호']), date(f['확인일']) || day(), String(ai), JSON.stringify(q), st(f['카카오맵']), st(f['네이버']), st(f['구글']), st(f['티맵']), s(f['메모'], 300), now()).run();
+  return { ok: true };
+}
