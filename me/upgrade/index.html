@@ -80,7 +80,7 @@ dl button{grid-column:2;grid-row:1/3;align-self:center;min-height:46px;border:2p
 .steps{margin-top:26px;border-left:5px solid var(--ink);margin-left:14px;display:grid;gap:22px}.steps li{padding-left:28px;position:relative}.steps li::before{content:"";position:absolute;left:-16px;top:3px;width:22px;height:22px;border-radius:50%;border:var(--b);background:#fff}.steps .now::before{background:var(--pink)}.steps p{color:var(--sub);font-size:18px}
 /* 크게 보기 */
 dialog{border:var(--b);border-radius:18px;padding:0;width:min(1060px,calc(100vw - 20px));max-width:none;height:min(900px,calc(100dvh - 20px));max-height:none;background:var(--bg);overflow:hidden}dialog[open]{display:flex;flex-direction:column}dialog::backdrop{background:rgba(0,0,0,.72)}
-.dh,.df{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;padding:10px 14px;background:var(--y);border-bottom:var(--b)}.dh b{font-size:20px;font-weight:900;margin-right:auto}.df{background:#fff;border:0;border-top:var(--b)}.df .btn{flex:1}
+.dh,.df{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;padding:10px 14px;background:var(--y);border-bottom:var(--b)}.dh b{font-size:20px;font-weight:900;margin-right:auto}.df{background:#fff;border:0;border-top:var(--b)}.df .btn{flex:1}@media(max-width:480px){.dh{gap:8px}.dh b{flex:1 0 100%}.dh .chip{flex:1 1 auto;white-space:nowrap;text-align:center;justify-content:center;padding-left:8px;padding-right:8px}}
 .dv{flex:1;overflow:auto;background:#d9d3c4;padding:16px}.dv img{margin:0 auto;width:100%;border:2px solid var(--ink)}.dv img.m{max-width:400px;border-radius:18px}
 .got{display:flex;align-items:center;justify-content:center;width:100%;height:100%;border:2px solid var(--ink);border-radius:10px;background:var(--soft);font-weight:700;font-size:16px;text-align:center;line-height:1.3}
 .add.busy{opacity:.7}.btn:disabled{opacity:.6}.sent{background:#fff;border:var(--b);border-radius:14px;padding:16px 18px;margin-top:22px}
@@ -105,7 +105,7 @@ const A='/assets/sample/';
 const SAM=[
  {id:'ramen',type:'라멘집',name:'라멘집 홈페이지',ico:'item',d:'큰 사진으로 대표 메뉴부터 보여 줘요. 음식점에 잘 맞아요.'},
  {id:'law',type:'법률사무소',name:'법률사무소 홈페이지',ico:'menu',d:'하는 일과 상담 방법을 차례로 보여 줘요. 믿음이 중요한 사무소에 잘 맞아요.'},
- {id:'hair',type:'미용실',name:'미용실 홈페이지',img:A+'salon.jpg',d:'스타일 사진과 시술 가격, 예약 버튼을 앞에 둬요.'},
+ {id:'hair',type:'미용실',name:'미용실 홈페이지',img:A+'home/hair-top.jpg',ready:true,pc:A+'home/hair-pc.jpg',m:A+'home/hair-m.jpg',url:'https://golden-three-229241.framer.app',d:'스타일 사진과 시술 가격, 예약 버튼을 앞에 둬요.'},
  {id:'banchan',type:'반찬가게',name:'반찬가게 홈페이지',img:A+'home/banchan-top.jpg',ready:true,pc:A+'home/banchan-pc.jpg',m:A+'home/banchan-m.jpg',url:'https://diplomatic-slide-449445.framer.app',d:'오늘의 반찬과 가격, 주문 전화를 앞에 둬요.'}];
 SAM.sort((a,b)=>!!b.ready-!!a.ready); // 볼 수 있는 샘플부터
 const DUE=14; // 첫 화면을 보여 드리는 날: 신청 뒤 며칠
