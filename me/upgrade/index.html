@@ -103,7 +103,7 @@ const post=b=>fetch(GN_API,{method:'POST',headers:{'Content-Type':'text/plain;ch
 // 샘플. 공개해도 되는 시안이 오면 ready:true 와 pc·m(전체 화면 그림), url 을 넣음. ready가 아니면 '준비하고 있어요'로 보임
 const A='/assets/sample/';
 const SAM=[
- {id:'ramen',type:'라멘집',name:'라멘집 홈페이지',ico:'item',d:'큰 사진으로 대표 메뉴부터 보여 줘요. 음식점에 잘 맞아요.'},
+ {id:'ramen',type:'라멘집',name:'라멘집 홈페이지',img:A+'home/ramen-top.jpg',ready:true,pc:A+'home/ramen-pc.jpg',m:A+'home/ramen-m.jpg',url:'/sample/ramen/',d:'큰 사진으로 대표 메뉴부터 보여 줘요. 음식점에 잘 맞아요.'},
  {id:'law',type:'법률사무소',name:'법률사무소 홈페이지',ico:'menu',d:'하는 일과 상담 방법을 차례로 보여 줘요. 믿음이 중요한 사무소에 잘 맞아요.'},
  {id:'hair',type:'미용실',name:'미용실 홈페이지',img:A+'home/hair-top.jpg',ready:true,pc:A+'home/hair-pc.jpg',m:A+'home/hair-m.jpg',url:'https://golden-three-229241.framer.app',d:'스타일 사진과 시술 가격, 예약 버튼을 앞에 둬요.'},
  {id:'banchan',type:'반찬가게',name:'반찬가게 홈페이지',img:A+'home/banchan-top.jpg',ready:true,pc:A+'home/banchan-pc.jpg',m:A+'home/banchan-m.jpg',url:'https://diplomatic-slide-449445.framer.app',d:'오늘의 반찬과 가격, 주문 전화를 앞에 둬요.'}];
