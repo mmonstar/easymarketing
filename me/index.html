@@ -61,6 +61,8 @@ label.file{cursor:pointer}
 .todo.now{background:#fff0f6;border-color:var(--pink)}
 .todo .n{position:absolute;left:-16px;top:14px;width:32px;height:32px;border-radius:50%;background:var(--y);border:2.5px solid var(--ink);font-weight:900;display:flex;align-items:center;justify-content:center}
 .todo h3{margin:0;font-size:20px}.todo p{margin:2px 0 0;font-size:16px;color:#444}
+.svc h2{margin:0 0 4px}.svc .pr{font-size:20px;font-weight:800;margin:0 0 8px}.svc .pr span{font-size:14px;font-weight:400;color:var(--sub,#666);margin-left:4px}.sx{margin:0 0 12px;font-size:16px}.sx dt{font-weight:700;margin-top:8px}.sx dd{margin:2px 0 0}.sx a{text-decoration:underline}.link{background:none;border:0;padding:0;text-decoration:underline;cursor:pointer;color:inherit}
+.btn.kk{background:#FEE500;color:#191919;border-color:#191919}
 .promo{display:flex;justify-content:space-between;align-items:center;gap:8px;width:100%;text-align:left;border:0;border-bottom:1.5px dashed #ccc;background:none;padding:12px 0;font-size:18px;font-weight:700;cursor:pointer}.promo:last-child{border:0}
 .fld{display:block;font-weight:900;margin:16px 0 6px}
 .in{width:100%;border:2.5px solid var(--ink);border-radius:12px;padding:11px 12px;font-size:18px;background:#fff}
@@ -116,11 +118,54 @@ const nextMon=()=>{let d=today();while(new Date(d+'T00:00:00Z').getUTCDay()!==1)
 const DEMO=/[?&]demo/.test(location.search)||window.GN_FORCE_DEMO;
 const q=new URLSearchParams(location.search).get('k')||'';
 const NEW=new URLSearchParams(location.search).has('new');
-const k=DEMO?'demo':(q||GN.myKey());
-if(q&&!DEMO){GN.saveKey(q);history.replaceState(null,'',location.pathname)}
+let k=DEMO?'demo':(q||GN.myKey());
+if(q&&!DEMO){GN.saveKey(q);history.replaceState(null,'',location.pathname+location.hash)}
 function msg(h){app.innerHTML='<div class="card">'+h+'</div>'}
 if(!DEMO&&!GN.live())return msg('<h2>준비 중이에요</h2><p class="muted">곧 열려요.</p>');
-if(!k)return msg('<h2>카톡으로 받은 링크로 열어 주세요</h2><p>신청하신 뒤 카톡으로 보내 드린 ‘가게나와 고객페이지’ 링크를 누르면 여기서 진행 상황을 볼 수 있어요.</p><div class="row"><a class="btn p" href="../">처음 화면으로</a></div>');
+// 내 가게 로그인 (2026-12-24): 이 휴대폰에 저장된 링크가 없으면 휴대폰 번호 + 비밀번호 4자리
+let WAYS=null;const BACK=location.origin+'/me/';
+// 카카오 로그인 (켜진 뒤에만 보임): kauth로 갔다가 /me/?code= 로 돌아옴
+function kakaoGo(link){const st=Math.random().toString(36).slice(2);sessionStorage.setItem('gn_kk',JSON.stringify({st,link:link||''}));
+ location.href='https://kauth.kakao.com/oauth/authorize?response_type=code&client_id='+encodeURIComponent(WAYS.kakao)+'&redirect_uri='+encodeURIComponent(BACK)+'&state='+st}
+async function kakaoBack(){const u=new URLSearchParams(location.search),code=u.get('code'),st=u.get('state');history.replaceState(null,'',location.pathname);
+ let s={};try{s=JSON.parse(sessionStorage.getItem('gn_kk')||'{}')}catch(e){}sessionStorage.removeItem('gn_kk');
+ if(!code||!s.st||s.st!==st)return {ok:false,error:'카카오 로그인을 다시 해 주세요'};
+ return GN.kakaoLogin({code,redirect:BACK,k:s.link||''})}
+function chooseStore(stores){const go=s=>{k=s.k;GN.saveKey(k);load()};if(stores.length===1)return go(stores[0]);
+ vLogin('',stores);document.querySelectorAll('[data-pick]').forEach(p=>p.onclick=()=>go(stores[+p.dataset.pick]))}
+function vLogin(err,list){$('tabs').innerHTML='';
+ if(list)return msg(`<h2>어느 가게를 볼까요?</h2>${list.map((x,i)=>`<button class="promo" type="button" data-pick="${i}"><span>${esc(x.name)}</span><span class="st">${esc(x.dong||'')} ›</span></button>`).join('')}`);
+ app.innerHTML=`<div class="card"><h2>내 가게 가기</h2><p class="muted" style="margin:0 0 6px">가입할 때 쓴 휴대폰 번호와 비밀번호 4자리를 넣어 주세요.</p>
+ <form id="lf" novalidate><label class="fld" for="l-ph">휴대폰 번호</label><input class="in" id="l-ph" type="tel" inputmode="tel" autocomplete="tel" placeholder="010-1234-5678">
+ <label class="fld" for="l-pin">비밀번호 4자리</label><input class="in" id="l-pin" type="password" inputmode="numeric" maxlength="4" autocomplete="current-password" style="letter-spacing:.4em">
+ <p class="err" id="l-err" role="alert">${esc(err||'')}</p><button class="btn p" type="submit" style="width:100%;margin-top:8px">내 가게 보기</button></form>
+ ${WAYS&&WAYS.kakao?'<button class="btn kk" type="button" id="l-kk" style="width:100%;margin-top:14px">카카오로 내 가게 가기</button>':''}
+ ${WAYS&&WAYS.sms?`<details style="margin-top:14px"><summary style="cursor:pointer;font-weight:700">비밀번호가 생각 안 나요 · 문자로 인증번호 받기</summary>
+  <label class="fld" for="s-ph">휴대폰 번호</label><input class="in" id="s-ph" type="tel" inputmode="tel" placeholder="010-1234-5678"><button class="btn" type="button" id="s-send" style="width:100%;margin-top:8px">인증번호 받기</button>
+  <div id="s-box" hidden><label class="fld" for="s-code">문자로 받은 숫자 6자리</label><input class="in" id="s-code" inputmode="numeric" maxlength="6" autocomplete="one-time-code"><button class="btn p" type="button" id="s-ok" style="width:100%;margin-top:8px">확인</button></div>
+  <p class="err" id="s-err" role="alert"></p></details>`:''}
+ <div class="alert" style="margin-top:14px">비밀번호를 잊으셨거나 아직 없으면, 카톡으로 받은 ‘내 가게’ 링크를 눌러 들어와서 새로 만들 수 있어요.</div>
+ <div class="row"><a class="btn" href="/join/">처음이에요 · 내 가게 등록하기</a></div></div>`;
+ const f=$('lf');f.addEventListener('submit',async e=>{e.preventDefault();const b=f.querySelector('button');b.disabled=true;b.textContent='확인하는 중…';
+  try{const x=await GN.login({phone:$('l-ph').value,pin:$('l-pin').value});if(!x.ok)throw new Error(x.error);
+   chooseStore(x.stores)}
+  catch(er){b.disabled=false;b.textContent='내 가게 보기';$('l-err').textContent=er.message&&/[가-힣]/.test(er.message)?er.message:'잠깐 연결이 안 돼요. 다시 눌러 주세요'}});
+ const kk=$('l-kk');kk&&(kk.onclick=()=>kakaoGo(''));
+ const ss=$('s-send');ss&&(ss.onclick=async()=>{const e=$('s-err');e.textContent='';ss.disabled=true;
+  try{const x=await GN.smsSend({phone:$('s-ph').value});if(!x.ok)throw new Error(x.error);$('s-box').hidden=false;ss.textContent='다시 받기';e.textContent='가입한 번호면 문자가 가요. 5분 안에 넣어 주세요.'}
+  catch(er){e.textContent=er.message||'보내지 못했어요'}ss.disabled=false});
+ const so=$('s-ok');so&&(so.onclick=async()=>{const e=$('s-err');e.textContent='';so.disabled=true;
+  try{const x=await GN.smsCheck({phone:$('s-ph').value,code:$('s-code').value});if(!x.ok)throw new Error(x.error);chooseStore(x.stores)}
+  catch(er){so.disabled=false;e.textContent=er.message||'확인하지 못했어요'}})}
+async function boot(){
+ if(!DEMO)try{WAYS=await GN.loginWays()}catch(e){WAYS=null}
+ if(/[?&]code=/.test(location.search)&&!DEMO){const x=await kakaoBack().catch(()=>({ok:false,error:'카카오 로그인을 다시 해 주세요'}));
+  if(x.ok&&x.linked){alertNext='카카오로 연결했어요. 다음부터는 ‘카카오로 내 가게 가기’로 들어오세요.';return load()}
+  if(x.ok&&x.stores)return chooseStore(x.stores);
+  if(!k)return vLogin(x.error);alertNext=x.error}
+ if(!k)return vLogin();
+ load()}
+let alertNext='';;
 if(DEMO)document.body.insertAdjacentHTML('afterbegin','<div class="demo">예시 화면이에요 (가상 가게)</div>');
 
 function demo(){const t=today(),s=addD(t,-4);return {ok:true,접수번호:'GN-1219-003',접수시각:addD(t,-5)+' 14:20',가게이름:'나와반찬',동네:'판교동',업종:'반찬가게',대표상품:'국산 콩 두부조림, 멸치볶음',홈페이지디자인:'간판 요약형',상태:'체험 중',체험시작일:s,유료전환일:addD(s,7),부가서비스:['쇼츠 주 2편'],월요금:58900,
@@ -137,8 +182,9 @@ let R=null,tab=(location.hash||'#home').slice(1);if(VIEWS.indexOf(tab)<0)tab='ho
 async function load(){
  let r;
  try{r=DEMO?demo():await GN.status(k)}catch(e){return msg('<h2>잠깐 연결이 안 돼요</h2><p>잠시 뒤 다시 열어 주세요.</p><div class="row"><button class="btn" type="button" id="again">다시 불러오기</button></div>'),$('again').onclick=load}
+ if(!r.ok&&!q&&!DEMO){GN.forget();k='';return vLogin('저장된 내 가게 정보가 맞지 않아요. 다시 들어와 주세요')}
  if(!r.ok)return msg('<h2>링크를 확인해 주세요</h2><p>'+esc(r.error)+'</p><div class="row"><a class="btn" href="../">처음 화면으로</a></div>');
- R=r;draw();mapLoad();
+ R=r;draw();mapLoad();if(alertNext){alert2(alertNext);alertNext=''}
 }
 const ORDER=['새 신청','연락 완료','체험 중','유료'],LABEL=['신청 접수','홈페이지 준비','7일 무료 체험','이용 중'];
 const TERMS=[
@@ -174,10 +220,13 @@ const upApplied=r=>r.upgrade&&(r.upgrade.need||r.upgrade.sentAt)?upCard(r):'';
 // 내 가게 (2026-12-24 대표 승인 시안 v3): 위에 내 가게 정보(AI 노출·지도 상태), 아래 먼저 할 일 두 가지, 그 아래 '내 가게를 더 잘 알리기'
 const MAPN=[['kakao','카카오맵'],['naver','네이버 지도'],['google','구글 지도'],['tmap','티맵']];
 const stc=v=>v==='나와요'||v==='완료'?'ok':v==='정보 다름'||v==='고치는 중'?'warn':v==='안 나와요'?'no':'ing';
+// 첫 노출 정보 수집은 가입 다음 날 오후 6시까지 (대표님 확인 필요)
+function dueLine(r){const d0=String(r.접수시각||'').slice(0,10)||today(),due=addD(d0,1),late=today()>due;
+ return late?'조금 늦어지고 있어요. 오늘 안에 알려 드릴게요.':`<b>${due===today()?'오늘':md(due)} 오후 6시까지</b> 끝내고 카톡으로 알려 드려요.`}
 function exposeCards(r){const e=r.expose;
- const maps=MAPN.map(m=>{const v=e&&e.maps&&e.maps[m[0]]||'점검 중';return `<div class="mrow"><span>${m[1]}</span><span class="st ${stc(v)}">${esc(v)}</span></div>`}).join('');
- if(!e)return `<div class="card ex wait"><h2 style="font-size:20px">내 가게 현재 노출 상태 점검 중…</h2><p class="muted" style="margin:0">처음 한 번은 조금 걸려요. 결과가 나오면 여기와 카톡으로 바로 알려 드려요.</p></div>
-  <div class="card ex"><div class="row" style="justify-content:space-between;margin:0"><b>AI 노출 상태</b><span class="st ing">점검 중</span></div><div class="meter">${'<span></span>'.repeat(5)}</div><p class="muted" style="margin:0">손님이 AI에 물어볼 만한 질문 5개로 확인하고 있어요.</p></div>
+ const maps=MAPN.map(m=>{const v=e&&e.maps&&e.maps[m[0]]||'수집 중';return `<div class="mrow"><span>${m[1]}</span><span class="st ${stc(v)}">${esc(v)}</span></div>`}).join('');
+ if(!e)return `<div class="card ex wait"><h2 style="font-size:20px">내 가게 노출 정보 수집 중…</h2><p style="margin:0">AI와 지도에 내 가게가 어떻게 나오는지 모으고 있어요. ${dueLine(r)}</p></div>
+  <div class="card ex"><div class="row" style="justify-content:space-between;margin:0"><b>AI 노출 상태</b><span class="st ing">수집 중</span></div><div class="meter">${'<span></span>'.repeat(5)}</div><p class="muted" style="margin:0">손님이 AI에 물어볼 만한 질문 5개로 확인해요.</p></div>
   <div class="card ex"><b>지도 상태</b>${maps}</div>`;
  const n=e.ai==null?null:e.ai;
  return `<div class="card ex"><div class="row" style="justify-content:space-between;margin:0"><b>AI 노출 상태</b><span class="muted" style="font-size:14px">${md(e.day)} 확인</span></div>
@@ -197,11 +246,35 @@ function vHome(r){const c=r.card,last=(r.reports||[]).slice(-1)[0],up=upApplied(
  <p class="sec">내 가게 정보</p>${exposeCards(r)}
  <p class="sec">먼저 할 일 · 기본 포함</p>${cardTodo}
  <div class="todo"><span class="n">2</span><h3>지도 정보 맞추기</h3><p>${esc(mapLine())}</p><div class="row"><button class="btn" type="button" data-go="map">자세히 보기</button></div></div>
- <p class="sec">내 가게를 더 잘 알리기</p>
- <div class="card" style="background:var(--soft)">${up?'':`<button class="promo" type="button" data-go="more"><span>🏠 홈페이지 만들기</span><span class="st">월 49,000원 ›</span></button>`}<button class="promo" type="button" data-go="more"><span>🎬 쇼츠 주 2회</span><span class="st">월 39,000원 ›</span></button></div>
- ${up}
  ${last?`<div class="card"><h2>최근 리포트 · ${md(last.보낸시각.slice(0,10))}</h2><div style="white-space:pre-wrap;max-height:9.6em;overflow:hidden">${esc(last.내용)}</div><div class="row"><button class="btn" type="button" data-go="report">리포트 모두 보기</button></div></div>`:''}
- <div class="row" style="margin-top:14px"><button class="btn" type="button" data-go="pay">요금 보기</button></div>`}
+ ${addons(r)}
+ ${r.pin===false||(WAYS&&WAYS.kakao&&r.kakao===false)?pinCard(r):''}
+ <div class="row" style="margin-top:14px"><button class="btn" type="button" data-go="pay">요금 보기</button><button class="btn" type="button" id="logout">이 휴대폰에서 나가기</button></div>`}
+// 부가서비스 요청 (대표 2026-12-24 "추가 알리는건 내용이 너무 간단해, 부가서비스 요청 코너에서 자세히")
+function addons(r){const up=upApplied(r),shorts=(r.notes||[]).some(n=>/^\[쇼츠 신청\]/.test(n.문구))||(r.부가서비스||[]).some(x=>/쇼츠/.test(x));
+ return `<p class="sec">부가서비스 요청</p><p class="muted" style="margin:-4px 0 10px;font-size:16px">기본 서비스에 더해서, 내 가게를 더 알리고 싶을 때 하나씩 신청하세요.</p>
+ ${up||`<div class="card svc"><h2>🏠 맞춤형 내 가게 홈페이지</h2><p class="pr">월 49,000원 <span>부가세 별도 · 합계 53,900원</span></p>
+  <p style="margin:0 0 8px">사진과 우리 가게 장점을 보내 주시면 가게나와가 분석해서 내 가게만의 홈페이지로 만들어 드려요. 내 가게 카드보다 더 꾸민 전용 홈페이지예요.</p>
+  <dl class="sx"><dt>이렇게 만들어요</dt><dd><a href="/sample/banchan/" target="_blank" rel="noopener">반찬가게</a> · <a href="/sample/hair/" target="_blank" rel="noopener">미용실</a> · <a href="/sample/ramen/" target="_blank" rel="noopener">라멘집</a> 샘플 (가상의 가게)</dd>
+  <dt>사장님이 주실 것</dt><dd>가게 앞·안 사진(꼭), 상품 사진(있으면), 우리 가게 장점 몇 줄</dd><dt>진행</dt><dd>신청하면 바로 만들기 시작해서 몇 시간 뒤 첫 화면을 카톡으로 보여 드려요</dd><dt>따로 드는 돈</dt><dd>내 도메인 구매비(원하실 때만), 한 페이지 넘게 늘리면 별도 견적</dd></dl>
+  <a class="btn p" href="upgrade/" style="width:100%">샘플 보고 신청하기</a></div>`}
+ <div class="card svc"><h2>🎬 가게 쇼츠 주 2회</h2><p class="pr">월 39,000원 <span>부가세 별도 · 합계 42,900원</span></p>
+  <p style="margin:0 0 8px">짧은 가게 소개 영상을 일주일에 2편씩 만들어 드려요.</p>
+  <dl class="sx"><dt>올리는 곳</dt><dd>인스타그램·유튜브 계정을 알려 주시면 가게나와가 올려 드려요. 계정이 없으면 영상만 보내 드려요</dd><dt>사장님이 주실 것</dt><dd>계정 아이디(비밀번호는 받지 않아요), 가게·상품 사진이나 짧은 영상(있으면)</dd><dt>예시</dt><dd><a href="/plus/" target="_blank" rel="noopener">가게나와가 만든 영상 보기</a></dd></dl>
+  ${shorts?'<div class="alert">쇼츠 신청을 받았어요. 가게나와가 카톡으로 연락드릴게요.</div>':'<button class="btn p" type="button" data-go="more" style="width:100%">쇼츠 신청하기</button>'}</div>
+ <div class="card svc" style="background:#f6f6f6"><h2>📝 블로그 관리 <span class="st ing" style="font-size:13px">준비 중</span></h2><p class="muted" style="margin:0">가격이 정해지면 여기서 알려 드릴게요.</p></div>
+ <p class="muted" style="font-size:16px;margin:0 0 6px">다른 일이 필요하시면 <button class="link" type="button" data-go="req" style="font-size:16px">요청 남기기</button>에 적어 주세요.</p>`}
+function pinCard(r){return `<div class="card"><h2>다른 휴대폰에서도 내 가게 보기</h2>${WAYS&&WAYS.kakao&&r.kakao===false?'<button class="btn kk" type="button" id="p-kk" style="width:100%;margin:4px 0 12px">카카오로 연결하기</button>':''}
+ ${r.pin===false?`<p class="muted" style="margin:0 0 6px">비밀번호 숫자 4자리를 정해 두면, 다른 휴대폰이나 컴퓨터에서 휴대폰 번호와 비밀번호로 들어올 수 있어요.</p>
+ <form id="pf" novalidate><input class="in" id="p-pin" type="password" inputmode="numeric" maxlength="4" autocomplete="new-password" placeholder="숫자 4자리" style="letter-spacing:.4em"><p class="err" id="p-err" role="alert"></p><button class="btn p" type="submit" style="width:100%;margin-top:6px">비밀번호 정하기</button></form>`:''}</div>`}
+function bindHome(){const lo=$('logout');lo&&(lo.onclick=()=>{GN.forget();location.href='/'});
+ const kk=$('p-kk');kk&&(kk.onclick=()=>kakaoGo(k));
+ const f=$('pf');f&&f.addEventListener('submit',async e=>{e.preventDefault();const pin=$('p-pin').value.trim(),b=f.querySelector('button');
+  if(!/^\d{4}$/.test(pin))return $('p-err').textContent='숫자 4자리로 정해 주세요';
+  b.disabled=true;b.textContent='저장하는 중…';
+  try{if(!DEMO){const x=await GN.pinSet({k,pin});if(!x.ok)throw new Error(x.error)}R.pin=true;draw();alert2('비밀번호를 정했어요. 다른 휴대폰에서는 휴대폰 번호와 이 비밀번호로 들어오세요.')}
+  catch(er){b.disabled=false;b.textContent='비밀번호 정하기';$('p-err').textContent=er.message||'저장하지 못했어요'}})}
+function alert2(t){app.insertAdjacentHTML('afterbegin','<div class="alert" role="status">'+esc(t)+'</div>');scrollTo({top:0})}
 // 내 가게 카드: 등록 화면과 등록 뒤 모습 (공개 카드와 같은 모양)
 let CE=false,CP=null;
 function cardPreview(r,c){const ph=(c.photos||[]).map(p=>p.url||p);
@@ -341,8 +414,8 @@ function draw(){const r=R;if(VIEWS.indexOf(tab)<0)tab='home';
  const open=(r.reqs||[]).filter(x=>x.상태!=='완료').length+(r.notes||[]).filter(x=>!x.처리).length;
  const cur={card:'home',map:'home',more:'home',pay:'guide'}[tab]||tab;
  $('tabs').innerHTML='<div class="w" role="tablist">'+TABS.map(t=>`<button type="button" role="tab" aria-selected="${cur===t[0]}" data-go="${t[0]}">${t[1]}${t[0]==='req'&&open?'<b>'+open+'</b>':''}</button>`).join('')+'</div>';
- app.innerHTML=({home:vHome,report:vReport,req:vReq,map:vMap,pay:vPay,guide:vGuide,card:vCard,more:vMore})[tab](r)+'<p class="foot">이 페이지 주소는 사장님만 아는 링크예요. 다른 사람에게 보내지 마세요. 전화번호는 이 화면에 나오지 않아요.</p>';
- if(tab==='req')bindForm();if(tab==='card')bindCard();if(tab==='more')bindMore();
+ app.innerHTML=({home:vHome,report:vReport,req:vReq,map:vMap,pay:vPay,guide:vGuide,card:vCard,more:vMore})[tab](r)+'<p class="foot">카톡으로 받은 내 가게 링크는 사장님만 쓰세요. 다른 사람에게 보내지 마세요. 전화번호는 이 화면에 나오지 않아요.</p>';
+ if(tab==='home')bindHome();if(tab==='req')bindForm();if(tab==='card')bindCard();if(tab==='more')bindMore();
 }
 function bindJoin(){const all=$('jall'),T=[...document.querySelectorAll('.jt')];
  T.forEach(x=>x.addEventListener('click',e=>e.stopPropagation()));
@@ -367,7 +440,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-go],
  if(b.dataset.help){gsel=b.dataset.help;tab='guide';history.replaceState(null,'','#guide');draw();return scrollTo({top:0})}
  if(b.dataset.go){tab=b.dataset.go;history.replaceState(null,'','#'+tab);draw();scrollTo({top:0})}
  else{try{await navigator.clipboard.writeText(b.dataset.copy);b.textContent='복사했어요'}catch(x){}}});
-load();
+boot();
 })();
 </script>
 </body>

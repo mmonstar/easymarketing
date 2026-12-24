@@ -29,12 +29,19 @@
     shrink,
     phoneOk,
     // 서비스 신청: {store, dong, cat, products, template, addons, name, phone, consent, source}
-    apply: d => post({action:'apply', terms:d.terms?{svc:!!d.terms.svc,agent:!!d.terms.agent,priv:!!d.terms.priv,ad:!!d.terms.ad}:undefined, store:clean(d.store,60), dong:clean(d.dong,40), addr:clean(d.addr,120), cat:clean(d.cat,40), products:clean(d.products,200),
+    apply: d => post({action:'apply', pin:/^\d{4}$/.test(d.pin||'')?d.pin:undefined, terms:d.terms?{svc:!!d.terms.svc,agent:!!d.terms.agent,priv:!!d.terms.priv,ad:!!d.terms.ad}:undefined, store:clean(d.store,60), dong:clean(d.dong,40), addr:clean(d.addr,120), cat:clean(d.cat,40), products:clean(d.products,200),
       template:clean(d.template,40), addons:clean(d.addons,200), name:clean(d.name,30), phone:clean(d.phone,20).replace(/\D/g,''),
       consent: !!d.consent, source:clean(d.source,30), page:location.pathname, hp:clean(d.hp,50)}).then(r => { if(r && r.ok && r.k) GN.saveKey(r.k); return r; }),
     // 내 가게 현황 (카톡으로 받은 비밀 링크의 키)
     status: k => post({action:'status', k:clean(k,20)}),
     // 이 기기에서 신청했거나 현황 링크를 연 적이 있으면 그 키
+    login: d => post({action:'login', phone:String(d.phone||'').replace(/\D/g,''), pin:String(d.pin||'')}),
+    pinSet: d => post({action:'pinSet', k:d.k, pin:String(d.pin||'')}),
+    loginWays: () => post({action:'loginWays'}),
+    kakaoLogin: d => post({action:'kakaoLogin', code:d.code, redirect:d.redirect, k:d.k||undefined}),
+    smsSend: d => post({action:'smsSend', phone:String(d.phone||'').replace(/\D/g,'')}),
+    smsCheck: d => post({action:'smsCheck', phone:String(d.phone||'').replace(/\D/g,''), code:String(d.code||'')}),
+    forget(){ try{ localStorage.removeItem('gn_me'); }catch(e){} },
     myKey(){ try{ return localStorage.getItem('gn_me')||''; }catch(e){ return ''; } },
     saveKey(k){ try{ if(k) localStorage.setItem('gn_me', k); }catch(e){} },
     meUrl: k => location.origin + '/me/?k=' + encodeURIComponent(k),
