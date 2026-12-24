@@ -36,9 +36,30 @@ async function throttle(db, k, max) {
   return r.n <= max;
 }
 const count = async (db, k) => ((await db.prepare('SELECT n FROM throttle WHERE k = ? AND exp > ?').bind(k, Date.now()).first()) || { n: 0 }).n;
+// 관리페이지 비밀번호: 대표가 직접 정한 쉬운 비밀번호. ADMIN_KEY는 서버끼리 쓰고, 이 비밀번호를 잊었을 때도 그대로 쓸 수 있음. 해시로만 저장
+async function passHash(pass, salt) {
+  const k = await crypto.subtle.importKey('raw', new TextEncoder().encode(pass), 'PBKDF2', false, ['deriveBits']);
+  return [...new Uint8Array(await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: new TextEncoder().encode(salt), iterations: 100000 }, k, 256))].map(x => x.toString(16).padStart(2, '0')).join('');
+}
+let seen = ''; // 방금 맞은 비밀번호는 다시 계산하지 않음(메모리에만)
+async function passOk(db, key) {
+  const r = await db.prepare("SELECT v FROM meta WHERE k = 'admin_pass'").first();
+  if (!r || typeof key !== 'string' || key.length > 100) return false;
+  if (seen === r.v + key) return true;
+  const [salt, h] = r.v.split(':'); if (await passHash(key, salt) !== h) return false;
+  seen = r.v + key; return true;
+}
+async function passSet(db, d) {
+  const p = String(d.pass || '').trim();
+  if (p.length < 10 || p.length > 100) return err('10글자 이상으로 정해 주세요');
+  if (/^[\d\s-]+$/.test(p) || /^(.)\1*$/.test(p)) return err('숫자만으로는 안 돼요. 단어를 섞어 주세요');
+  const salt = crypto.randomUUID();
+  await db.prepare("INSERT INTO meta (k, v) VALUES ('admin_pass', ?1) ON CONFLICT(k) DO UPDATE SET v = ?1").bind(salt + ':' + await passHash(p, salt)).run();
+  return { ok: true };
+}
 async function admin(env, key) {
   if (await count(env.DB, 'adminbad') >= 20) return false;
-  if (key && env.ADMIN_KEY && key === env.ADMIN_KEY) return true;
+  if (key && env.ADMIN_KEY && (key === env.ADMIN_KEY || await passOk(env.DB, key))) return true;
   await throttle(env.DB, 'adminbad', 20);
   return false;
 }
@@ -190,6 +211,7 @@ async function rowUpdate(db, t, idCol, allowed, enums, d, missing = '그 번호�
   return r.meta.changes ? { ok: true } : err(missing);
 }
 const secured = {
+  passSet,
   homeUpdate,
   foundSet: (db, d) => foundSet(db, d.fields || {}, now()),
   exposeAdd: (db, d) => exposeAdd(db, d.fields || {}, { now, day, date }),
@@ -254,7 +276,7 @@ const secured = {
 };
 const setLive = (db, v) => db.prepare("INSERT INTO meta (k, v) VALUES ('live', ?1) ON CONFLICT(k) DO UPDATE SET v = ?1").bind(v).run();
 const MOVE = { moveIn: 1, moveBack: 1, compare: 1 };
-const READ = ['loginWays', 'cardGet', 'page', 'pages', 'status', 'list', 'mapGet', 'mapList', 'upGet', 'compare', 'moveIn', 'moveBack'];
+const READ = ['passSet', 'loginWays', 'cardGet', 'page', 'pages', 'status', 'list', 'mapGet', 'mapList', 'upGet', 'compare', 'moveIn', 'moveBack'];
 // 저장한 뒤 메일·파일 보내기는 뒤에서 하고, 시트 백업이 필요하다고 표시
 async function after(env, ctx, action, r) {
   if (!r.ok || READ.includes(action)) return r;
