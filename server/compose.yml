@@ -5,7 +5,7 @@ services:
     build: { context: .., dockerfile: server/Dockerfile }
     image: gagenawa-web
     restart: unless-stopped
-    ports: ["127.0.0.1:9201:8080"]   # 이 서버 안에서만 열림. 바깥 연결은 nginx가 맡음
+    ports: ["127.0.0.1:9201:8080"]   # 이 서버 안에서만 열림. 바깥 연결은 아래 tunnel이 맡음
     user: "1000:1000"
     environment:
       HOST: ${GAGENAWA_HOST:-https://gagenawa.co.kr}   # 공식 주소
@@ -29,3 +29,18 @@ services:
       interval: 30s
       timeout: 5s
       retries: 3
+  # Cloudflare와 잇는 통로. 서버에서 밖으로만 연결하므로 포트·방화벽·nginx를 바꾸지 않음. 켜기: docker compose --profile tunnel up -d
+  tunnel:
+    profiles: [tunnel]
+    image: cloudflare/cloudflared:latest
+    restart: unless-stopped
+    user: "1000:1000"
+    command: tunnel --no-autoupdate run --token-file /run/gagenawa/TUNNEL_TOKEN   # 토큰 파일은 대표님이 직접 넣음
+    volumes: ["./secret:/run/gagenawa:ro"]
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 256m
+    cpus: 1
+    pids_limit: 100
+    logging: { driver: json-file, options: { max-size: 10m, max-file: "3" } }

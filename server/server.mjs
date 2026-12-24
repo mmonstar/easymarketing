@@ -93,6 +93,8 @@ async function serve(q, r) {
   const res = await worker.fetch(new Request((env.HOST || '').startsWith('https') ? 'https://' + host + raw : 'http://' + host + raw, { method: q.method, headers, body }), env, ctx);
   const h = Object.fromEntries(res.headers); let out = q.method === 'HEAD' || !res.body ? null : Buffer.from(await res.arrayBuffer());
   h['x-content-type-options'] ??= 'nosniff'; h['referrer-policy'] ??= 'strict-origin-when-cross-origin';
+  // 서버로 바로 들어온 주소(터널 주소)는 검색에 뜨지 않게 함. 공식 주소는 Cloudflare 워커가 X-Gn-Edge를 붙여 보냄
+  if (!q.headers['x-gn-edge'] && !(env.HOST || '').endsWith('//' + host)) h['x-robots-tag'] = 'noindex';
   if (out && out.length > 600 && res.status === 200 && /^(text\/|application\/(json|xml)|image\/svg)/.test(h['content-type'] || '')) {
     h.vary = 'Accept-Encoding';
     const how = /\bbr\b/.test(q.headers['accept-encoding'] || '') ? 'br' : /\bgzip\b/.test(q.headers['accept-encoding'] || '') ? 'gzip' : '';

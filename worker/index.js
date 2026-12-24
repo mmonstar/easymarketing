@@ -114,13 +114,38 @@ function move(url) {
   return new Response(null, { status: 301, headers: { Location: to, 'Cache-Control': 'max-age=3600' } });
 }
 
+// 접수와 데이터는 우리 우분투 서버(BACKEND, Cloudflare Tunnel로 이어짐)가 맡고, 화면(정적 파일)은 여기서 바로 내보냄.
+// 서버가 잠깐 멈춰도 화면은 그대로 열리고, 내 가게 카드는 마지막으로 보여 준 것을 대신 보여 줌. BACKEND가 비어 있으면 예전처럼 여기서 모두 처리.
+async function backend(request, env, ctx, url) {
+  const card = request.method === 'GET' && url.pathname.startsWith('/store/');
+  const keep = card && new Request(url.origin + url.pathname); // ?fresh 같은 뒤 값은 빼고 한 장만 기억
+  try {
+    const h = new Headers(request.headers); h.set('X-Gn-Edge', '1');
+    const body = request.method === 'GET' || request.method === 'HEAD' ? undefined : await request.arrayBuffer();
+    const r = await fetch(env.BACKEND + url.pathname + url.search, { method: request.method, headers: h, body, redirect: 'manual', signal: AbortSignal.timeout(url.pathname === '/api' ? 60000 : url.pathname === '/kakao' ? 4000 : 10000) });
+    if (r.status >= 500) throw new Error('서버 ' + r.status);
+    if (card && r.status === 200) { const c = new Response(r.clone().body, r); c.headers.set('Cache-Control', 'public, max-age=604800'); c.headers.delete('Set-Cookie'); ctx.waitUntil(caches.default.put(keep, c).catch(() => {})); }
+    if (card && r.status === 404) ctx.waitUntil(caches.default.delete(keep).catch(() => {})); // 해지한 가게는 기억에서도 지움
+    return r;
+  } catch (e) {
+    console.error('서버 연결', url.pathname, String(e));
+    if (url.pathname === '/kakao') return reply('잠깐 연결이 안 돼요. 잠시 뒤 한 번 더 보내 주세요.');
+    if (url.pathname.startsWith('/api')) return json({ ok: false, error: '잠깐 연결이 안 돼요. 잠시 뒤 다시 눌러 주세요.' });
+    const old = keep && await caches.default.match(keep).catch(() => null);
+    if (old) { const c = new Response(old.body, old); c.headers.set('Cache-Control', 'no-store'); return c; }
+    return new Response('잠깐 연결이 안 돼요. 잠시 뒤 다시 열어 주세요', { status: 503, headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store', 'Retry-After': '60' } });
+  }
+}
+const FAR = p => /^\/(api|api\/tmap|kakao|sitemap\.xml)$/.test(p);
+
 export default {
   // 5분마다: 못 보낸 메일·파일을 다시 보내고 시트에 백업. 하루 한 번(밤 10시): 새로 공개한 홈페이지를 검색 사이트에 알림
-  async scheduled(event, env, ctx) { await (event.cron === '0 13 * * *' ? ping(event.scheduledTime, env, ctx) : scheduled(env)); },
+  async scheduled(event, env, ctx) { if (env.BACKEND) return; await (event.cron === '0 13 * * *' ? ping(event.scheduledTime, env, ctx) : scheduled(env)); },
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
     if ((OLD.includes(url.hostname) || (url.hostname === 'gagenawa.co.kr' && url.protocol === 'http:')) && /^(GET|HEAD)$/.test(request.method) && !/^\/(api|kakao|assets)(\/|$)/.test(url.pathname)) return move(url);
     if (url.pathname.startsWith('/assets/video/')) return video(request, env);
+    if (env.BACKEND && FAR(url.pathname)) return backend(request, env, ctx, url);
     if (url.pathname === '/api/tmap') return tmap(request, env, ctx);
     if (url.pathname === '/api') return json(request.method === 'POST' ? await api(await request.text(), env, ctx) : { ok: true, service: '가게나와 접수' });
     if (url.pathname === '/sitemap.xml') return sitemap(env, ctx);
@@ -130,7 +155,7 @@ export default {
     if (request.method === 'GET' && /^\/[^/]*%[a-e][0-9a-f][^/]*\/?$/i.test(url.pathname)) return Response.redirect(url.origin + '/store' + url.pathname.replace(/\/$/, ''), 302);
     if (url.pathname.startsWith('/store/') && request.method === 'GET') {
       const r = await env.ASSETS.fetch(request);
-      return r.status === 404 ? store(url, env, ctx) : r;
+      return r.status !== 404 ? r : env.BACKEND ? backend(request, env, ctx, url) : store(url, env, ctx);
     }
     if (url.pathname === '/kakao') {
       if (request.method !== 'POST') return new Response('ok');
