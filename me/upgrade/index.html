@@ -65,6 +65,8 @@ input[type=text],input[type=tel],input[type=url],textarea{display:block;width:10
 .shots{margin-top:20px;background:#fff;border:var(--b);border-radius:14px;padding:0 14px}
 .shot{display:grid;grid-template-columns:76px 1fr;gap:2px 14px;padding:16px 0;border-top:2px solid var(--ink)}.shot:first-child{border:0}
 .shot svg{width:76px;height:76px;background:var(--soft);border-radius:12px;grid-row:span 2}.shot strong{font-size:20px;font-weight:900;align-self:end;line-height:1.3}.shot span{font-size:17px;color:var(--sub);line-height:1.4}
+.shot em{font-style:normal;font-size:15px;background:var(--pink);color:#fff;border-radius:7px;padding:2px 9px;white-space:nowrap;vertical-align:2px}
+.ba{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:20px}.ba img{width:100%;aspect-ratio:3/2;object-fit:cover;border:2px solid var(--ink);border-radius:12px}.ba figcaption{font-weight:900;font-size:17px;margin-top:4px}
 .pick{grid-column:1/-1;display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:10px}.pick:empty{display:none}
 .pick figure{position:relative;aspect-ratio:1}.pick img{width:100%;height:100%;object-fit:cover;border:2px solid var(--ink);border-radius:10px}
 .pick figure button{position:absolute;right:-6px;top:-10px;width:44px;height:44px;background:none;border:0;padding:0;cursor:pointer}.pick figure button::before{content:"×";display:block;width:30px;height:30px;margin:0 0 0 auto;border-radius:50%;background:var(--ink);color:#fff;font:900 20px/28px sans-serif}
@@ -91,6 +93,7 @@ dialog{border:var(--b);border-radius:18px;padding:0;width:min(1060px,calc(100vw 
 <div id="app"><p class="w" style="padding-block:40px">불러오는 중이에요.</p></div>
 <dialog id="dlg" aria-labelledby="dt"><div class="dh"><b id="dt"></b><button type="button" class="chip" id="vm">휴대폰</button><button type="button" class="chip" id="vp">컴퓨터</button><button type="button" class="chip" id="vx">닫기</button></div><div class="dv" id="dv" tabindex="0" aria-label="홈페이지 전체 화면"></div><div class="df" id="df"></div></dialog>
 <script src="/assets/gn-api.js"></script>
+<script src="/assets/photo-fix.js"></script>
 <script>
 {
 const $=i=>document.getElementById(i),app=$('app'),dlg=$('dlg');
@@ -127,7 +130,7 @@ const I={front:'<path d="M14 34h56v36H14z" fill="#fff"/><path d="M10 20h64l4 14H
  menu:'<path d="M20 10h44v64H20z" fill="#fff"/><path d="M28 22h28" stroke-width="5" stroke="#d6135f"/><path d="M28 36h16M50 36h6M28 48h16M50 48h6M28 60h16M50 60h6"/>'};
 const pic=s=>s.img?`<img src="${s.img}" alt="">`:`<span class="ph">${svg(s.ico)}</span>`;
 const svg=k=>`<svg viewBox="0 0 84 84" aria-hidden="true" fill="none" stroke="#111" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round">${I[k]}</svg>`;
-const SHOTS=[['front','가게 앞','간판이 다 보이게',4],['item','대표 상품','밝은 곳에서 가까이',8],['menu','메뉴판·가격표','글씨가 읽히게, 저희가 옮겨 적어요',6],['in','가게 안','불을 다 켜고 입구에서',4],['hand','일하는 모습','손이나 뒷모습만 나와도 좋아요',4]];
+const SHOTS=[['front','가게 앞','간판이 다 보이게',4],['in','가게 안','불을 다 켜고 입구에서',4],['item','대표 상품','밝은 곳에서 가까이',8],['menu','메뉴판·가격표','글씨가 읽히게, 저희가 옮겨 적어요',6],['hand','일하는 모습','손이나 뒷모습만 나와도 좋아요',4]],MUST=['front','in']; // MUST: 꼭 있어야 신청되는 사진
 const T=['가게 사진','우리 가게 장점','확인하고 신청'],LAST=T.length-1;
 const KEY='gn_home_'+k,TH='gn_upth_';
 const fresh=()=>({step:0,later:[],kind:[STORE.kind],good:[],way:[],menu:'',say:'',tel:STORE.tel,hr:STORE.hr,dom:['추천해 주세요'],d1:'',ref:'',a1:false,a2:false}),live=x=>x.src?`<img src="${x.src}" alt="">`:'<span class="got">받은<br>사진</span>';
@@ -150,14 +153,15 @@ const HOME=()=>`<main>
 </div></div></header>
 <section id="samples"><div class="w"><h2>이렇게 만들었어요</h2><p class="why">가게나와가 만든 샘플이에요. 사장님 홈페이지는 업종에 따라 가게나와 AI가 맞춤형으로 설정해 드려요.</p>
  <ul class="sam">${SAM.map(s=>`<li><button type="button" class="shotb ${s.ready?'':'soon'}" data-see="${s.id}" ${s.ready?'':'disabled'} aria-label="${s.name} 크게 보기">${pic(s)}<em class="${s.ready?'':'w8'}">${s.ready?s.type:'준비하고 있어요'}</em></button><div class="cap"><h3>${s.name}</h3><p>${s.d}</p>${s.ready?`<div><button type="button" class="btn s" data-see="${s.id}">크게 보기</button></div>`:''}</div></li>`).join('')}</ul></div></section>
-<section class="yel"><div class="w"><h2>사진과 장점만 보내 주세요</h2><ol class="how"><li><b>1</b><h3>사진은 찍어서 쉽게</h3><p>휴대폰으로 찍어 그대로 올려 주세요. 사진이 없으면 샘플 사진을 만들어 드릴 수 있어요.</p></li><li><b>2</b><h3>우리 가게 장점은 글로</h3><p>예) 국내산 100% 참기름, 3배 느린 저온압착</p></li><li><b>3</b><h3>홈페이지는 맞춤형으로</h3><p>업종과 장점에 맞춰 가게나와 AI가 설정해요. ${DUE}일 안에 첫 화면을 보여 드려요.</p></li></ol></div></section>
+<section class="yel"><div class="w"><h2>사진과 장점만 보내 주세요</h2><ol class="how"><li><b>1</b><h3>가게 사진은 꼭 찍어서</h3><p>휴대폰으로 찍어서 올려 주세요. 가게나와가 예쁘게 보정해 드려요.</p></li><li><b>2</b><h3>우리 가게 장점은 글로</h3><p>예) 국내산 100% 참기름, 3배 느린 저온압착</p></li><li><b>3</b><h3>홈페이지는 맞춤형으로</h3><p>업종과 장점에 맞춰 가게나와 AI가 설정해요. ${DUE}일 안에 첫 화면을 보여 드려요.</p></li></ol></div></section>
 <section class="end"><div class="w fee"><div><h2 style="font-size:26px">홈페이지 만들기</h2><strong>${fee}</strong></div><ul><li>내 가게에 맞춘 새 디자인, 한 페이지 기준</li><li>우리가게.com 같은 내 주소 (주소 사는 비용은 별도)</li><li>부가세 별도, 합계 월 53,900원</li><li>요금은 첫 화면을 보고 좋다고 하신 날부터 시작돼요</li></ul></div></section>
 <div class="stick" id="hs" hidden><div class="w n">${CTA()}</div></div></main>`;
 
 const V=[
-()=>head('가게 사진을 보내 주세요','휴대폰으로 찍어서 그대로 올려 주세요. 있는 것만 넣고 넘어가셔도 돼요.')+
- `<div class="shots">${SHOTS.map(([k,t,d,max])=>{const a=P[k]||[];return `<div class="shot">${svg(k)}<strong>${t}</strong><span>${d}</span><div class="pick">${a.map((x,i)=>`<figure>${live(x)}<button type="button" data-del="${k}" data-i="${i}" aria-label="${t} ${i+1}번째 사진 빼기"></button></figure>`).join('')}${a.length<max?`<label class="add ${a.length?'':'full'}">${a.length?'더 넣기':'사진 고르기'}<input type="file" id="f-${k}" accept="image/*" multiple data-p="${k}" data-max="${max}" aria-label="${t} 사진 고르기"></label>`:''}</div><p class="err" id="pe-${k}" role="alert"></p></div>`}).join('')}</div>
- <h3>사진이 없으세요?</h3><p class="why" style="margin:0 0 12px">가게나와가 샘플 사진을 만들어 드릴 수 있어요. 예시 사진이라고 표시하고, 나중에 진짜 사진을 보내 주시면 바꿔 드려요.</p>`+chips('later',['샘플 사진을 만들어 주세요','나중에 카톡으로 보낼게요','찍는 법을 알려 주세요']),
+()=>head('가게 사진을 찍어서 올려 주세요','가게 앞과 가게 안 사진은 꼭 필요해요. 휴대폰으로 찍어서 그대로 올리시면 가게나와가 예쁘게 보정해 드려요.')+
+ `<div class="ba"><figure><img src="${A}fix-before.jpg" alt="어둡게 찍힌 가게 안 사진"><figcaption>어둡게 찍힌 예시</figcaption></figure><figure><img src="${A}fix-after.jpg" alt="같은 사진을 밝고 깨끗하게 보정한 모습"><figcaption>보정한 예시</figcaption></figure></div>`+
+ `<div class="shots">${SHOTS.map(([k,t,d,max])=>{const a=P[k]||[];return `<div class="shot">${svg(k)}<strong>${t}${MUST.includes(k)?' <em>꼭 필요해요</em>':''}</strong><span>${a.length?'보정한 모습이에요. 원본도 함께 보관해요.':d}</span><div class="pick">${a.map((x,i)=>`<figure>${live(x)}<button type="button" data-del="${k}" data-i="${i}" aria-label="${t} ${i+1}번째 사진 빼기"></button></figure>`).join('')}${a.length<max?`<label class="add ${a.length?'':'full'}">${a.length?'더 넣기':'사진 고르기'}<input type="file" id="f-${k}" accept="image/*" multiple data-p="${k}" data-max="${max}" aria-label="${t} 사진 고르기"></label>`:''}</div><p class="err" id="pe-${k}" role="alert"></p></div>`}).join('')}</div>
+ <h3>상품 사진이 없으세요?</h3><p class="why" style="margin:0 0 12px">가게나와가 샘플 사진을 만들어 드릴 수 있어요. 예시 사진이라고 표시하고, 나중에 진짜 사진을 보내 주시면 바꿔 드려요.</p>`+chips('later',['상품 샘플 사진을 만들어 주세요','찍는 법을 알려 주세요']),
 ()=>{const k=KIND[S.kind[0]];return head('우리 가게 장점을 써 주세요','짧게 쓰셔도 돼요. 가게나와 AI가 업종에 맞춰 홈페이지 글로 다듬어요.')+
  `<h3>업종</h3>`+chips('kind',Object.keys(KIND),1)+
  `<label class="f" for="say">우리 가게 장점</label><div class="ex"><b>이렇게 쓰시면 돼요</b>${k.ex.map(x=>`<p>${x}</p>`).join('')}</div><textarea id="say" data-f="say" maxlength="1500" placeholder="여기에 써 주세요">${esc(S.say)}</textarea>`+
@@ -176,11 +180,11 @@ const rows=()=>[['내 가게',J(STORE.name,STORE.ad,S.kind[0]),-1],['사진',J(S
 const FORM=()=>`<header class="top"><div class="w n"><p>${esc(STORE.name)} 사장님, ${T.length}단계 중 ${S.step+1}번째 ${T[S.step]}</p><div class="bar" aria-hidden="true">${T.map((_,i)=>`<i class="${i<=S.step?'on':''}"></i>`).join('')}</div></div></header><main class="w n form">${V[S.step]()}</main><div class="stick nav"><div class="w n"><button type="button" class="btn" id="back">이전</button><button type="button" class="btn p" id="next">${busy?'사진 올리는 중이에요':S.step===LAST?(sentAt?'고친 내용 보내기':'신청하기'):'다음'}</button></div></div>`;
 const dueText=()=>{const t=Date.parse(sentAt.slice(0,10)+'T00:00:00Z');if(!t)return '';const d=new Date(t+DUE*864e5);return `${d.getUTCMonth()+1}월 ${d.getUTCDate()}일까지 `};
 const DONE=()=>`<header class="top"><div class="w n"><p>${esc(STORE.name)} 사장님</p></div></header><main class="w n form"><h2 id="hd" tabindex="-1">신청을 잘 받았어요. 이제 장사에 집중하세요.</h2><p class="why">${dueText()}첫 화면을 카톡으로 보여 드릴게요.</p>
- <ol class="steps"><li class="now"><h3>신청 받음</h3><p>보내 주신 사진과 내용을 저장했어요.</p></li><li><h3>가게 분석</h3><p>사진과 상품, 손님이 묻는 말을 살펴봐요.</p></li><li><h3>첫 화면 보여 드리기</h3><p>다 되면 카톡으로 알려 드려요.</p></li><li><h3>고치기</h3><p>바꾸고 싶은 곳을 말씀해 주세요.</p></li><li><h3>손님에게 열기</h3><p>좋다고 하시면 내 주소로 열어요. 요금도 그날부터예요.</p></li></ol>
+ <ol class="steps"><li class="now"><h3>신청 받음</h3><p>보내 주신 사진과 내용을 저장했어요.</p></li><li><h3>사진 보정과 가게 분석</h3><p>사진을 가게 분위기에 맞게 보정하고, 상품과 손님이 묻는 말을 살펴봐요.</p></li><li><h3>첫 화면 보여 드리기</h3><p>다 되면 카톡으로 알려 드려요.</p></li><li><h3>고치기</h3><p>바꾸고 싶은 곳을 말씀해 주세요.</p></li><li><h3>손님에게 열기</h3><p>좋다고 하시면 내 주소로 열어요. 요금도 그날부터예요.</p></li></ol>
  <p style="margin-top:34px"><a class="btn p" href="/me/">내 가게로 가기</a></p><p style="margin-top:12px"><button type="button" class="btn" id="again">보낸 내용 고치기</button></p></main>`;
 const SAY=(h,p,b='')=>`<header class="top"><div class="w n"><p>내 가게 홈페이지 만들기</p></div></header><main class="w n form"><h2 id="hd" tabindex="-1">${h}</h2><p class="why">${p}</p><p style="margin-top:22px">${b}</p></main>`;
 const GATE=()=>state==='load'?SAY('내 가게 정보를 불러오고 있어요','5초쯤 걸려요.'):state==='nokey'?SAY('내 가게에서 열어 주세요','가입하신 휴대폰에서 ‘내 가게’를 열거나, 카톡으로 받은 링크를 눌러 주세요.','<a class="btn p" href="/me/">내 가게로 가기</a>'):state==='bad'?SAY('링크를 다시 눌러 주세요','카톡으로 받은 링크를 다시 눌러 주세요.'):SAY('지금 연결이 안 돼요','인터넷 연결을 확인하고 아래 버튼을 눌러 주세요.','<button type="button" class="btn p" id="retry">다시 열기</button>');
-const brief=()=>['[맞춤형 홈페이지 신청]',...rows().map(([t,v])=>t+': '+(v||'(비어 있음, 카톡으로 여쭤볼 것)')),'전화번호: '+(S.tel||'(비어 있음)'),'영업시간: '+(S.hr||'(비어 있음)'),'홈페이지 주소: '+(J(S.dom,S.d1)||'(비어 있음)'),S.ref&&'참고 홈페이지: '+S.ref,'사진 사용 동의: '+(S.a1?'받음':'아직'),'요금 확인: '+(S.a2?'받음':'아직')].filter(Boolean).join('\n');
+const brief=()=>['[맞춤형 홈페이지 신청]',...rows().map(([t,v])=>t+': '+(v||'(비어 있음, 카톡으로 여쭤볼 것)')),'사진 보정 분위기: '+{warm:'따뜻하고 먹음직스럽게',clear:'맑고 환하게',calm:'차분하고 또렷하게'}[GNPhoto.tone(S.kind[0])],'전화번호: '+(S.tel||'(비어 있음)'),'영업시간: '+(S.hr||'(비어 있음)'),'홈페이지 주소: '+(J(S.dom,S.d1)||'(비어 있음)'),S.ref&&'참고 홈페이지: '+S.ref,'사진 사용 동의: '+(S.a1?'받음':'아직'),'요금 확인: '+(S.a2?'받음':'아직')].filter(Boolean).join('\n');
 function save(){if(state==='ok')try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
 function draw(f){
  app.innerHTML=view==='home'?HOME():state!=='ok'?GATE():sent?DONE():FORM();
@@ -193,8 +197,10 @@ function see(id){vs=SAM.find(s=>s.id===id);vk=innerWidth>800?'pc':'m';show();dlg
 function show(){const s=vs;$('dt').textContent=s.name;$('vm').setAttribute('aria-pressed',vk==='m');$('vp').setAttribute('aria-pressed',vk==='pc');
  $('dv').innerHTML=`<img class="${vk}" src="${s[vk]}" alt="${s.name} 전체 화면">`;$('dv').scrollTop=0;
  $('df').innerHTML=(s.url?`<a class="btn s" href="${s.url}" target="_blank" rel="noopener">샘플 홈페이지 열기</a>`:'')}
-function thumb(c){const t=document.createElement('canvas'),m=Math.min(c.width,c.height);t.width=t.height=160;t.getContext('2d').drawImage(c,(c.width-m)/2,(c.height-m)/2,m,m,0,0,160,160);return t.toDataURL('image/jpeg',.7)}
-function shrink(f){return new Promise((ok,no)=>{const im=new Image(),u=URL.createObjectURL(f);im.onload=()=>{const k=Math.min(1,1600/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);ok([c.toDataURL('image/jpeg',.82).split(',')[1],thumb(c)])};im.onerror=()=>{URL.revokeObjectURL(u);no()};im.src=u})}
+function thumb(c){const t=document.createElement('canvas'),m=Math.min(c.width,c.height);t.width=t.height=240;t.getContext('2d').drawImage(c,(c.width-m)/2,(c.height-m)/2,m,m,0,0,240,240);return t}
+function shrink(f,kind){return new Promise((ok,no)=>{const im=new Image(),u=URL.createObjectURL(f);im.onload=()=>{const k=Math.min(1,1600/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);ok([c.toDataURL('image/jpeg',.82).split(',')[1],GNPhoto.fix(thumb(c),GNPhoto.tone(S.kind[0],kind)).toDataURL('image/jpeg',.75)])};im.onerror=()=>{URL.revokeObjectURL(u);no()};im.src=u})}
+// 꼭 필요한 사진이 빠졌으면 그 자리로 데려감
+function needPic(){const k=MUST.find(k=>!n(k));if(!k)return false;if(S.step)goS(0);$('pe-'+k).textContent=SHOTS.find(x=>x[0]===k)[1]+' 사진을 올려 주세요.';$('f-'+k).focus({preventScroll:true});$('f-'+k).closest('.shot').scrollIntoView({block:'center'});return true}
 const goS=i=>{S.step=i;save();draw(true)};
 document.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
  if(busy&&(d.k||d.del||d.go||b.id==='back'||b.id==='next'))return;
@@ -209,7 +215,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('button');i
  else if(b.id==='retry'){state='load';draw();load()}
  else if(d.go)goS(+d.go);
  else if(b.id==='back'){if(S.step)goS(S.step-1);else location.hash='home'}
- else if(b.id==='next'){if(S.step<LAST)return goS(S.step+1);
+ else if(b.id==='next'){if((S.step===0||S.step===LAST)&&needPic())return;if(S.step<LAST)return goS(S.step+1);
   const m=!S.a1?'a1':!S.a2?'a2':'';if(m){$('aerr').textContent=m==='a1'?'사진을 써도 되는지 표시해 주세요.':'요금을 확인했는지 표시해 주세요.';$(m).focus();return}
   send()}
  else if(b.id==='again'){sent=false;S.step=LAST;draw(true)}
@@ -219,7 +225,7 @@ app.addEventListener('input',e=>{const t=e.target;if(t.dataset.f){S[t.dataset.f]
 // 사진은 고를 때마다 한 장씩 저장
 app.addEventListener('change',async e=>{const t=e.target,kind=t.dataset.p;if(!kind||busy)return;const a=P[kind]=P[kind]||[],max=+t.dataset.max,room=max-a.length,all=[...t.files],L=all.slice(0,room);if(!L.length)return;
  let bad=0,fail='',i=0;busy=1;$('next').disabled=$('back').disabled=true;$('next').textContent='사진 올리는 중이에요';app.querySelectorAll('[data-p]').forEach(x=>x.disabled=true);const lb=t.closest('.add');lb.classList.add('busy');
- for(const f of L){lb.firstChild.textContent=`올리는 중 ${++i}/${L.length}`;let im;try{im=await shrink(f)}catch(x){bad++;continue}
+ for(const f of L){lb.firstChild.textContent=`올리는 중 ${++i}/${L.length}`;let im;try{im=await shrink(f,kind)}catch(x){bad++;continue}
   try{const r=await post({action:'upPhoto',kind,b:im[0]});if(!r.ok)throw new Error(r.error);a.push({id:r.id,src:im[1]});try{localStorage.setItem(TH+r.id,im[1])}catch(x){}}
   catch(x){fail=/[가-힣]/.test(x.message||'')?x.message:'인터넷 연결을 확인하고';break}}
  busy=0;keep(()=>{});const p=$('pe-'+kind);
