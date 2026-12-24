@@ -53,7 +53,7 @@ input[type=checkbox]{width:24px;height:24px;accent-color:var(--pink);flex:0 0 au
 <body>
 <div class="top"><div class="w"><a href="/">가게나와</a></div></div>
 <main class="w" id="app"></main>
-<script src="/assets/gn-api.js"></script>
+<script src="/assets/gn-api.js?v=1224b"></script>
 <script>
 (function(){
 const KAKAO_KEY='59f76370fc150deef759ae1c2e687070';
@@ -73,7 +73,7 @@ function loadKakao(){if(window.GN_KAKAO_STUB)return Promise.resolve(window.GN_KA
   s.onload=()=>{try{kakao.maps.load(()=>ok(new kakao.maps.services.Places()))}catch(e){no(e)}};s.onerror=()=>no(new Error('sdk'));document.head.appendChild(s)});return kready}
 function search(name,addr){const one=kw=>loadKakao().then(ps=>new Promise(ok=>ps.keywordSearch(kw,(d,st)=>ok(st==='OK'||(window.kakao&&st===kakao.maps.services.Status.OK)?d:[]),{size:8})));
  return one((addr+' '+name).trim()).then(a=>a.length?a:one(name)).then(a=>a.map(d=>{const lv=(d.category_name||'').split('>').map(x=>x.trim()),brand=lv.length>=4?lv[lv.length-1]:'',nm=(d.place_name||'').replace(/\s/g,'');
-  return {id:d.id,name:d.place_name,addr:d.road_address_name||d.address_name||'',dong:(d.address_name||'').split(' ').find(w=>/(동|읍|면|가)$/.test(w))||'',cat:lv.filter(x=>x!=='음식점'&&x!=='가정,생활').slice(-1)[0]||'',full:d.category_name||'',
+  return {id:d.id,name:d.place_name,addr:d.road_address_name||d.address_name||'',dong:(d.address_name||'').split(' ').find(w=>/(동|읍|면|가)$/.test(w))||'',cat:lv.filter(x=>x!=='음식점'&&x!=='가정,생활').slice(-1)[0]||'',full:d.category_name||'',tel:d.phone||'',
    chain:!!brand&&brand.length>=2&&nm.includes(brand.replace(/\s/g,''))&&/점$/.test(nm)}}))}
 const josa=w=>{const c=String(w).charCodeAt(String(w).length-1);return c>=0xAC00&&c<=0xD7A3&&(c-0xAC00)%28?'을':'를'};
 const dots=n=>`<div class="dots">${[1,2,3].map(i=>`<i class="${i<=n?'on':''}"></i>`).join('')}</div>`;
@@ -150,7 +150,7 @@ app.addEventListener('submit',e=>{e.preventDefault();const id=e.target.id;
   if(!(S.terms.svc&&S.terms.agent&&S.terms.priv))S.err.terms='필수 항목 세 개에 동의해 주세요 (‘모두 동의해요’를 누르면 한 번에 돼요)';
   if(Object.keys(S.err).length){render();const e=app.querySelector('.err');if(e){e.scrollIntoView({block:'center',behavior:'smooth'});const i=e.previousElementSibling;if(i&&i.focus)i.focus({preventScroll:true})}return}
   const p=S.pick;S.sending=true;render();
-  GN.apply({store:p.name,dong:p.dong||S.addr,addr:p.addr,cat:p.cat,products:'',name:S.who,phone:S.phone,consent:true,terms:S.terms,pin:S.pin,source:'가입',hp:document.getElementById('hp').value})
+  GN.apply({kk:p.manual||!p.id?undefined:{id:p.id,tel:p.tel,full:p.full,addr:p.addr},store:p.name,dong:p.dong||S.addr,addr:p.addr,cat:p.cat,products:'',name:S.who,phone:S.phone,consent:true,terms:S.terms,pin:S.pin,source:'가입',hp:document.getElementById('hp').value})
    .then(r=>{S.sending=false;if(r&&r.ok){S.res=r;go('done')}else if(r&&r.dup){S.dup=true;render();app.querySelector('[role=alert].box').scrollIntoView({block:'center'})}else{S.err={send:(r&&r.error)||'가입하지 못했어요. 다시 눌러 주세요.'};render();const e=app.querySelector('.err');e&&e.scrollIntoView({block:'center'})}})
    .catch(()=>{S.sending=false;S.err={send:'연결이 잠깐 끊겼어요. 다시 눌러 주세요.'};render();const e=app.querySelector('.err');e&&e.scrollIntoView({block:'center'})})}
 });

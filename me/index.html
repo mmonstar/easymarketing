@@ -70,6 +70,13 @@ label.file{cursor:pointer}
 .x{border:2px solid var(--ink);border-radius:10px;background:#fff;font-weight:900;cursor:pointer}
 .phs{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}.phs div{position:relative;width:96px;height:96px;border:2px solid var(--ink);border-radius:10px;overflow:hidden;background:#eee}.phs img{width:100%;height:100%;object-fit:cover}.phs button{position:absolute;right:3px;top:3px;width:28px;height:28px;border-radius:50%;border:2px solid var(--ink);background:#fff;font-weight:900;cursor:pointer;padding:0}
 .lead2{background:var(--soft);border:2.5px solid var(--ink);border-radius:14px;padding:14px 16px;font-size:18px}
+.fd{background:#fff7d6;border:2px solid #f0d66b;border-radius:14px;padding:12px 14px;margin:10px 0}.fd b{display:block}
+.bar{height:8px;background:#eee;border-radius:9px;margin:8px 0 2px;overflow:hidden}.bar i{display:block;height:100%;background:var(--pink,#ff2e7e)}
+.fr{padding:12px 0;border-bottom:1px solid #eee}.fr .l{font-size:14px;color:#777;display:flex;justify-content:space-between;gap:8px}.fr .v{font-size:17px;font-weight:700;margin:2px 0 8px;word-break:keep-all}
+.src{font-size:12px;color:#7a5f00;background:#fff3b0;border-radius:6px;padding:1px 6px;white-space:nowrap}.okb{font-size:12px;color:#137333;background:#e6f4ea;border-radius:6px;padding:1px 6px;white-space:nowrap}
+.two{display:flex;gap:8px}.two .btn{flex:1;min-height:44px;font-size:16px}
+.emp{border:2px dashed #d4c9b5;border-radius:14px;padding:12px 14px;background:#fffdf8;margin:10px 0}.emp p{margin:2px 0 8px;color:#666;font-size:15px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}.chips button{border:1.5px solid #bbb;border-radius:20px;padding:5px 12px;font:inherit;font-size:15px;background:#fff;cursor:pointer}.chips button.on{background:var(--ink);color:#fff;border-color:var(--ink)}
 .pc{border:2.5px solid var(--ink);border-radius:14px;overflow:hidden;background:#fff;margin-top:10px}
 .pc .ph{display:grid;gap:2px;height:180px;background:#eee}.pc .ph.n1{grid-template-columns:1fr}.pc .ph.n2{grid-template-columns:1fr 1fr}.pc .ph.n3{grid-template-columns:2fr 1fr;grid-template-rows:1fr 1fr}.pc .ph.n3 img:first-child{grid-row:1/3}.pc .ph img{width:100%;height:100%;object-fit:cover}
 .pc .hd{padding:12px 14px;border-bottom:1.5px solid #eee}.pc .hd b{font-size:22px}.pc .hd .c{color:var(--sub);font-size:15px;margin-left:6px}
@@ -104,7 +111,7 @@ table.pay{width:100%;border-collapse:collapse;font-size:15px}table.pay td,table.
 
 <main class="w" id="app" aria-live="polite" style="padding-bottom:90px"><div class="card"><p class="muted" style="margin:0">불러오는 중이에요…</p></div></main>
 <nav class="tabs" id="tabs" aria-label="내 가게 메뉴"></nav>
-<script src="../assets/gn-api.js"></script>
+<script src="../assets/gn-api.js?v=1224b"></script>
 <script>
 (function(){
 const $=i=>document.getElementById(i), app=$('app');
@@ -243,7 +250,9 @@ function trialLine(r){const n=dd(r.유료전환일);
  return ({'새 신청':'가입 완료 · 무료 체험 준비 중','연락 완료':'가입 완료 · 무료 체험 준비 중','유료':'가게나와를 쓰고 계세요','보류':'잠시 멈춰 있어요 · 요청 탭에 남겨 주세요','해지':'서비스를 그만두셨어요'})[r.상태]||''}
 function mapLine(){const d=MG&&MG.ok&&MG.dates;return d&&d.done?md(d.done)+'에 모두 맞췄어요':d&&d.due?'가게나와가 진행 중 · '+md(d.due)+'까지':'가게나와가 바로 진행해요'}
 function vHome(r){const c=r.card,last=(r.reports||[]).slice(-1)[0],up=upApplied(r);
- const cardTodo=c&&c.at?`<div class="todo"><span class="n">1</span><h3>내 가게 카드 등록 <span class="st ok" style="font-size:13px">완료</span></h3><p>${r.homepage?'손님과 AI가 보는 내 가게 카드가 있어요':'가게나와가 AI 언어로 카드를 만들고 있어요'}</p><div class="row"><button class="btn" type="button" data-go="card">내 가게 카드 보기</button></div></div>`
+ const F=r.found,fN=F?['hours','tel','items','addr','site'].filter(k=>(F.ok||{})[k]!=='ok'&&(k==='items'?(F.items||[]).length:F[k])).length:0;
+ const cardTodo=F&&!(c&&c.at)?`<div class="todo now"><span class="n">1</span><h3>내 가게 카드 확인</h3><p>가게나와가 찾은 정보로 카드를 만들었어요.${fN?' 맞는지 '+fN+'곳만 확인해 주세요.':''} 사진과 주차를 넣으면 더 좋아요.</p><button class="btn p" type="button" data-go="card" style="width:100%;margin-top:10px">내 가게 카드 확인하기</button></div>`
+  :c&&c.at?`<div class="todo"><span class="n">1</span><h3>내 가게 카드 등록 <span class="st ok" style="font-size:13px">완료</span></h3><p>${r.homepage?'손님과 AI가 보는 내 가게 카드가 있어요':'가게나와가 AI 언어로 카드를 만들고 있어요'}</p><div class="row"><button class="btn" type="button" data-go="card">내 가게 카드 보기</button></div></div>`
   :`<div class="todo now"><span class="n">1</span><h3>내 가게 카드 등록</h3><p>지금 해 주세요 · 1분이면 돼요</p><button class="btn p" type="button" data-go="card" style="width:100%;margin-top:10px">내 가게 카드 등록하기</button></div>`;
  return `<div class="card" style="margin-bottom:0"><div class="store">${esc(r.가게이름)}</div><div class="muted">${esc(r.동네)}${(c&&c.cat||r.업종)?' · '+esc(c&&c.cat||r.업종):''}</div><p style="margin:8px 0 0;font-weight:700">${esc(trialLine(r))}</p></div>
  <p class="sec">내 가게 정보</p>${exposeCards(r)}
@@ -287,11 +296,9 @@ function cardPreview(r,c){const ph=(c.photos||[]).map(p=>p.url||p);
  ${c.tel?`<div class="ir"><i>☎</i><span>${esc(c.tel)}</span></div>`:''}${c.parking?`<div class="ir"><i>🚗</i><span>${esc(c.parking)}</span></div>`:''}
  ${(c.items||[]).length?`<div style="padding:8px 0"><b style="padding:0 14px">대표 상품</b>${c.items.map(x=>`<div class="mi"><span>${esc(x.n)}</span><b>${x.p?(/^\d+$/.test(x.p)?won(x.p)+'원':esc(x.p)):''}</b></div>`).join('')}</div>`:''}</div>`}
 function vCard(r){const c=r.card;
- if(c&&c.at&&!CE)return `<div class="card"><h2>내 가게 카드</h2><p class="muted" style="margin:0">AI 언어로 정리한 내 가게 정보예요. 손님과 AI가 이 카드를 봐요.</p>${cardPreview(r,c)}
-  <dl style="margin-top:14px"><dt>등록</dt><dd>${esc(c.at)}</dd><dt>공개</dt><dd>${r.homepage?'공개 중이에요':'가게나와가 확인하고 공개해요'}</dd></dl>
-  <div class="row"><button class="btn p" type="button" id="cedit">정보 고치기</button>${r.homepage?`<a class="btn" href="${esc(r.homepage)}?fresh" target="_blank" rel="noopener">공개 화면 열기</a>`:''}</div>
-  <p class="muted" style="font-size:15px;margin:10px 0 0">고친 내용은 바로 반영돼요. 사진·문구를 새로 다듬는 일은 한 달에 2번까지 해 드려요.</p></div>`;
- const v=CP||{cat:c&&c.cat||r.업종||'',items:c&&c.items&&c.items.length?c.items.map(x=>({...x})):String(r.대표상품||'').split(',').map(x=>x.trim()).filter(Boolean).map(n=>({n,p:''})),hours:c&&c.hours||'',closed:c&&c.closed||'',tel:c&&c.tel||'',parking:c&&c.parking||'',intro:c&&c.intro||'',photos:(c&&c.photos||[]).slice()};
+ if(!CE&&(c&&c.at||r.found))return ownerCard(r);
+ const F=r.found||{},fx=k=>(F.ok||{})[k]==='fix';
+ const v=CP||{cat:c&&c.cat||F.cat||r.업종||'',items:c&&c.items&&c.items.length?c.items.map(x=>({...x})):(F.items||[]).length&&!fx('items')?F.items.map(x=>({n:x.n,p:x.p||''})):String(r.대표상품||'').split(',').map(x=>x.trim()).filter(Boolean).map(n=>({n,p:''})),hours:c&&c.hours||(fx('hours')?'':F.hours||''),closed:c&&c.closed||(fx('hours')?'':F.closed||''),tel:c&&c.tel||(fx('tel')?'':F.tel||''),parking:c&&c.parking||'',intro:c&&c.intro||(fx('intro')?'':F.intro||''),photos:(c&&c.photos||[]).slice()};
  if(!v.items.length)v.items=[{n:'',p:''}];CP=v;
  return `<div class="card"><h2>내 가게 카드 등록</h2>
  <div class="lead2"><b>내 가게 카드는 AI 언어로 내 가게 정보를 AI가 더 잘 알게 만드는 일을 합니다.</b><br>정보를 잘 입력해 주세요.</div>
@@ -299,11 +306,11 @@ function vCard(r){const c=r.card;
  <label class="fld" for="c-cat">업종</label><input class="in" id="c-cat" value="${esc(v.cat)}" placeholder="예) 방앗간, 반찬가게, 미용실">
  <span class="fld">대표 상품과 가격 <span class="muted" style="font-weight:400;font-size:15px">(가격은 비워도 돼요)</span></span>
  <div id="c-items">${v.items.map((x,i)=>`<div class="it2"><input class="in" data-i="${i}" data-k="n" value="${esc(x.n)}" placeholder="상품 이름" aria-label="상품 이름 ${i+1}"><input class="in" data-i="${i}" data-k="p" value="${esc(x.p)}" placeholder="가격" aria-label="가격 ${i+1}"><button class="x" type="button" data-del="${i}" aria-label="이 상품 빼기">✕</button></div>`).join('')}</div>
- ${v.items.length<8?'<button class="btn" type="button" id="c-add" style="min-height:46px;margin-top:8px;font-size:16px">+ 상품 더하기</button>':''}
+ ${v.items.length<12?`<p class="muted" style="font-size:15px;margin:10px 0 4px">눌러서 담기</p><div class="chips">${pick(v.cat||r.업종).map(n=>`<button type="button" data-chip="${esc(n)}" class="${v.items.some(x=>x.n===n)?'on':''}">${esc(n)}${v.items.some(x=>x.n===n)?' ✓':''}</button>`).join('')}</div><button class="btn" type="button" id="c-add" style="min-height:46px;margin-top:8px;font-size:16px">+ 직접 쓰기</button>`:''}
  <label class="fld" for="c-hours">영업시간</label><input class="in" id="c-hours" value="${esc(v.hours)}" placeholder="예) 월~토 09:00~19:00">
  <label class="fld" for="c-closed">쉬는 날</label><input class="in" id="c-closed" value="${esc(v.closed)}" placeholder="예) 일요일 쉼">
  <label class="fld" for="c-tel">가게 전화</label><input class="in" id="c-tel" value="${esc(v.tel)}" placeholder="예) 031-123-4567" inputmode="tel">
- <label class="fld" for="c-park">주차 <span class="muted" style="font-weight:400;font-size:15px">(선택)</span></label><input class="in" id="c-park" value="${esc(v.parking)}" placeholder="예) 가게 앞 2대">
+ <label class="fld" for="c-park">주차 <span class="muted" style="font-weight:400;font-size:15px">(선택)</span></label><input class="in" id="c-park" value="${esc(v.parking)}" placeholder="예) 가게 앞 2대"><div class="chips" style="margin-top:6px">${PARK.map(p=>`<button type="button" data-park="${esc(p)}">${esc(p)}</button>`).join('')}</div>
  <span class="fld">가게 사진 <span class="muted" style="font-weight:400;font-size:15px">(3장까지)</span></span>
  <div class="phs">${(v.photos||[]).map(p=>`<div><img src="${esc(p.url||p)}" alt="" referrerpolicy="no-referrer"><button type="button" data-drop="${esc(p.id||'')}" aria-label="사진 빼기">✕</button></div>`).join('')}</div>
  ${(v.photos||[]).length<3?`<label class="btn file" for="c-file" style="margin-top:8px;width:100%">📷 사진 올리기</label><input type="file" id="c-file" accept="image/*" style="position:absolute;left:-9999px">`:''}<p class="muted" id="c-pm" style="font-size:15px;margin:6px 0 0"></p>
@@ -315,9 +322,11 @@ function vCard(r){const c=r.card;
 function readCard(){const v=CP,g=i=>($(i)||{}).value||'';
  v.cat=g('c-cat').trim();v.hours=g('c-hours').trim();v.closed=g('c-closed').trim();v.tel=g('c-tel').trim();v.parking=g('c-park').trim();v.intro=g('c-intro').trim();
  document.querySelectorAll('#c-items input').forEach(x=>{v.items[+x.dataset.i][x.dataset.k]=x.value.trim()});return v}
-function bindCard(){const e=$('cedit');if(e){e.onclick=()=>{CE=true;CP=null;draw()};return}
+function bindCard(){const e=$('cedit');if(e){e.onclick=()=>{CE=true;CP=null;draw()};bindOwner();return}
  const err=t=>$('c-err').textContent=t||'';
  $('c-add')&&($('c-add').onclick=()=>{readCard().items.push({n:'',p:''});draw()});
+ document.querySelectorAll('[data-chip]').forEach(b=>b.onclick=()=>{const v=readCard(),n=b.dataset.chip,i=v.items.findIndex(x=>x.n===n);if(i>=0)v.items.splice(i,1);else{v.items=v.items.filter(x=>x.n);v.items.push({n,p:''})}if(!v.items.length)v.items.push({n:'',p:''});draw()});
+ document.querySelectorAll('[data-park]').forEach(b=>b.onclick=()=>{$('c-park').value=b.dataset.park});
  $('c-cancel')&&($('c-cancel').onclick=()=>{CE=false;CP=null;draw()});
  document.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{const v=readCard();v.items.splice(+b.dataset.del,1);if(!v.items.length)v.items.push({n:'',p:''});draw()});
  document.querySelectorAll('[data-drop]').forEach(b=>b.onclick=()=>{const v=readCard(),id=b.dataset.drop;v.photos=v.photos.filter(p=>(p.id||p)!==id);if(!DEMO&&id)post({action:'cardDrop',k,id}).catch(()=>{});if(R.card)R.card.photos=v.photos.slice();draw()});
@@ -326,12 +335,51 @@ function bindCard(){const e=$('cedit');if(e){e.onclick=()=>{CE=true;CP=null;draw
    const b=await GN.shrink(file),x=await post({action:'cardPhoto',k,b});if(!x.ok)throw new Error(x.error);v.photos.push({id:x.id,url:x.url});if(R.card)R.card.photos=v.photos.slice();draw()}
   catch(er){$('c-pm').textContent=(er.message&&/[가-힣]/.test(er.message)?er.message:'사진을 올리지 못했어요')+'. 다시 골라 주세요.'}});
  $('cf').addEventListener('submit',async ev=>{ev.preventDefault();const v=readCard();err('');
-  const items=v.items.filter(x=>x.n);if(!items.length)return err('대표 상품을 하나 이상 적어 주세요');
+  const items=v.items.filter(x=>x.n);
   const data={cat:v.cat,items,hours:v.hours,closed:v.closed,tel:v.tel,parking:v.parking,intro:v.intro};
   const b=$('c-save');b.disabled=true;b.textContent='저장하는 중…';
   try{if(DEMO){R.card={...data,photos:v.photos,at:today()+' 지금'}}else{const x=await post({action:'cardSave',k,data});if(!x.ok)throw new Error(x.error);R.card=x.card;if(R.homepage)fetch(R.homepage+'?fresh',{mode:'no-cors'}).catch(()=>{})}
    CE=false;CP=null;draw();scrollTo({top:0})}
   catch(er){b.disabled=false;b.textContent='다시 저장하기';err((er.message&&/[가-힣]/.test(er.message)?er.message:'저장하지 못했어요')+'. 다시 눌러 주세요.')}})}
+// 사장님이 보는 내 가게 카드 (2026-12-24 대표 승인 시안): 가게나와가 찾은 정보를 '맞아요/고칠게요'로 확인하고, 빈 곳은 눌러서 채움
+const PARK=['가게 앞 잠깐 주차','건물 주차장','근처 공영주차장','주차 안 돼요'];
+const CHIPS=[[/방앗간|참기름|들기름/,['참기름','들기름','생들기름','볶음참깨','깨소금','들깨가루','고춧가루','미숫가루','떡 맞춤']],[/반찬|도시락/,['오늘의 반찬','김치','나물','조림','볶음','국·찌개','도시락']],[/카페|커피|베이커리|빵|디저트/,['아메리카노','카페라테','디저트','케이크','원두','빵']],[/미용|헤어|네일/,['커트','펌','염색','클리닉','드라이']],[/라멘|국수|면|우동/,['대표 라멘','국수','덮밥','사이드 메뉴','포장']]];
+const pick=cat=>(CHIPS.find(x=>x[0].test(cat||''))||[0,['대표 메뉴','세트 메뉴','포장','배달','선물용']])[1];
+const FL={hours:'영업시간',tel:'가게 전화',addr:'주소',site:'가게 홈페이지',pay:'결제',cat:'업종',intro:'소개 글'};
+function ownerCard(r){const c=r.card||{},F=r.found||{},ok=F.ok||{},src=(F.src||'').replace(/\s*\(가입 때\)/,'').replace(/카카오맵 장소 \d+/,'카카오맵')||'가게나와';
+ const mine={hours:c.hours,tel:c.tel,cat:c.cat,intro:c.intro,items:(c.items||[]).length};
+ const row=(k,val)=>!val?'':`<div class="fr"><div class="l"><span>${FL[k]}</span>${mine[k]?'<span class="okb">사장님이 넣은 값</span>':ok[k]==='ok'?'<span class="okb">맞아요 ✓</span>':ok[k]==='fix'?'<span class="src">고치는 중 · 손님 화면에서 뺐어요</span>':`<span class="src">${esc(src)}</span>`}</div><div class="v">${esc(val)}</div>${mine[k]||ok[k]?'':`<div class="two"><button class="btn p" type="button" data-fo="${k}" data-v="ok">맞아요</button><button class="btn" type="button" data-fo="${k}" data-v="fix">고칠게요</button></div>`}</div>`;
+ const it=(c.items||[]).length?c.items:(F.items||[]),its=it.map(x=>x.n+(x.p?' '+(/^\d+$/.test(x.p)?won(x.p)+'원':x.p):'')).join(' · ');
+ const ph=(c.photos||[]),fields=[!!(c.hours||F.hours),!!(c.tel||F.tel),!!(F.addr||r.주소),it.length>0,!!(c.intro||F.intro),ph.length>0,!!c.parking,!!(c.cat||F.cat||r.업종)],n=fields.filter(Boolean).length,left=[ph.length?'':'사진',c.parking?'':'주차',it.length?'':'상품'].filter(Boolean);
+ return `<div class="card"><h2>내 가게 카드</h2>
+ ${F.at&&!c.at?`<div class="fd"><b>가게나와가 찾은 정보예요. 맞는지 확인해 주세요</b>${esc(src)}에서 찾았어요. 사장님이 고친 값이 항상 먼저 보여요.</div>`:''}
+ <div class="bar"><i style="width:${Math.round(n/8*100)}%"></i></div><p class="muted" style="font-size:14px;margin:0">카드 채움 ${n} / 8${left.length?' · 남은 칸: '+left.join(', '):' · 다 채웠어요'}</p>
+ ${ph.length?`<div class="phs">${ph.map(p=>`<div><img src="${esc(p.url||p)}" alt="" referrerpolicy="no-referrer"></div>`).join('')}</div>`:`<div class="emp"><b>📷 가게 사진 올리기</b><p>사진이 있으면 손님이 가게를 더 쉽게 알아봐요. 가게 앞, 가게 안, 대표 상품 사진이 좋아요. 가게나와가 예쁘게 보정해 드려요.</p><label class="btn p file" for="o-file" style="width:100%">사진 고르기</label><input type="file" id="o-file" accept="image/*" style="position:absolute;left:-9999px"><p class="muted" id="o-pm" style="font-size:15px;margin:6px 0 0"></p></div>`}
+ <p class="sec" style="margin-top:14px">${F.at?'찾은 정보':'가게 정보'}</p>
+ ${row('hours',c.hours?[c.hours,c.closed].filter(Boolean).join(' · '):[F.hours,F.closed].filter(Boolean).join(' · '))}${row('tel',c.tel||F.tel)}${row('addr',F.addr||r.주소)}${row('site',(F.site||'').replace(/^https:\/\/(www\.)?/,'').replace(/\/$/,''))}${F.pay?`<div class="fr"><div class="l"><span>결제</span></div><div class="v">${esc(F.pay)}</div></div>`:''}${row('cat',c.cat||F.cat)}
+ <div class="fr"><div class="l"><span>대표 상품과 가격</span>${mine.items?'<span class="okb">사장님이 넣은 값</span>':ok.items==='ok'?'<span class="okb">맞아요 ✓</span>':it.length?`<span class="src">${esc(src)}</span>`:''}</div><div class="v" style="font-weight:400;font-size:16px">${it.length?esc(its):'아직 없어요'}</div>${it.length&&!mine.items&&!ok.items?'<div class="two"><button class="btn p" type="button" data-fo="items" data-v="ok">맞아요</button><button class="btn" type="button" data-fo="items" data-v="fix">고칠게요</button></div>':''}</div>
+ <div class="emp"><b>🧺 상품 더 넣기</b><p>눌러서 담으면 돼요. 가격은 나중에 넣어도 돼요.</p><div class="chips">${pick(c.cat||F.cat||r.업종).map(x=>`<button type="button" data-addi="${esc(x)}">${esc(x)}</button>`).join('')}</div></div>
+ ${c.parking?`<div class="fr"><div class="l"><span>주차</span><span class="okb">사장님이 넣은 값</span></div><div class="v">${esc(c.parking)}</div></div>`:`<div class="emp"><b>🚗 주차 알려 주기</b><p>못 찾은 정보예요. 하나만 골라 주세요.</p><div class="chips">${PARK.map(p=>`<button type="button" data-pk="${esc(p)}">${esc(p)}</button>`).join('')}</div></div>`}
+ ${row('intro',c.intro||F.intro)}
+ <p class="err" id="o-err" role="alert"></p>
+ <div class="row"><button class="btn p" type="button" id="cedit">정보 고치기</button>${r.homepage?`<a class="btn" href="${esc(r.homepage)}?fresh" target="_blank" rel="noopener">손님 화면 보기</a>`:''}</div>
+ <p class="muted" style="font-size:15px;margin:10px 0 0">고친 내용은 바로 반영돼요. 사진·문구를 새로 다듬는 일은 한 달에 2번까지 해 드려요.</p></div>`}
+// 사장님 값으로 한 칸만 저장 (나머지 칸은 지금 카드 값 그대로)
+async function saveOwn(patch){const r=R,c=r.card||{},F=r.found||{};
+ const data={cat:c.cat||'',items:(c.items||[]).length?c.items:[],hours:c.hours||'',closed:c.closed||'',tel:c.tel||'',parking:c.parking||'',intro:c.intro||'',...patch};
+ if(DEMO){R.card={...c,...data,at:c.at||today()+' 지금'};return draw()}
+ const x=await post({action:'cardSave',k,data});if(!x.ok)throw new Error(x.error);R.card=x.card;if(R.homepage)fetch(R.homepage+'?fresh',{mode:'no-cors'}).catch(()=>{});draw()}
+function bindOwner(){const err=t=>{const e=$('o-err');if(e)e.textContent=t||''};const F=R.found||{};
+ document.querySelectorAll('[data-fo]').forEach(b=>b.onclick=async()=>{const f=b.dataset.fo,v=b.dataset.v;b.disabled=true;
+  try{if(DEMO){F.ok={...(F.ok||{}),[f]:v}}else{const x=await post({action:'foundOk',k,f,v});if(!x.ok)throw new Error(x.error);R.found=x.found}
+   if(v==='fix'){CE=true;CP=null;draw();const id={hours:'c-hours',tel:'c-tel',cat:'c-cat',intro:'c-intro',items:'c-items'}[f];const el=id&&$(id);if(el){el.scrollIntoView({block:'center'});el.focus&&el.focus()}}else draw()}
+  catch(er){b.disabled=false;err(er.message||'다시 눌러 주세요')}});
+ document.querySelectorAll('[data-pk]').forEach(b=>b.onclick=()=>{b.disabled=true;saveOwn({parking:b.dataset.pk}).catch(er=>{b.disabled=false;err(er.message||'저장하지 못했어요')})});
+ document.querySelectorAll('[data-addi]').forEach(b=>b.onclick=()=>{CE=true;CP=null;draw();const v=CP;v.items=v.items.filter(x=>x.n);if(!v.items.some(x=>x.n===b.dataset.addi))v.items.push({n:b.dataset.addi,p:''});draw();const el=document.querySelector('[data-chip]');el&&el.scrollIntoView({block:'center'})});
+ const f=$('o-file');f&&f.addEventListener('change',async()=>{const file=f.files[0];if(!file)return;$('o-pm').textContent='사진을 올리는 중이에요…';
+  try{if(DEMO){R.card={...(R.card||{}),photos:[{id:'d',url:URL.createObjectURL(file)}]};return draw()}
+   const b=await GN.shrink(file),x=await post({action:'cardPhoto',k,b});if(!x.ok)throw new Error(x.error);R.card={...(R.card||{}),photos:((R.card||{}).photos||[]).concat({id:x.id,url:x.url})};draw()}
+  catch(er){$('o-pm').textContent=(er.message&&/[가-힣]/.test(er.message)?er.message:'사진을 올리지 못했어요')+'. 다시 골라 주세요.'}})}
 // 내 가게를 더 잘 알리기: 홈페이지 만들기(업그레이드)와 쇼츠 신청
 function vMore(r){const shorts=(r.notes||[]).some(n=>/^\[쇼츠 신청\]/.test(n.문구))||(r.부가서비스||[]).some(x=>/쇼츠/.test(x)),up=upApplied(r);
  return `<div class="card"><h2>🏠 홈페이지 만들기</h2><p style="margin:0 0 8px"><b>맞춤형 내 가게 홈페이지를 사진과 내용을 전달 주시면 가게나와가 분석해서 최고의 홈페이지로 만들어드립니다.</b></p>
