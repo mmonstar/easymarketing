@@ -4,8 +4,8 @@
 
 :root{
   color-scheme:light;
-  --wine:#4B0F23; --sky:#D9E4EC; --white:#fff; --ink:#2B1A20;
-  --soft:#6A5860; --line:#D5CBD0; --pale:#E3CBD2;
+  --cobalt:#2F3CE0; --ice:#E4F0FF; --lilac:#ECE7FB; --butter:#FFF1A9; --white:#fff; --ink:#15182B;
+  --soft:#5A6078; --line:#D3D9EA; --pale:#DDE3FF;
   --title:"Salon Title","Nanum Myeongjo",AppleMyungjo,Batang,serif;
   --body:"Salon Body","Apple SD Gothic Neo","Malgun Gothic",sans-serif;
 }
@@ -16,29 +16,29 @@ img{display:block;width:100%;object-fit:cover;border-radius:4px}
 p{text-wrap:pretty}
 ul,ol{list-style:none}
 a{color:inherit;text-decoration:none}
-h1,h2,h3,.logo{font-family:var(--title);font-weight:600;color:var(--wine)}
+h1,h2,h3,.logo{font-family:var(--title);font-weight:600;color:var(--ink)}
 h1{font-size:68px;line-height:1.22;letter-spacing:-.04em}
 h2{font-size:44px;line-height:1.3;letter-spacing:-.035em}
 h3,.logo{font-size:22px;line-height:1.4;letter-spacing:-.02em}
-:focus-visible{outline:3px solid var(--wine);outline-offset:3px}
+:focus-visible{outline:3px solid var(--cobalt);outline-offset:3px}
 
 .wrap{width:100%;max-width:1120px;margin:0 auto}
 section{padding:112px 40px;scroll-margin-top:72px}
-.btn{display:inline-block;padding:14px 26px;border:0;border-radius:4px;background:var(--wine);color:var(--white);font:600 16px/1.4 var(--body);letter-spacing:-.01em;cursor:pointer}
+.btn{display:inline-block;padding:14px 26px;border:0;border-radius:4px;background:var(--cobalt);color:var(--white);font:600 16px/1.4 var(--body);letter-spacing:-.01em;cursor:pointer}
 .btn.small{padding:10px 20px}
-.btn.light{background:var(--white);color:var(--wine)}
+.btn.light{background:var(--white);color:var(--cobalt)}
 .btn:hover{opacity:.88}
 
 /* 위쪽 안내와 메뉴 */
-.notice{padding:9px 24px;background:var(--wine);color:var(--white);font-size:15px;line-height:1.55;text-align:center}
+.notice{padding:9px 24px;background:var(--cobalt);color:var(--white);font-size:15px;line-height:1.55;text-align:center}
 header{position:sticky;top:0;z-index:5;padding:0 40px;background:var(--white)}
 header .wrap{display:flex;align-items:center;justify-content:space-between;height:72px}
 nav{display:flex;gap:32px;font-weight:600;font-size:16px;line-height:1.4}
-nav a:hover{color:var(--wine);text-decoration:underline;text-underline-offset:6px}
+nav a:hover{color:var(--cobalt);text-decoration:underline;text-underline-offset:6px}
 
 /* 첫 화면 */
-.hero{position:relative;overflow:hidden;padding:0 40px;background:var(--sky)}
-.art{position:absolute;top:0;left:calc(50% - 1300px);width:2600px;max-width:none;height:auto;border-radius:0}
+.hero{position:relative;overflow:hidden;padding:0 40px;background:var(--ice)}
+.art{position:absolute;top:0;right:0;width:1300px;max-width:none;height:auto;border-radius:0;-webkit-mask-image:linear-gradient(90deg,transparent,#000 25%);mask-image:linear-gradient(90deg,transparent,#000 25%)}
 .hero .wrap{position:relative;min-height:688px;padding:56px 0}
 .copy{padding-top:8px}
 .copy p{margin:20px 0}
@@ -61,12 +61,12 @@ nav a:hover{color:var(--wine);text-decoration:underline;text-underline-offset:6p
 .note{color:var(--soft);font-size:15px;line-height:1.55}
 
 /* 염색 색상 */
-.color{background:var(--sky)}
+.color{background:var(--lilac)}
 .color h2{margin-bottom:14px}
 .swatches{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));row-gap:32px;margin-top:48px}
-.swatches li{padding:0 4px;border-top:12px solid var(--wine);text-align:center}
+.swatches li{padding:0 4px;border-top:12px solid var(--cobalt);text-align:center}
 .swatches img{height:auto;aspect-ratio:160/520;border-radius:0}
-.swatches b{display:block;margin:10px 0;font:600 22px/1.4 var(--title);letter-spacing:-.02em;color:var(--wine)}
+.swatches b{display:block;margin:10px 0;font:600 22px/1.4 var(--title);letter-spacing:-.02em;color:var(--ink)}
 .swatches span{display:block;font-size:15px;line-height:1.55}
 
 /* 스타일 */
@@ -77,7 +77,7 @@ nav a:hover{color:var(--wine);text-decoration:underline;text-underline-offset:6p
 .grid p{margin-top:6px;color:var(--soft);font-size:15px;line-height:1.55}
 
 /* 처음 오시면 */
-.first{background:var(--wine)}
+.first{background:var(--cobalt)}
 .first .wrap,.visit .wrap{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:80px;align-items:center}
 .first img{height:480px;object-position:60% 50%}
 .first h2,.first h3{color:var(--white)}
@@ -92,14 +92,14 @@ nav a:hover{color:var(--wine);text-decoration:underline;text-underline-offset:6p
 .visit dt{flex:none;width:72px;font-weight:600;font-size:16px;line-height:1.4}
 .visit img{height:400px}
 
-footer{padding:48px 40px;background:var(--sky)}
+footer{padding:48px 40px;background:var(--butter)}
 footer .wrap{display:flex;gap:48px}
 footer p{font-size:15px;line-height:1.55}
 footer .logo{flex:none}
 
 /* 예약 안내 창 */
 dialog{width:min(340px,calc(100vw - 32px));margin:auto;padding:32px 28px 28px;border:0;border-radius:4px;background:var(--white);color:var(--ink)}
-dialog::backdrop{background:rgba(43,26,32,.6)}
+dialog::backdrop{background:rgba(21,24,43,.6)}
 dialog p{margin:14px 0}
 dialog .btn{width:100%}
 
@@ -107,7 +107,7 @@ dialog .btn{width:100%}
 @media (max-width:1199.98px){
   h1{font-size:46px}
   h2{font-size:38px}
-  .art{left:calc(50% - 1110px);width:2080px}
+  .art{top:auto;bottom:0;right:-130px;width:960px}
   .hero .wrap{min-height:592px}
   .price .wrap,.first .wrap,.visit .wrap{gap:40px}
   .intro{width:240px}
@@ -129,7 +129,7 @@ dialog .btn{width:100%}
   nav{order:3;width:100%;gap:0;justify-content:space-between;padding:6px 0 0}
   nav a{padding:6px 0}
   .hero{padding:0 20px}
-  .art{top:auto;bottom:-43px;left:auto;right:-414px;width:1560px}
+  .art{right:-10px;width:700px}
   .hero .wrap{min-height:703px;padding:32px 0 0}
   .copy{padding-top:0}
   .price .wrap{flex-direction:column}
