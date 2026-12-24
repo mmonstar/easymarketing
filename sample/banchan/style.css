@@ -38,7 +38,7 @@ h1{font-size:108px;line-height:1.08}
 .photo{position:relative;flex:1;align-self:stretch;background:url(img/hero.jpg) 50% 50%/cover}
 .photo .tag{position:absolute}
 .one{right:32px;top:250px;transform:rotate(3deg)}
-.two{left:36px;bottom:150px;transform:rotate(-3deg)}
+.two{left:36px;bottom:84px;transform:rotate(-3deg)}
 
 .menu .wrap,.soup .wrap{display:grid;gap:48px}
 .menu ul{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:40px 24px}
@@ -123,7 +123,7 @@ footer p:last-child{max-width:640px}
   .btn{flex:1;padding:15px 8px;font-size:16px}
   .photo{flex:none;height:380px}
   .one{right:20px;top:60px}
-  .two{left:20px;bottom:90px}
+  .two{left:20px;bottom:44px}
   .menu .wrap,.soup .wrap{gap:32px}
   .menu ul{gap:32px 14px}
   .menu img{aspect-ratio:1}
