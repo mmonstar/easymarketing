@@ -60,18 +60,26 @@ async function tmap(request, env) {
 }
 
 // 신청하면 자동으로 생기는 기본 홈페이지. 직접 만든 페이지(store/ 폴더)가 있으면 그것이 먼저 나옵니다.
-const pages = new Map(); // 1분 동안 기억해 구글 서버를 덜 부름
-async function store(url) {
+// 가게 정보는 Cloudflare 데이터베이스(DB의 cache 표)에 기억해 두고 바로 보여 줌. 1분이 지났으면 보여 준 뒤에 뒤에서 구글 서버에 새로 물어 고쳐 둠.
+const ask = body => fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body) }).then(r => r.json());
+async function freshPage(slug, env) {
+  const r = await ask({ action: 'page', slug });
+  // 없는 주소는 저장하지 않음(아무 주소나 넣어 표가 커지는 것을 막음)
+  const q = r.ok ? env.DB.prepare('INSERT INTO cache (k, v, at) VALUES (?1, ?2, ?3) ON CONFLICT(k) DO UPDATE SET v = ?2, at = ?3').bind(slug, JSON.stringify(r), Date.now())
+    : env.DB.prepare('DELETE FROM cache WHERE k = ?').bind(slug);
+  await q.run().catch(e => console.error('cache', e));
+  return r;
+}
+async function store(url, env, ctx) {
   const say = (t, status) => new Response(t, { status, headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' } });
   let slug; try { slug = decodeURIComponent(url.pathname.slice(7)).replace(/\/$/, ''); } catch (e) { slug = ''; }
   if (!slug || slug.length > 80) return say('아직 없는 홈페이지예요', 404);
-  let c = pages.get(slug);
-  if (!c || c.exp < Date.now()) {
-    try {
-      const r = await (await fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: 'page', slug }) })).json();
-      if (pages.size > 500) pages.clear();
-      pages.set(slug, c = { r, exp: Date.now() + 6e4 });
-    } catch (e) { if (!c) return say('잠깐 연결이 안 돼요. 잠시 뒤 다시 열어 주세요', 503); }
+  const c = {}, old = await env.DB.prepare('SELECT v, at FROM cache WHERE k = ?').bind(slug).first().catch(() => null);
+  if (old) {
+    c.r = JSON.parse(old.v);
+    if (old.at < Date.now() - 6e4) ctx.waitUntil(freshPage(slug, env).catch(e => console.error('page', e)));
+  } else {
+    try { c.r = await freshPage(slug, env); } catch (e) { return say('잠깐 연결이 안 돼요. 잠시 뒤 다시 열어 주세요', 503); }
   }
   if (!c.r.ok) return say('아직 없는 홈페이지예요', 404);
   return storePage(fromApply(c.r.page, c.r.map, c.r.info), TPL[c.r.page['홈페이지디자인']] || 't3', c.r.done, url.origin + '/store/' + encodeURIComponent(slug));
@@ -112,7 +120,7 @@ export default {
     if (request.method === 'GET' && /^\/[^/]*%[a-e][0-9a-f][^/]*\/?$/i.test(url.pathname)) return Response.redirect(url.origin + '/store' + url.pathname.replace(/\/$/, ''), 302);
     if (url.pathname.startsWith('/store/') && request.method === 'GET') {
       const r = await env.ASSETS.fetch(request);
-      return r.status === 404 ? store(url) : r;
+      return r.status === 404 ? store(url, env, ctx) : r;
     }
     if (url.pathname === '/kakao') {
       if (request.method !== 'POST') return new Response('ok');
