@@ -152,7 +152,7 @@ const F={today:{g:'급한 일',q:''},tasks:{kind:'',stage:'진행 중',due:'',q:
 // ── 날짜
 const today=()=>new Date(Date.now()+9*36e5).toISOString().slice(0,10);
 const nowT=()=>new Date(Date.now()+9*36e5).toISOString().slice(0,16).replace('T',' ');
-const addD=(s,n)=>new Date(new Date(s+'T00:00:00Z').getTime()+n*864e5).toISOString().slice(0,10);
+const addD=(s,n)=>new Date(new Date(s+'T00:00:00Z').getTime()+n*864e5).toISOString().slice(0,10),month1=s=>{const d=new Date(s+'T00:00:00Z');d.setUTCMonth(d.getUTCMonth()+1);return d.toISOString().slice(0,10)};
 const dd=s=>s?Math.round((new Date(s.slice(0,10)+'T00:00:00Z')-new Date(today()+'T00:00:00Z'))/864e5):null;
 const dlabel=s=>{const n=dd(s);return n===null?'':n===0?'오늘':n>0?'D-'+n:'+'+(-n)+'일'};
 const dcls=s=>{const n=dd(s);return n===null?'':n<0?'late':n<=2?'soon':''};
@@ -204,7 +204,7 @@ function demoData(){
   const st=ago<=1?'새 신청':ago<=2?(r<50?'연락 완료':'새 신청'):ago<=9?(r<85?'체험 중':'보류'):r<70?'유료':r<85?'해지':'보류';
   const ad=R(10),addons=[ad<2?'내 도메인 + 전용 디자인 (월 49,000원)':'',ad>6?'쇼츠 제작 주 2회 (월 39,000원)':''].filter(Boolean).join(', ');
   const ts=st==='체험 중'||st==='유료'||st==='해지'||(st==='보류'&&ago>9)?addD(d0,1):'';
-  const a={접수번호:'GN-'+d0.slice(5,7)+d0.slice(8,10)+'-'+String(i+1).padStart(3,'0'),접수시각:d0+' '+String(9+R(9)).padStart(2,'0')+':'+String(R(60)).padStart(2,'0'),경로:R(2)?'체험판':'채팅',가게이름:N1[R(10)]+N2[R(12)]+(i>=60?' '+(i-59):''),동네:DG[R(10)],업종:'',대표상품:'',홈페이지디자인:['간판 요약형','벤토 타일형','장인 스토리형','산뜻 카드형'][R(4)],부가서비스:addons,사장님성함:'',휴대폰:'010'+String(10000000+R(89999999)),상태:st,체험시작일:ts,유료전환일:ts?addD(ts,7):'',담당메모:'',최근수정:''};
+  const a={접수번호:'GN-'+d0.slice(5,7)+d0.slice(8,10)+'-'+String(i+1).padStart(3,'0'),접수시각:d0+' '+String(9+R(9)).padStart(2,'0')+':'+String(R(60)).padStart(2,'0'),경로:R(2)?'체험판':'채팅',가게이름:N1[R(10)]+N2[R(12)]+(i>=60?' '+(i-59):''),동네:DG[R(10)],업종:'',대표상품:'',홈페이지디자인:['간판 요약형','벤토 타일형','장인 스토리형','산뜻 카드형'][R(4)],부가서비스:addons,사장님성함:'',휴대폰:'010'+String(10000000+R(89999999)),상태:st,체험시작일:ts,유료전환일:ts?month1(ts):'',담당메모:'',최근수정:''};
   a.업종=a.가게이름.replace(/^(나와|동네|골목|햇살|바른|정든|고소한|큰손|소문난|두번째)/,'').replace(/ \d+$/,'');
   apply.push(a);
   const old=dd(d0),sg=n=>n<-6?'넘김 완료':STAGES[Math.max(0,Math.min(3,R(4)))];
@@ -452,8 +452,8 @@ function cardBox(a){const c=cardOf(a.접수번호),ex=exOf(a.접수번호);let i
 function tmpl(a){
  const n=a.가게이름,end=a.유료전환일||'(전환일)',tot=won(monthly(a)*(1+VAT))+'원',me=a.현황키&&window.GN?'\n내 가게 보기(사장님 전용 링크): '+GN.meUrl(a.현황키):'';
  const T={
-  '접수 확인':`[가게나와] ${n} 사장님, 신청 고맙습니다.\n오늘 안에 내 가게 카드를 만들어 보내 드릴게요. 7일은 무료이고, 끝나기 3일 전에 계속 쓰실지 여쭤볼게요. 동의하신 경우에만 월 19,900원(부가세 별도)으로 이어져요. 내 가게 카드와 지도등록 대행이 포함이고 약정은 없어요. 우리 가게만의 도메인을 원하시면 구매비는 별도예요.${me}`,
-  '전환 3일 전':`[가게나와] ${n} 사장님, 7일 무료 기간이 ${end}에 끝나요.\n계속 쓰시면 ${end}부터 월 ${won(monthly(a))}원(부가세 별도, 합계 ${tot})이고 내 가게 카드와 지도등록 대행이 포함돼요. 약정 없이 언제든 "그만"이라고 보내시면 해지돼요.\n계속 쓰시려면 "계속"이라고 답해 주세요. 답이 없으시면 무료 기간까지만 쓰시고 끝나며, 돈은 나가지 않아요.`,
+  '접수 확인':`[가게나와] ${n} 사장님, 신청 고맙습니다.\n오늘 안에 내 가게 카드를 만들어 보내 드릴게요. 한 달은 무료이고, 끝나기 3일 전에 계속 쓰실지 여쭤볼게요. 동의하신 경우에만 월 19,900원(부가세 별도)으로 이어져요. 내 가게 카드와 지도등록 대행이 포함이고 약정은 없어요. 우리 가게만의 도메인을 원하시면 구매비는 별도예요.${me}`,
+  '전환 3일 전':`[가게나와] ${n} 사장님, 한 달 무료 기간이 ${end}에 끝나요.\n계속 쓰시면 ${end}부터 월 ${won(monthly(a))}원(부가세 별도, 합계 ${tot})이고 내 가게 카드와 지도등록 대행이 포함돼요. 약정 없이 언제든 "그만"이라고 보내시면 해지돼요.\n계속 쓰시려면 "계속"이라고 답해 주세요. 답이 없으시면 무료 기간까지만 쓰시고 끝나며, 돈은 나가지 않아요.`,
   '유료 시작':`[가게나와] ${n} 사장님, 오늘부터 기본 서비스가 시작됐어요. 매달 ${+String(end).slice(8,10)||''}일에 ${tot}(부가세 포함)를 계좌이체로 보내 주시면 돼요. 매주 AI 검색 리포트를 카톡으로 보내 드릴게요.`
  };
  const need=missing(a);
@@ -532,7 +532,7 @@ function weekly(){
 }
 function update(id,fields,msg){
  const a=store(id);if(!a)return;
- Object.assign(a,fields);if(fields.상태==='체험 중'&&!a.체험시작일)fields.체험시작일=today();if(fields.체험시작일){a.체험시작일=fields.체험시작일;a.유료전환일=addD(fields.체험시작일,7)}if(fields.상태==='유료'&&!a.유료전환일)a.유료전환일=today();draw();
+ Object.assign(a,fields);if(fields.상태==='체험 중'&&!a.체험시작일)fields.체험시작일=today();if(fields.체험시작일){a.체험시작일=fields.체험시작일;a.유료전환일=month1(fields.체험시작일)}if(fields.상태==='유료'&&!a.유료전환일)a.유료전환일=today();draw();
  const ps=(t,c)=>{PS[id]=t;const e=$('psave');if(e&&sel===id){e.textContent=t;e.className='psave '+(c||'')}};
  ps('저장 중… (닫아도 저장은 계속돼요)');
  bg(a.가게이름+' 저장',{action:'update',id,fields}).then(r=>ps(r.ok?'✓ 저장됨 '+nowT().slice(11)+(fields.상태?' · '+fields.상태:''):'✗ 저장 안 됨: '+(r.error||'')+' · 다시 눌러 주세요',r.ok?'ok':'bad'));
@@ -602,7 +602,7 @@ document.addEventListener('change',async e=>{
  if(el.id==='mall'){document.querySelectorAll('[data-mchk]').forEach(c=>F.money.chk[el.checked?'add':'delete'](c.dataset.mchk));return draw()}
  const set={fk:['tasks','kind'],fs:['tasks','stage'],fd:['tasks','due'],ms:['money','st'],sk:['sent','kind'],sf:['sent','from'],st2:['sent','to']}[el.id];
  if(set){F[set[0]][set[1]]=el.value;return draw()}
- if(el.id==='tstart'&&el.value)return update(sel,{체험시작일:el.value},'체험 시작일을 바꿨어요. 무료 종료일도 7일 뒤로 맞췄어요');
+ if(el.id==='tstart'&&el.value)return update(sel,{체험시작일:el.value},'체험 시작일을 바꿨어요. 무료 종료일도 한 달 뒤로 맞췄어요');
  if(el.id==='fix'||el.id==='fr'){ls(el.id==='fix'?'gn_cost':'gn_fr',String(+el.value||0));return draw()}
 });
 let qt;document.addEventListener('input',e=>{
