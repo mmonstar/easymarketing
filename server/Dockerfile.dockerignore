@@ -2,3 +2,7 @@
 .wrangler
 node_modules
 **/.env
+server/data
+server/backup
+server/secret
+server/.env
