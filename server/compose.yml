@@ -1,0 +1,31 @@
+# 가게나와. 분더할리샵과 폴더·네트워크·포트·데이터를 모두 따로 씀
+name: gagenawa
+services:
+  web:
+    build: { context: .., dockerfile: server/Dockerfile }
+    image: gagenawa-web
+    restart: unless-stopped
+    ports: ["127.0.0.1:9201:8080"]   # 이 서버 안에서만 열림. 바깥 연결은 nginx가 맡음
+    user: "1000:1000"
+    environment:
+      HOST: ${GAGENAWA_HOST:-https://gagenawa.oposs.workers.dev}   # 새 주소가 열리면 https://gagenawa.ezyops.co.kr
+      FILES_URL: https://script.google.com/macros/s/AKfycbw08okSrQ7a890nRCkGaZEAYYH2ckxcdjx5xtAMCd4w2apOgbNmggWFlQ0nWIYfcz6Zfw/exec
+      BACKUP_DIR: /backup
+      PING: ${GAGENAWA_PING:-0}   # 검색 알림은 한 곳에서만 보냄. 새 주소로 바꿀 때 1
+    volumes:
+      - ./data:/data
+      - ${GAGENAWA_BACKUP:-./backup}:/backup
+      - ./secret:/run/gagenawa:ro   # ADMIN_KEY 파일은 대표님이 직접 넣음
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 1g
+    cpus: 2
+    pids_limit: 200
+    logging: { driver: json-file, options: { max-size: 10m, max-file: "3" } }
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:8080/api').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      retries: 3

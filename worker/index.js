@@ -77,28 +77,31 @@ async function store(url, env, ctx) {
   }
   if (!c.r.ok) return say('아직 없는 홈페이지예요', 404);
   // 내 가게 카드(2026-12-24 대표 승인): 모든 가게가 같은 심플한 모양
-  return storePage(fromApply(c.r.page, c.r.map, c.r.info, c.r.card), 'card', c.r.done, (env.HOST || ORIGIN) + '/store/' + encodeURIComponent(slug));
+  return storePage(fromApply(c.r.page, c.r.map, c.r.info, c.r.card), 'card', c.r.done, home(env) + '/store/' + encodeURIComponent(slug));
 }
 
 // 검색 사이트에 알리기: sitemap.xml·robots.txt, 그리고 새로 공개한 홈페이지를 하루 한 번 IndexNow(빙·네이버 등)로 보냄. 무료.
 // INDEXNOW는 비밀값이 아니라 같은 이름의 .txt로 누구나 볼 수 있어야 하는 확인용 글자입니다.
 const INDEXNOW = 'gb1c07a03e0978944292057e87dda4546', ORIGIN = 'https://gagenawa.oposs.workers.dev';
+const home = env => env.HOST || ORIGIN;
 async function openPages(env, ctx) {
   const r = await ask({ action: 'pages' }, env, ctx);
   return r.ok ? r.pages : [];
 }
+// 저장된 주소가 옛 주소여도 지금 쓰는 주소로 알림
+const at = (u, env) => home(env) + u.slice(u.indexOf('/store/'));
 const text = (s, type) => new Response(s, { headers: { 'Content-Type': type + '; charset=utf-8', 'Cache-Control': 'public, max-age=3600' } });
 async function sitemap(env, ctx) {
   try {
     const L = await openPages(env, ctx);
-    return text('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + L.map(p => '<url><loc>' + p.url + '</loc>' + (/^\d{4}-\d\d-\d\d$/.test(p.done) ? '<lastmod>' + p.done + '</lastmod>' : '') + '</url>\n').join('') + '</urlset>\n', 'application/xml');
+    return text('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + L.map(p => '<url><loc>' + at(p.url, env) + '</loc>' + (/^\d{4}-\d\d-\d\d$/.test(p.done) ? '<lastmod>' + p.done + '</lastmod>' : '') + '</url>\n').join('') + '</urlset>\n', 'application/xml');
   } catch (e) { return new Response('', { status: 503 }); }
 }
 async function ping(now, env, ctx) {
   const from = new Date(now + 9 * 36e5 - 864e5).toISOString().slice(0, 10); // 한국 날짜로 어제부터
-  const urlList = (await openPages(env, ctx)).filter(p => p.done >= from).map(p => p.url);
+  const urlList = (await openPages(env, ctx)).filter(p => p.done >= from).map(p => at(p.url, env));
   if (!urlList.length) return;
-  const r = await fetch('https://api.indexnow.org/indexnow', { method: 'POST', headers: { 'Content-Type': 'application/json; charset=utf-8' }, body: JSON.stringify({ host: new URL(ORIGIN).host, key: INDEXNOW, keyLocation: ORIGIN + '/' + INDEXNOW + '.txt', urlList }) });
+  const r = await fetch('https://api.indexnow.org/indexnow', { method: 'POST', headers: { 'Content-Type': 'application/json; charset=utf-8' }, body: JSON.stringify({ host: new URL(home(env)).host, key: INDEXNOW, keyLocation: home(env) + '/' + INDEXNOW + '.txt', urlList }) });
   console.log('IndexNow', r.status, urlList.length);
 }
 
@@ -111,7 +114,7 @@ export default {
     if (url.pathname === '/api/tmap') return tmap(request, env, ctx);
     if (url.pathname === '/api') return json(request.method === 'POST' ? await api(await request.text(), env, ctx) : { ok: true, service: '가게나와 접수' });
     if (url.pathname === '/sitemap.xml') return sitemap(env, ctx);
-    if (url.pathname === '/robots.txt') return text('User-agent: *\nAllow: /\n\nSitemap: ' + ORIGIN + '/sitemap.xml\n', 'text/plain');
+    if (url.pathname === '/robots.txt') return text('User-agent: *\nAllow: /\n\nSitemap: ' + home(env) + '/sitemap.xml\n', 'text/plain');
     if (url.pathname === '/' + INDEXNOW + '.txt') return text(INDEXNOW, 'text/plain');
     // 짧은 주소: /가게이름 → /store/가게이름
     if (request.method === 'GET' && /^\/[^/]*%[a-e][0-9a-f][^/]*\/?$/i.test(url.pathname)) return Response.redirect(url.origin + '/store' + url.pathname.replace(/\/$/, ''), 302);
