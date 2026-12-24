@@ -1,4 +1,4 @@
-// 가게나와 사이트 워커: 정적 파일은 그대로 내보내고, /store/가게이름(기본 홈페이지), /kakao, /api/tmap 만 처리합니다.
+// 가게나와 사이트 워커: 정적 파일은 그대로 내보내고, /store/가게이름(내 가게 카드), /kakao, /api/tmap 만 처리합니다.
 // /kakao = 카카오톡 채널 챗봇(챗봇 관리자센터) 스킬 주소.
 // 사장님이 채널에 보낸 말·사진을 구글 시트 '요청' 탭에 저장하고 대표에게 알림 메일을 보냅니다.
 // 카카오는 5초 안에 답을 받아야 해서, 먼저 '받았어요'로 답하고 저장은 뒤에서 합니다.
@@ -59,7 +59,7 @@ async function tmap(request, env) {
   } catch (e) { return json({ ok: false, error: '티맵을 찾아보지 못했어요. 다시 눌러 주세요.' }); }
 }
 
-// 신청하면 자동으로 생기는 기본 홈페이지. 직접 만든 페이지(store/ 폴더)가 있으면 그것이 먼저 나옵니다.
+// 신청하면 자동으로 생기는 내 가게 카드. 직접 만든 페이지(store/ 폴더)가 있으면 그것이 먼저 나옵니다.
 // 가게 정보는 Cloudflare 데이터베이스(DB의 cache 표)에 기억해 두고 바로 보여 줌. 1분이 지났으면 보여 준 뒤에 뒤에서 구글 서버에 새로 물어 고쳐 둠.
 const ask = body => fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body) }).then(r => r.json());
 async function freshPage(slug, env) {

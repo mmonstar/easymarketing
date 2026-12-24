@@ -27,7 +27,7 @@ const json=v=>{try{return JSON.parse(v||'{}')}catch(e){return{}}},cur=()=>S.find
 const ours=()=>{try{return json(localStorage.getItem('gn_map_ours'))}catch(e){return{}}};
 const md=d=>d?+d.slice(5,7)+'/'+ +d.slice(8,10):'';
 function stores(maps){const by=Object.fromEntries(maps.map(m=>[m.접수번호,m]));
- return X.apply.filter(a=>a.상태!=='해지').map(a=>{const m=by[a.접수번호]||{},d=json(m.자료),site=X.tasks.find(t=>t.접수번호===a.접수번호&&t.종류==='기본 홈페이지'&&t.결과물링크);
+ return X.apply.filter(a=>a.상태!=='해지').map(a=>{const m=by[a.접수번호]||{},d=json(m.자료),site=X.tasks.find(t=>t.접수번호===a.접수번호&&(t.종류==='내 가게 카드'||t.종류==='기본 홈페이지')&&t.결과물링크);
   return Object.assign({addr:a.주소,cat:a.업종},d,{id:a.접수번호,name:d.shop||a.가게이름,consentAt:m.동의시각||'',agreedAt:(X.joins||[]).filter(j=>j.접수번호===a.접수번호&&j.대행위임==='동의').map(j=>j.가입시각).pop()||'',cert:m.등록증||'',prog:json(m.진행),ours:ours(),site:d.site||(site?site.결과물링크:''),link:a.현황키?location.origin+'/me/map/?k='+a.현황키:''})})}
 function demo(){return X.apply.slice(-12).map((a,i)=>({접수번호:a.접수번호,동의시각:i%4?G.addDays(T,-i)+' 10:00':'',등록증:i%4?'https://drive.google.com/':'',자료:i%4?JSON.stringify({addr:'경기 성남시 분당구 예시로 '+(i+1),cat:a.업종,tel:i%2?'0311234567':'01012345678',hours:Object.fromEntries(G.DAYS.map((d,j)=>[d[0],j===6?null:['09:00','19:00']])),items:[{n:'대표 상품',p:'5000'}],naverId:'sample',gmail:'sample@example.com',slot:'평일 오후'}):'{}',진행:JSON.stringify(i%3===2?Object.fromEntries(G.MAPS.map(m=>[m.k,{st:i%2?'완료':'심사 중',at:G.addDays(T,-1),next:i%2?'':G.addDays(T,i-7)}])):{})}))}
 /* ctx = {el, apply, tasks, demo, call, bg, toast, today, live} */
