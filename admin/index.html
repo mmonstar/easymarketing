@@ -188,7 +188,7 @@ const defQs=a=>[`${a.동네} ${a.업종||a.가게이름}`.trim(),`${a.동네} ${
 const RES=['나옴','틀리게 나옴','아직 안 나옴'];
 function reportText(a,R){
  const ok=R.qs.filter(q=>q[1]==='나옴').length;
- return `[가게나와] ${a.가게이름} 주간 리포트 (${R.week} 주)\n\nAI 검색에 물어본 질문 ${R.qs.length}개 중 ${ok}개에서 우리 가게가 나왔어요.\n`+R.qs.map(q=>`· "${q[0]}" → ${q[1]==='나옴'?'✓ 나옴':q[1]==='틀리게 나옴'?'⚠ 틀린 정보로 나옴':'✕ 아직 안 나옴 · 보완 중'}`).join('\n')+(R.done?`\n\n이번 주 가게나와가 한 일\n${R.done}`:'')+(R.todo?`\n\n사장님 할 일 하나\n${R.todo}`:'')+(a.현황키&&window.GN?`\n\n자세히 보기: ${GN.meUrl(a.현황키)}`:'')+`\n\n궁금한 점이나 바꿀 내용은 카톡이나 고객페이지 페이지에 남겨 주세요. 모두 저장되고 바로 확인해요.`;
+ return `[가게나와] ${a.가게이름} 주간 리포트 (${R.week} 주)\n\nAI 검색에 물어본 질문 ${R.qs.length}개 중 ${ok}개에서 우리 가게가 나왔어요.\n`+R.qs.map(q=>`· "${q[0]}" → ${q[1]==='나옴'?'✓ 나옴':q[1]==='틀리게 나옴'?'⚠ 틀린 정보로 나옴':'✕ 아직 안 나옴 · 보완 중'}`).join('\n')+(R.done?`\n\n이번 주 가게나와가 한 일\n${R.done}`:'')+(R.todo?`\n\n사장님 할 일 하나\n${R.todo}`:'')+(a.현황키&&window.GN?`\n\n내 가게에서 리포트 보기: ${GN.meUrl(a.현황키)}#report`:'')+`\n\n궁금한 점이나 바꿀 내용은 카톡이나 ‘내 가게’의 요청 남기기에 적어 주세요. 모두 저장되고 바로 확인해요.`;
 }
 
 // ── 예시 데이터: 가게 80곳
@@ -443,13 +443,13 @@ const exOf=id=>(D.exposes||[]).filter(x=>x.접수번호===id).slice(-1)[0];
 const cardOf=id=>(D.cards||[]).find(x=>x.접수번호===id&&x.등록시각);
 function cardBox(a){const c=cardOf(a.접수번호),ex=exOf(a.접수번호);let it=[];try{it=JSON.parse(c&&c.상품||'[]')}catch(e){}
  return `<h4>내 가게 카드 ${c?'· '+esc(c.등록시각)+' 등록':'· 아직 등록 전'}</h4>${c?`<dl><dt>업종</dt><dd>${esc(c.업종)||'-'}</dd><dt>상품</dt><dd>${it.map(x=>esc(x.n)+(x.p?' '+esc(x.p):'')).join(', ')}</dd><dt>영업시간</dt><dd>${esc(c.영업시간)} ${esc(c.쉬는날)}</dd><dt>전화·주차</dt><dd>${esc(c.전화)||'-'} · ${esc(c.주차)||'-'}</dd><dt>소개</dt><dd>${esc(c.소개)||'-'}</dd><dt>사진</dt><dd>${(()=>{try{return JSON.parse(c.사진||'[]').map((id,i)=>`<a class="l" href="https://drive.google.com/file/d/${encodeURIComponent(id)}/view" target="_blank" rel="noopener">사진 ${i+1}</a>`).join(' ')||'없음'}catch(e){return '없음'}})()}</dd></dl>`:''}
- <h4>노출 점검 ${ex?'· 마지막 '+esc(ex.확인일)+' (AI '+(ex.AI===''?'-':esc(ex.AI)+'/5')+')':'· 아직 없음 (고객 화면에 \'점검 중\')'}</h4>
+ <h4>노출 점검 ${ex?'· 마지막 '+esc(ex.확인일)+' (AI '+(ex.AI===''?'-':esc(ex.AI)+'/5')+')':'· 아직 없음 (고객 화면에 \'수집 중\', '+md(addD(String(a.접수시각).slice(0,10),1))+' 오후 6시까지 약속)'}</h4>
  <div style="display:flex;gap:4px;flex-wrap:wrap;align-items:center"><label class="small">AI <select id="exai">${['','0','1','2','3','4','5'].map(v=>`<option value="${v}">${v===''?'모름':v+'/5'}</option>`).join('')}</select></label>
  ${[['카카오맵','exk'],['네이버','exn'],['구글','exg'],['티맵','ext']].map(m=>`<label class="small">${m[0]} <select id="${m[1]}">${EXS.map(v=>`<option ${ex&&ex[m[0]]===v?'selected':''}>${v}</option>`).join('')}</select></label>`).join('')}
  <input id="exm" placeholder="메모 (고객에게 보여요, 선택)" style="flex:1;min-width:160px"><button class="btn a" type="button" id="exadd">결과 기록</button></div>
  <div class="small">주간 리포트에 적은 질문 결과가 있으면 함께 저장돼요. 기록하면 고객 '내 가게' 화면에 바로 보이고, 아래 카톡 문구에 '점검 결과'가 생겨요.</div>`}
 function tmpl(a){
- const n=a.가게이름,end=a.유료전환일||'(전환일)',tot=won(monthly(a)*(1+VAT))+'원',me=a.현황키&&window.GN?'\n가게나와 고객페이지(사장님 전용 링크): '+GN.meUrl(a.현황키):'';
+ const n=a.가게이름,end=a.유료전환일||'(전환일)',tot=won(monthly(a)*(1+VAT))+'원',me=a.현황키&&window.GN?'\n내 가게 보기(사장님 전용 링크): '+GN.meUrl(a.현황키):'';
  const T={
   '접수 확인':`[가게나와] ${n} 사장님, 신청 고맙습니다.\n오늘 안에 무료 가게 홈페이지를 만들어 보내 드릴게요. 7일은 무료이고, 끝나기 3일 전에 계속 쓰실지 여쭤볼게요. 동의하신 경우에만 월 19,900원(부가세 별도)으로 이어져요. 홈페이지와 지도등록 대행이 포함이고 약정은 없어요. 우리 가게만의 도메인을 원하시면 구매비는 별도예요.${me}`,
   '전환 3일 전':`[가게나와] ${n} 사장님, 7일 무료 기간이 ${end}에 끝나요.\n계속 쓰시면 ${end}부터 월 ${won(monthly(a))}원(부가세 별도, 합계 ${tot})이고 홈페이지와 지도등록 대행이 포함돼요. 약정 없이 언제든 "그만"이라고 보내시면 해지돼요.\n계속 쓰시려면 "계속"이라고 답해 주세요. 답이 없으시면 무료 기간까지만 쓰시고 끝나며, 돈은 나가지 않아요.`,

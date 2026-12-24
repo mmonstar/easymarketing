@@ -106,6 +106,8 @@ info:()=>{const p=S.pick;return `${dots(3)}<p class="sn">3/3 사장님 정보</p
  <form id="f3" novalidate><label class="f" for="who">성함</label><input type="text" id="who" value="${esc(S.who)}" placeholder="예) 김나와" autocomplete="name">${S.err.who?`<p class="err">${S.err.who}</p>`:''}
  <label class="f" for="ph">휴대폰</label><input type="tel" id="ph" value="${esc(S.phone)}" placeholder="010-1234-5678" inputmode="tel" autocomplete="tel">${S.err.ph?`<p class="err">${S.err.ph}</p>`:''}
  <p class="hint">점검 결과와 소식을 이 번호 카톡으로 보내 드려요.</p>
+ <label class="f" for="pin">비밀번호 숫자 4자리</label><input type="password" id="pin" value="${esc(S.pin||'')}" placeholder="예) 0 0 0 0" inputmode="numeric" maxlength="4" autocomplete="new-password" style="letter-spacing:.4em">${S.err.pin?`<p class="err">${S.err.pin}</p>`:''}
+ <p class="hint">다른 휴대폰이나 컴퓨터에서 ‘내 가게’를 볼 때 휴대폰 번호와 함께 넣어요.</p>
  <input class="hp" id="hp" tabindex="-1" autocomplete="off" aria-hidden="true">
  <div class="terms"><label class="all"><input type="checkbox" id="all" ${TERMS.every(t=>S.terms[t[0]])?'checked':''}> 모두 동의해요</label>
  ${TERMS.map(t=>`<details><summary><input type="checkbox" class="t" data-t="${t[0]}" ${S.terms[t[0]]?'checked':''}> ${t[1]} <em>보기</em></summary><p>${t[2]}</p></details>`).join('')}</div>
@@ -115,9 +117,9 @@ info:()=>{const p=S.pick;return `${dots(3)}<p class="sn">3/3 사장님 정보</p
  ${S.sending?'<div class="sending" role="status"><div><div class="spin"></div><b>가입하고 있어요</b><br>5초쯤 걸려요. 이 화면을 닫지 말고 기다려 주세요.</div></div>':''}`},
 done:()=>{const r=S.res||{};return `<div class="big">🎉</div><h1 class="center">가입이 끝났어요</h1>
  <p class="center">${esc(S.who)} 사장님, <b>${esc(S.pick.name)}</b>${josa(S.pick.name)} 내 가게로 등록했어요.</p>
- <div class="box b center"><b>내 가게 현재 노출 상태 점검 중</b><br><span style="font-size:16px;color:#333">AI와 지도에 어떻게 나오는지 보고 있어요. 결과가 나오면 바로 알려 드려요.</span></div>
- <a class="btn k" href="/me/?k=${encodeURIComponent(r.k||'')}&new=1">내 가게 점검하기</a>
- <p class="hint center" style="margin-top:12px">다음부터는 이 휴대폰에서 가게나와의 ‘내 가게’만 누르면 바로 들어와요.</p>`},
+ <div class="box b center"><b>내 가게 노출 정보 수집 중</b><br><span style="font-size:16px;color:#333">AI와 지도에 어떻게 나오는지 모으고 있어요.<br><b>${dueTxt()}</b>까지 끝내고 카톡으로 알려 드려요.</span></div>
+ <a class="btn k" href="/me/?k=${encodeURIComponent(r.k||'')}&new=1">내 가게로 가기</a>
+ <p class="hint center" style="margin-top:12px">다음부터는 가게나와 첫 화면의 ‘내 가게 가기’를 누르면 바로 들어와요. 다른 휴대폰에서는 휴대폰 번호와 비밀번호 4자리로 들어와요.</p>`},
 blocked:()=>`${dots(2)}<h1>지금은 함께하기 어려워요</h1><div class="box">${esc(S.block)}</div><p class="hint">동네 독립 가게를 먼저 돕고 있어요. 나중에 열리면 알려 드릴게요.</p><button class="btn" type="button" data-step="find">다른 가게 등록하기</button>`
 };
 function render(){app.innerHTML=V[S.step]()+'<p class="foot">가게나와 · 엠몬스타</p>';const f=app.querySelector('input[type=text]');if(f&&!f.value&&S.step!=='done')f.focus({preventScroll:true})}
@@ -126,6 +128,9 @@ function blockOf(p){if(p.chain)return '카카오맵에 프랜차이즈 지점으
 // 고친 칸 바로 아래 오류 문구는 입력하면 지움
 app.addEventListener('input',e=>{const n=e.target.nextElementSibling;if(n&&n.classList.contains('err'))n.remove()});
 app.addEventListener('change',e=>{if(e.target.type==='checkbox')app.querySelectorAll('.err').forEach(x=>{if(/동의/.test(x.textContent))x.remove()})});
+// 첫 노출 점검은 가입 다음 날 오후 6시까지 (대표님 확인 필요 시간)
+const dueTxt=()=>{const d=new Date(Date.now()+9*36e5+864e5);return '내일('+(d.getUTCMonth()+1)+'월 '+d.getUTCDate()+'일) 오후 6시'};
+const EASY=/^(\d)\1{3}$|^(0123|1234|2345|3456|4567|5678|6789|9876|4321)$/;
 app.addEventListener('submit',e=>{e.preventDefault();const id=e.target.id;
  if(id==='f1'){S.name=document.getElementById('nm').value.trim();S.addr=document.getElementById('ad').value.trim();
   if(!S.name){S.err={nm:'가게 이름을 적어 주세요'};return render()}
@@ -135,14 +140,15 @@ app.addEventListener('submit',e=>{e.preventDefault();const id=e.target.id;
  if(id==='fm'){const n=document.getElementById('mn').value.trim(),a=document.getElementById('ma').value.trim();
   if(!n||!a){S.err={man:'가게 이름과 주소를 적어 주세요'};return render()}
   S.name=n;S.pick={id:'',name:n,addr:a,dong:(a.split(/\s+/).find(w=>/(동|읍|면|가)$/.test(w))||S.addr.split(/\s+/)[0]||''),cat:'',full:'',manual:true};return go('info')}
- if(id==='f3'){S.who=document.getElementById('who').value.trim();S.phone=document.getElementById('ph').value.trim();S.err={};
+ if(id==='f3'){S.who=document.getElementById('who').value.trim();S.phone=document.getElementById('ph').value.trim();S.pin=document.getElementById('pin').value.trim();S.err={};
   app.querySelectorAll('.t').forEach(x=>S.terms[x.dataset.t]=x.checked);
   if(!S.who)S.err.who='성함을 적어 주세요';
   if(!GN.phoneOk(S.phone))S.err.ph='휴대폰 번호를 확인해 주세요 (010으로 시작하는 번호)';
+  if(!/^\d{4}$/.test(S.pin))S.err.pin='숫자 4자리로 정해 주세요';else if(EASY.test(S.pin))S.err.pin='너무 쉬운 번호예요. 다른 숫자로 정해 주세요';
   if(!(S.terms.svc&&S.terms.agent&&S.terms.priv))S.err.terms='필수 항목 세 개에 동의해 주세요 (‘모두 동의해요’를 누르면 한 번에 돼요)';
   if(Object.keys(S.err).length)return render();
   const p=S.pick;S.sending=true;render();
-  GN.apply({store:p.name,dong:p.dong||S.addr,addr:p.addr,cat:p.cat,products:'',name:S.who,phone:S.phone,consent:true,terms:S.terms,source:'가입',hp:document.getElementById('hp').value})
+  GN.apply({store:p.name,dong:p.dong||S.addr,addr:p.addr,cat:p.cat,products:'',name:S.who,phone:S.phone,consent:true,terms:S.terms,pin:S.pin,source:'가입',hp:document.getElementById('hp').value})
    .then(r=>{S.sending=false;if(r&&r.ok){S.res=r;go('done')}else{S.err={send:(r&&r.error)||'가입하지 못했어요. 다시 눌러 주세요.'};render()}})
    .catch(()=>{S.sending=false;S.err={send:'연결이 잠깐 끊겼어요. 다시 눌러 주세요.'};render()})}
 });
