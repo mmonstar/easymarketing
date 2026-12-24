@@ -1,4 +1,4 @@
-// 기본 제공형 홈페이지 그리기: 신청 내용만으로 만듦. 디자인 4종은 '하는 일' 화면의 본보기와 같은 틀(assets/site.css .sp)
+// 내 가게 카드 그리기: 신청 내용과 가게나와가 찾은 정보로 만듦. 디자인 4종은 '하는 일' 화면의 본보기와 같은 틀(assets/site.css .sp)
 // 받은 정보만 보여 주고, 모르는 칸(영업시간, 전화 등)은 비워 둠. 사장님 휴대폰 번호는 공개하지 않음
 export const TPL = { '간판 요약형': 't3', '벤토 타일형': 't2', '장인 스토리형': 't1', '산뜻 카드형': 't4' };
 const esc = x => String(x ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -22,8 +22,20 @@ function hoursLd(s) {
   return L.every(Boolean) ? L.map(m => en(m[1]) + (m[2] ? '-' + en(m[2]) : '') + ' ' + m[3] + '-' + m[4]) : undefined;
 }
 // 신청 한 건 + 사장님이 보낸 지도등록 자료(m) + 지도 등에서 찾은 정보(i) → 화면에 넣을 내용. 겹치면 사장님이 보낸 값이 먼저. m과 i는 없을 수 있음
-export function fromApply(a, m, i, c) {
+export function fromApply(a, m, i, c, f) {
   m = m || {}; i = i || {};
+  if (f) { // 가게나와가 찾은 정보(2026-12-24): 사장님이 보낸 지도등록 자료(m)보다 뒤, 지도에서 찾아 적은 값(i)과 신청 내용보다 앞
+    const o = fromApply(a, m, i, c), own = c || {}, has = v => Array.isArray(v) ? v.length : !!v;
+    if (!has(own.cat) && f.cat) o.cat = f.cat;
+    if (!m.addr && f.addr) o.ad = f.addr;
+    if (!has(own.tel) && !m.tel && f.tel) o.tel = f.tel;
+    if (!has(own.hours) && !(m.hours && Object.keys(m.hours).length) && f.hours) { o.hr = f.hours; o.ld = hoursLd(f.hours); o.off = own.closed || f.closed || ''; }
+    if (!has(own.intro) && !m.intro && f.intro) o.story = f.intro;
+    if (!has(own.items) && !(m.items || []).length && (f.items || []).length) o.it = f.items.filter(x => x && x.n).map(x => [x.n, '', x.p ? (/^\d+$/.test(x.p) ? Number(x.p).toLocaleString('ko-KR') + '원' : x.p) : '']);
+    if (!m.site && /^https:\/\//.test(f.site || '')) o.shop = f.site;
+    o.pay = f.pay || ''; o.tags = (f.tags || []).slice(0, 6); o.qa = (f.qa || []).filter(x => x && x.q && x.a).slice(0, 4);
+    return o;
+  }
   if (c) { // 내 가게 카드 (2026-12-24): 사장님이 직접 등록한 값이 가장 먼저
     const o = fromApply(a, m, i);
     const it = (c.items || []).filter(x => x && x.n).map(x => [x.n, '', x.p ? (/^\d+$/.test(x.p) ? Number(x.p).toLocaleString('ko-KR') + '원' : x.p) : '']);
@@ -40,15 +52,26 @@ export function fromApply(a, m, i, c) {
 const OIL = '<svg viewBox="0 0 400 190" role="img" aria-label="참기름병 그림"><rect width="400" height="190" fill="#2f2217"/><circle cx="200" cy="90" r="70" fill="#E3B04B" opacity=".16"/><g fill="#E3B04B"><path d="M158 58h20v18c0 8 14 12 14 28v58a8 8 0 0 1-8 8h-32a8 8 0 0 1-8-8v-58c0-16 14-20 14-28z"/><path d="M222 74h16v14c0 7 12 10 12 24v50a8 8 0 0 1-8 8h-24a8 8 0 0 1-8-8v-50c0-14 12-17 12-24z" fill="#C98A2B"/></g><g fill="#F3E9D7"><rect x="155" y="46" width="26" height="13" rx="3"/><rect x="219" y="63" width="22" height="12" rx="3"/><rect x="148" y="116" width="40" height="30"/><rect x="213" y="122" width="34" height="26"/></g></svg>';
 
 // 내 가게 카드 (2026-12-24 대표 승인): 모든 가게가 같은 심플한 모양. 사진 → 이름·업종 → 전화·길찾기 → 주소·영업시간·전화·주차 → 대표 상품
+// 사진이 없을 때 넣는 업종 그림 (사진처럼 보이지 않는 그림만)
+const ICON = [[/방앗간|참기름|들기름/, ''], [/카페|커피|베이커리|빵|디저트/, '☕'], [/미용|헤어|네일|뷰티/, '✂️'], [/반찬|도시락|김밥|분식/, '🍱'], [/라멘|국수|면|우동|중식|중국/, '🍜'], [/고기|구이|갈비|정육/, '🥩'], [/꽃|플라워/, '💐'], [/세무|법률|회계|사무소/, '📋'], [/병원|의원|약국|치과|한의원/, '🩺']];
+function hero(o) {
+  const t = (o.n || '') + (o.cat || ''), hit = ICON.find(x => x[0].test(t));
+  if (hit && !hit[1]) return `<div class="ph art">${OIL}</div>`;
+  return `<div class="ph art e"><span aria-hidden="true">${hit ? hit[1] : '🏪'}</span><b>${esc(o.n)}</b></div>`;
+}
 function cardBody(o, map) {
   const ph = o.photos || [], tel = o.tel ? o.tel.replace(/[^\d+]/g, '') : '';
-  const pics = ph.length ? `<div class="ph n${Math.min(ph.length, 3)}">${ph.map((u, i) => `<img src="${esc(u)}" alt="${esc(o.n)} 사진 ${i + 1}" ${i ? 'loading="lazy"' : ''} referrerpolicy="no-referrer">`).join('')}</div>` : '';
+  const pics = ph.length ? `<div class="ph n${Math.min(ph.length, 3)}">${ph.map((u, i) => `<img src="${esc(u)}" alt="${esc(o.n)} 사진 ${i + 1}" ${i ? 'loading="lazy"' : ''} referrerpolicy="no-referrer">`).join('')}</div>` : hero(o);
   const row = (ic, h) => h ? `<div class="ir"><i aria-hidden="true">${ic}</i><div>${h}</div></div>` : '';
   const act = [tel && `<a href="tel:${esc(tel)}"><i aria-hidden="true">📞</i>전화</a>`, `<a href="${esc(map)}"><i aria-hidden="true">🧭</i>길찾기</a>`, o.shop && /^https:\/\//.test(o.shop) ? `<a href="${esc(o.shop)}"><i aria-hidden="true">🛒</i>주문</a>` : '', `<a href="#" data-share><i aria-hidden="true">↗</i>공유</a>`].filter(Boolean).join('');
-  const it = (o.it || []).length ? `<section class="mn"><h2>대표 상품</h2>${o.it.map(x => `<div class="mi"><span>${esc(x[0])}</span>${x[2] ? `<b>${esc(x[2])}</b>` : ''}</div>`).join('')}</section>` : '';
-  return `${pics}<header class="hd"><h1>${esc(o.n)}</h1>${o.cat ? `<span class="c">${esc(o.cat)}</span>` : ''}${o.story ? `<p>${esc(o.story)}</p>` : ''}</header><nav class="act">${act}</nav>
-  ${row('📍', o.ad && esc(o.ad))}${row('🕘', o.hr && `<b>${esc(o.hr)}</b>${o.off ? `<br><span class="s">${esc(o.off)}</span>` : ''}`)}${row('☎', o.tel && `<a href="tel:${esc(tel)}">${esc(o.tel)}</a>`)}${row('🚗', o.park && esc(o.park))}
-  ${it}<footer class="ai">AI가 읽는 가게 정보가 함께 들어 있어요 · <a href="/">가게나와</a></footer>`;
+  const mi = x => `<div class="mi"><span>${esc(x[0])}</span>${x[2] ? `<b>${esc(x[2])}</b>` : ''}</div>`, L = o.it || [];
+  const it = L.length ? `<section class="mn"><h2>대표 상품</h2>${L.slice(0, 5).map(mi).join('')}${L.length > 5 ? `<details><summary>상품 ${L.length - 5}개 더 보기</summary>${L.slice(5).map(mi).join('')}</details>` : ''}</section>` : '';
+  const fq = (o.fq || []).length ? `<section class="fq"><h2>손님이 자주 묻는 질문</h2>${o.fq.map((f, i) => `<details${i ? '' : ' open'}><summary>${esc(f[0])}</summary><p>${esc(f[1])}</p></details>`).join('')}</section>` : '';
+  const story = o.story || (o.cat ? [o.dong && o.dong + '에 있는', o.cat + (/[가-힣]$/.test(o.cat) && (o.cat.charCodeAt(o.cat.length - 1) - 0xAC00) % 28 ? '이에요.' : '예요.')].filter(Boolean).join(' ') : '');
+  const host = o.shop ? o.shop.replace(/^https:\/\/(www\.)?/, '').replace(/\/$/, '') : '';
+  return `${pics}<header class="hd"><h1>${esc(o.n)}</h1>${o.cat ? `<span class="c">${esc(o.cat)}</span>` : ''}${story ? `<p>${esc(story)}</p>` : ''}${(o.tags || []).length ? `<div class="tags">${o.tags.map(t => `<span>${esc(t)}</span>`).join('')}</div>` : ''}</header><nav class="act">${act}</nav>
+  ${row('📍', o.ad && esc(o.ad))}${row('🕘', o.hr && `<b>${esc(o.hr)}</b>${o.off ? `<br><span class="s">${esc(o.off)}</span>` : ''}`)}${row('☎', o.tel && `<a href="tel:${esc(tel)}">${esc(o.tel)}</a>`)}${row('🚗', o.park && esc(o.park))}${row('🌐', host && `<a href="${esc(o.shop)}">${esc(host)}</a>`)}${row('💳', o.pay && esc(o.pay))}
+  ${it}${fq}<footer class="ai">AI가 읽는 가게 정보가 함께 들어 있어요 · <a href="/">가게나와</a></footer>`;
 }
 const CARD_CSS = `body{margin:0;background:#f2f2f2;font:16px/1.6 "Noto Sans KR",system-ui,sans-serif;color:#111;word-break:keep-all}.cd{max-width:560px;margin:0 auto;background:#fff;min-height:100vh}
 .cd .ph{display:grid;gap:2px;height:240px;background:#eee}.cd .ph.n1{grid-template-columns:1fr}.cd .ph.n2{grid-template-columns:1fr 1fr}.cd .ph.n3{grid-template-columns:2fr 1fr;grid-template-rows:1fr 1fr}.cd .ph.n3 img:first-child{grid-row:1/3}
@@ -57,6 +80,9 @@ const CARD_CSS = `body{margin:0;background:#f2f2f2;font:16px/1.6 "Noto Sans KR",
 .cd .act{display:flex;border-bottom:8px solid #f2f2f2}.cd .act a{flex:1;text-align:center;padding:12px 0;font-size:14px;font-weight:700;color:#111;text-decoration:none;border-right:1px solid #eee}.cd .act a:last-child{border:0}.cd .act i{display:block;font-style:normal;font-size:20px}
 .cd .ir{display:flex;gap:12px;padding:12px 18px;border-bottom:1px solid #f0f0f0}.cd .ir i{font-style:normal;width:22px;text-align:center}.cd .ir a{color:#111}.cd .s{color:#666;font-size:15px}
 .cd .mn{padding:14px 18px;border-top:8px solid #f2f2f2}.cd .mn h2{font-size:17px;margin:0 0 6px}.cd .mi{display:flex;justify-content:space-between;gap:10px;padding:9px 0;border-bottom:1px solid #f0f0f0}.cd .mi:last-child{border:0}
+.cd .ph.art{height:190px;background:#2f2217;display:block}.cd .ph.art svg{width:100%;height:100%;display:block}.cd .ph.e{background:linear-gradient(135deg,#fff3b0,#ffd9e6);display:flex;flex-direction:column;align-items:center;justify-content:center;height:170px}.cd .ph.e span{font-size:54px;line-height:1}.cd .ph.e b{font-size:20px;margin-top:6px}
+.cd .tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.cd .tags span{font-size:13px;background:#f3f0ea;border-radius:20px;padding:2px 10px;color:#555}.cd .mn summary{color:#555;font-size:15px;padding:8px 0;cursor:pointer}
+.cd .fq{padding:12px 18px;border-top:8px solid #f2f2f2}.cd .fq h2{font-size:17px;margin:0 0 4px}.cd .fq details{border-bottom:1px solid #f0f0f0;padding:9px 0}.cd .fq summary{font-weight:700;cursor:pointer}.cd .fq p{margin:4px 0 0;color:#444}
 .cd .ai{font-size:12px;color:#777;padding:12px 18px 28px;background:#fafafa;border-top:1px solid #eee}.cd .ai a{color:#777}
 .chk{background:#141414;color:#FFD43B;text-align:center;font:600 14px sans-serif;padding:8px 12px}`;
 
@@ -64,7 +90,7 @@ const CARD_CSS = `body{margin:0;background:#f2f2f2;font:16px/1.6 "Noto Sans KR",
 export function storePage(o, k, ok, url) {
   const tag = o.tag || [o.dong, o.cat].filter(Boolean).join(' ');
   const items = (o.it || []).map(x => x[0]).join(', '), when = [o.hr, o.off].filter(Boolean).join(', ');
-  const fq = o.fq || [items && ['무엇을 파나요?', items + ' 등을 팔아요.'], o.ad && ['어디에 있나요?', o.ad + '에 있어요.'], o.hr && ['언제 여나요?', o.hr + '에 열어요.' + (o.off ? ' (' + o.off + ')' : '')], o.park && ['주차할 수 있나요?', o.park]].filter(Boolean);
+  const fq = o.fq || [...(o.qa || []).map(x => [x.q, x.a]), items && ['무엇을 파나요?', items + ' 등을 팔아요.'], o.ad && ['어디에 있나요?', o.ad + '에 있어요.'], o.hr && ['언제 여나요?', o.hr + '에 열어요.' + (o.off ? ' (' + o.off + ')' : '')], o.park && ['주차할 수 있나요?', o.park]].filter(Boolean);
   const map = 'https://map.kakao.com/?q=' + encodeURIComponent(o.ad || [o.dong, o.n].filter(Boolean).join(' '));
   const ld = { '@context': 'https://schema.org', '@graph': [
     { '@type': 'LocalBusiness', name: o.n, url: url, description: o.story || [tag, items].filter(Boolean).join(' · ') || undefined,
@@ -73,7 +99,7 @@ export function storePage(o, k, ok, url) {
     ...(fq.length ? [{ '@type': 'FAQPage', mainEntity: fq.map(f => ({ '@type': 'Question', name: f[0], acceptedAnswer: { '@type': 'Answer', text: f[1] } })) }] : [])] };
   if (k === 'card') {
     const share = `<script>document.addEventListener('click',e=>{const a=e.target.closest('[data-share]');if(!a)return;e.preventDefault();const u=location.href;if(navigator.share)navigator.share({title:document.title,url:u}).catch(()=>{});else navigator.clipboard&&navigator.clipboard.writeText(u).then(()=>a.lastChild.textContent='복사됨')})</script>`;
-    const h = `<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">${ok ? `<link rel="canonical" href="${url}">` : '<meta name="robots" content="noindex">'}<title>${esc([o.n, tag].filter(Boolean).join(' · '))}</title><meta name="description" content="${esc([o.n, tag, items, o.ad].filter(Boolean).join('. '))}">${o.photos && o.photos[0] ? `<meta property="og:image" content="${esc(o.photos[0])}">` : ''}<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;700;900&display=swap"><script type="application/ld+json">${JSON.stringify(Object.assign(ld, { '@graph': ld['@graph'].map(g => g['@type'] === 'LocalBusiness' && o.photos && o.photos.length ? Object.assign(g, { image: o.photos }) : g) })).replace(/</g, '\\u003c')}</script><style>${CARD_CSS}</style></head><body>${ok ? '' : '<div class="chk">사장님 확인 전 시안이에요</div>'}<main class="cd">${cardBody(o, map)}</main>${share}</body></html>`;
+    const h = `<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">${ok ? `<link rel="canonical" href="${url}">` : '<meta name="robots" content="noindex">'}<title>${esc([o.n, tag].filter(Boolean).join(' · '))}</title><meta name="description" content="${esc([o.n, tag, items, o.ad].filter(Boolean).join('. '))}">${o.photos && o.photos[0] ? `<meta property="og:image" content="${esc(o.photos[0])}">` : ''}<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;700;900&display=swap"><script type="application/ld+json">${JSON.stringify(Object.assign(ld, { '@graph': ld['@graph'].map(g => g['@type'] === 'LocalBusiness' && o.photos && o.photos.length ? Object.assign(g, { image: o.photos }) : g) })).replace(/</g, '\\u003c')}</script><style>${CARD_CSS}</style></head><body>${ok ? '' : '<div class="chk">사장님 확인 전 시안이에요</div>'}<main class="cd">${cardBody(Object.assign({}, o, { fq: fq.slice(0, 5) }), map)}</main>${share}</body></html>`;
     return new Response(h, { headers: { 'Content-Type': 'text/html; charset=utf-8', ...(ok ? {} : { 'X-Robots-Tag': 'noindex' }), 'Cache-Control': 'public, max-age=60' } });
   }
   const it = (o.it || []).length ? '<ul class="it">' + o.it.map(x => `<li><span><b>${esc(x[0])}</b>${x[1] ? `<small>${esc(x[1])}</small>` : ''}</span>${x[2] ? `<i>${esc(x[2])}</i>` : ''}</li>`).join('') + '</ul>' : '';

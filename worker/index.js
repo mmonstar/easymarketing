@@ -1,4 +1,4 @@
-// 가게나와 사이트 워커: 정적 파일은 그대로 내보내고, /api(접수·관리), /store/가게이름, /kakao, /api/tmap 을 처리합니다.
+// 가게나와 사이트 워커: 정적 파일은 그대로 내보내고, /api(접수·관리), /store/가게이름(내 가게 카드), /kakao, /api/tmap 을 처리합니다.
 // /kakao = 카카오톡 채널 챗봇(챗봇 관리자센터) 스킬 주소.
 // 사장님이 채널에 보낸 말·사진을 '요청'에 저장하고 대표에게 알림 메일을 보냅니다.
 // 카카오는 5초 안에 답을 받아야 해서, 먼저 '받았어요'로 답하고 저장은 뒤에서 합니다.
@@ -50,7 +50,7 @@ async function tmap(request, env, ctx) {
   } catch (e) { return json({ ok: false, error: '티맵을 찾아보지 못했어요. 다시 눌러 주세요.' }); }
 }
 
-// 신청하면 자동으로 생기는 기본 홈페이지. 직접 만든 페이지(store/ 폴더)가 있으면 그것이 먼저 나옵니다.
+// 신청하면 자동으로 생기는 내 가게 카드. 직접 만든 페이지(store/ 폴더)가 있으면 그것이 먼저 나옵니다.
 // 가게 정보는 Cloudflare 데이터베이스(DB의 cache 표)에 기억해 두고 바로 보여 줌. 1분이 지났으면 보여 준 뒤에 뒤에서 구글 서버에 새로 물어 고쳐 둠.
 const ask = (body, env, ctx) => api(JSON.stringify(body), env, ctx);
 async function freshPage(slug, env, ctx) {
@@ -65,7 +65,7 @@ async function freshPage(slug, env, ctx) {
 async function store(url, env, ctx) {
   const say = (t, status) => new Response(t, { status, headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' } });
   let slug; try { slug = decodeURIComponent(url.pathname.slice(7)).replace(/\/$/, ''); } catch (e) { slug = ''; }
-  if (!slug || slug.length > 80) return say('아직 없는 홈페이지예요', 404);
+  if (!slug || slug.length > 80) return say('아직 없는 내 가게 카드예요', 404);
   // 옮긴 뒤에는 데이터베이스에서 바로 읽으므로(0.1초 안쪽) 따로 기억하지 않음
   const c = {}, live = await isLive(env).catch(() => false), old = !live && await env.DB.prepare('SELECT v, at FROM cache WHERE k = ?').bind(slug).first().catch(() => null);
   // ?fresh: 사장님이 '내 가게 카드'를 저장한 직후 바로 새 내용으로 보이게 (구글 서버에 다시 물어봄)
@@ -75,14 +75,14 @@ async function store(url, env, ctx) {
   } else {
     try { c.r = await (live ? ask({ action: 'page', slug }, env, ctx) : freshPage(slug, env, ctx)); } catch (e) { return say('잠깐 연결이 안 돼요. 잠시 뒤 다시 열어 주세요', 503); }
   }
-  if (!c.r.ok) return say('아직 없는 홈페이지예요', 404);
+  if (!c.r.ok) return say('아직 없는 내 가게 카드예요', 404);
   // 내 가게 카드(2026-12-24 대표 승인): 모든 가게가 같은 심플한 모양
-  return storePage(fromApply(c.r.page, c.r.map, c.r.info, c.r.card), 'card', c.r.done, home(env) + '/store/' + encodeURIComponent(slug));
+  return storePage(fromApply(c.r.page, c.r.map, c.r.info, c.r.card, c.r.found), 'card', c.r.done, home(env) + '/store/' + encodeURIComponent(slug));
 }
 
 // 검색 사이트에 알리기: sitemap.xml·robots.txt, 그리고 새로 공개한 홈페이지를 하루 한 번 IndexNow(빙·네이버 등)로 보냄. 무료.
 // INDEXNOW는 비밀값이 아니라 같은 이름의 .txt로 누구나 볼 수 있어야 하는 확인용 글자입니다.
-const INDEXNOW = 'gb1c07a03e0978944292057e87dda4546', ORIGIN = 'https://gagenawa.oposs.workers.dev';
+const INDEXNOW = 'gb1c07a03e0978944292057e87dda4546', ORIGIN = 'https://gagenawa.co.kr';
 const home = env => env.HOST || ORIGIN;
 async function openPages(env, ctx) {
   const r = await ask({ action: 'pages' }, env, ctx);
@@ -105,11 +105,21 @@ async function ping(now, env, ctx) {
   console.log('IndexNow', r.status, urlList.length);
 }
 
+// 공식 주소는 gagenawa.co.kr 하나(2026-12-24 대표). 옛 주소와 www로 화면을 열면 같은 화면의 새 주소로 보냄. /api·/kakao는 옛 주소에서도 그대로 받음.
+const OLD = ['gagenawa.oposs.workers.dev', 'www.gagenawa.co.kr', 'gagenawa.pages.dev'];
+function move(url) {
+  const to = ORIGIN + url.pathname + url.search;
+  // 이 휴대폰에 저장된 '내 가게' 열쇠는 주소마다 따로라, 옛 주소에서 꺼내 새 주소로 함께 가져감
+  if (/^\/me\/?$/.test(url.pathname) && !url.searchParams.has('k')) return new Response(`<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="robots" content="noindex"><title>가게나와</title><script>var k='',q=new URLSearchParams(location.search);try{k=localStorage.getItem('gn_me')||''}catch(e){}if(/^[0-9a-f]{12}$/.test(k))q.set('k',k);q=q.toString();location.replace('${ORIGIN}/me/'+(q?'?'+q:'')+location.hash)</script><a href="${ORIGIN}/me/">내 가게로 가기</a></html>`, { headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' } });
+  return new Response(null, { status: 301, headers: { Location: to, 'Cache-Control': 'max-age=3600' } });
+}
+
 export default {
   // 5분마다: 못 보낸 메일·파일을 다시 보내고 시트에 백업. 하루 한 번(밤 10시): 새로 공개한 홈페이지를 검색 사이트에 알림
   async scheduled(event, env, ctx) { await (event.cron === '0 13 * * *' ? ping(event.scheduledTime, env, ctx) : scheduled(env)); },
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
+    if ((OLD.includes(url.hostname) || (url.hostname === 'gagenawa.co.kr' && url.protocol === 'http:')) && /^(GET|HEAD)$/.test(request.method) && !/^\/(api|kakao|assets)(\/|$)/.test(url.pathname)) return move(url);
     if (url.pathname.startsWith('/assets/video/')) return video(request, env);
     if (url.pathname === '/api/tmap') return tmap(request, env, ctx);
     if (url.pathname === '/api') return json(request.method === 'POST' ? await api(await request.text(), env, ctx) : { ok: true, service: '가게나와 접수' });

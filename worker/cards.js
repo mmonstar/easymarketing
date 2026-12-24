@@ -1,5 +1,6 @@
-// '내 가게 카드'(사장님이 직접 등록하는 가게 정보)와 노출점검 결과 (Apps Script 버전 18과 같은 요청·응답)
+// '내 가게 카드'(사장님이 직접 등록하는 가게 정보)와 노출점검 결과 (Apps Script 버전 24와 같은 요청·응답)
 import { gas, later } from './files.js';
+import { foundOut } from './found.js';
 const STATES = ['나와요', '정보 다름', '안 나와요', '확인 중'];
 const s = (v, n = 200) => String(v == null ? '' : v).trim().slice(0, n);
 const err = error => ({ ok: false, error });
@@ -7,16 +8,16 @@ const arr = v => { try { const x = JSON.parse(v || '[]'); return Array.isArray(x
 const photoUrl = id => 'https://drive.google.com/thumbnail?id=' + encodeURIComponent(id) + '&sz=w1000';
 const rowOf = (db, id) => db.prepare('SELECT * FROM cards WHERE "접수번호" = ?').bind(id).first();
 
-// pub: 공개 화면용(등록한 뒤에만, 사진은 주소로)
+// pub: 공개 화면용(등록했거나 사진이 있을 때만, 사진은 주소로)
 export async function cardOut(db, id, pub) {
   const r = await rowOf(db, id);
-  if (!r || (pub && !r['등록시각'])) return null;
+  if (!r || (pub && !r['등록시각'] && !arr(r['사진']).length)) return null;
   return { cat: r['업종'], items: arr(r['상품']), hours: r['영업시간'], closed: r['쉬는날'], tel: r['전화'], parking: r['주차'], intro: r['소개'],
     photos: arr(r['사진']).map(p => pub ? photoUrl(p) : { id: p, url: photoUrl(p) }), at: r['등록시각'], edited: r['최근수정'] };
 }
 export async function card(db, a, d, { env, now, throttle }) {
   const id = a['접수번호'], make = () => db.prepare('INSERT OR IGNORE INTO cards ("접수번호","가게이름","최근수정") VALUES (?,?,?)').bind(id, a['가게이름'], now()).run();
-  if (d.action === 'cardGet') return { ok: true, card: await cardOut(db, id) };
+  if (d.action === 'cardGet') return { ok: true, card: await cardOut(db, id), found: await foundOut(db, id) };
   if (!await throttle(db, 'cd' + id, 60)) return err('잠시 뒤 다시 시도해 주세요');
   if (d.action === 'cardPhoto') {
     const b = String(d.b || ''), full = err('사진은 3장까지 넣을 수 있어요');
@@ -36,13 +37,12 @@ export async function card(db, a, d, { env, now, throttle }) {
     return { ok: true };
   }
   const f = d.data || {}, items = (Array.isArray(f.items) ? f.items : []).slice(0, 8).map(i => ({ n: s(i && i.n, 40), p: s(i && i.p, 20) })).filter(i => i.n);
-  if (!items.length) return err('대표 상품을 하나 이상 골라 주세요');
   await make();
   const first = !(await rowOf(db, id))['등록시각'], v = { 업종: s(f.cat, 30), 상품: JSON.stringify(items), 영업시간: s(f.hours, 80), 쉬는날: s(f.closed, 40), 전화: s(f.tel, 20), 주차: s(f.parking, 60), 소개: s(f.intro, 120), 최근수정: now() };
   if (first) v['등록시각'] = now();
   const k = Object.keys(v);
   await db.prepare(`UPDATE cards SET ${k.map(x => `"${x}" = ?`)} WHERE "접수번호" = ?`).bind(...k.map(x => v[x]), id).run();
-  await later(db, 'mail', { subject: '내 가게 카드 ' + (first ? '등록' : '수정') + ': ' + a['가게이름'], body: id + '\n업종: ' + v['업종'] + '\n상품: ' + items.map(i => i.n + (i.p ? ' ' + i.p : '')).join(', ') + '\n영업시간: ' + v['영업시간'] + '\n소개: ' + v['소개'] });
+  await later(db, 'mail', { subject: '내 가게 카드 ' + (first ? '등록' : '수정') + ': ' + a['가게이름'], body: id + '\n업종: ' + v['업종'] + '\n상품: ' + (items.map(i => i.n + (i.p ? ' ' + i.p : '')).join(', ') || '-') + '\n주차: ' + v['주차'] + '\n영업시간: ' + v['영업시간'] + '\n소개: ' + v['소개'] });
   return { ok: true, card: await cardOut(db, id) };
 }
 export async function exposeOut(db, id) {

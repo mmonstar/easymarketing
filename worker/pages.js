@@ -1,17 +1,20 @@
 import { cardOut } from './cards.js';
-// 기본 제공형 홈페이지 자료 (Apps Script 버전 18의 홈페이지채우기·page_·pages_와 같은 규칙). 화면은 store-page.js가 그림
+import { foundOut } from './found.js';
+// 예전 이름 '기본 홈페이지'도 '내 가게 카드'와 같은 것으로 봄
+const CARD = `"종류" IN ('내 가게 카드', '기본 홈페이지')`;
+// 내 가게 카드 화면에 보일 자료 (Apps Script 버전 24의 홈페이지채우기·page_·pages_와 같은 규칙). 화면은 store-page.js가 그림
 const s = (v, n = 200) => String(v ?? '').trim().slice(0, n);
 const json = v => { try { return JSON.parse(v || '{}'); } catch (e) { return {}; } };
 // 주소가 바뀌어도(예: 새 도메인) 같은 가게를 찾도록 /store/ 뒤쪽만 비교
 const SAME = `substr("결과물링크", -length(?1)) = ?1`;
 const HOME = ['전화', '영업시간', '쉬는날', '소개', '주차', '출처'];
 
-// 신청이 오면 '기본 홈페이지' 작업에 주소를 적고 '사장님 확인'으로 넘김. 이미 쓰는 이름이면 번호를 붙임
+// 신청이 오면 '내 가게 카드' 작업에 주소를 적고 '사장님 확인'으로 넘김. 이미 쓰는 이름이면 번호를 붙임
 export async function makePage(db, id, store, host) {
   const base = store.replace(/[\s/?#%&\\.]/g, '') || id;
   for (const slug of [base, base + '-' + id.slice(-3), id]) {
     const path = '/store/' + encodeURIComponent(slug);
-    const r = await db.prepare(`UPDATE tasks SET "결과물링크" = ?2 || ?1, "단계" = '사장님 확인' WHERE "접수번호" = ?3 AND "종류" = '기본 홈페이지' AND "결과물링크" = '' AND NOT EXISTS (SELECT 1 FROM tasks WHERE ${SAME})`).bind(path, host, id).run();
+    const r = await db.prepare(`UPDATE tasks SET "결과물링크" = ?2 || ?1, "단계" = '사장님 확인' WHERE "접수번호" = ?3 AND ${CARD} AND "결과물링크" = '' AND NOT EXISTS (SELECT 1 FROM tasks WHERE ${SAME})`).bind(path, host, id).run();
     if (r.meta.changes) return host + path;
   }
   return '';
@@ -19,9 +22,9 @@ export async function makePage(db, id, store, host) {
 
 // 누구나 볼 수 있는 내용만 돌려줌. 이름·전화번호·현황키는 넣지 않음
 export async function page(db, d) {
-  const none = { ok: false, error: '아직 없는 홈페이지예요' }, slug = String(d.slug || '');
+  const none = { ok: false, error: '아직 없는 내 가게 카드예요' }, slug = String(d.slug || '');
   if (!slug || slug.length > 80) return none;
-  const t = await db.prepare(`SELECT "접수번호", "단계" FROM tasks WHERE ${SAME} AND "종류" = '기본 홈페이지' ORDER BY seq LIMIT 1`).bind('/store/' + encodeURIComponent(slug)).first();
+  const t = await db.prepare(`SELECT "접수번호", "단계" FROM tasks WHERE ${SAME} AND ${CARD} ORDER BY seq LIMIT 1`).bind('/store/' + encodeURIComponent(slug)).first();
   if (!t) return none;
   const one = q => db.prepare(q).bind(t['접수번호']);
   const [a, x, i] = (await db.batch([one('SELECT "가게이름","동네","주소","업종","대표상품","홈페이지디자인","상태" FROM apply WHERE "접수번호" = ?'),
@@ -31,13 +34,13 @@ export async function page(db, d) {
   // 사장님이 지도등록 자료를 보냈으면 손님에게 보일 칸만 함께 (계정 아이디·예약 시간 같은 칸은 뺌)
   const m = x && x['동의시각'] ? json(x['자료']) : null, has = i && HOME.slice(0, 5).some(k => i[k]);
   return { ok: true, done: t['단계'] === '넘김 완료', map: m && Object.fromEntries(['addr', 'addr2', 'tel', 'closed', 'parking', 'intro', 'site', 'items', 'hours'].map(k => [k, m[k]])),
-    info: has ? { tel: i['전화'], hr: i['영업시간'], closed: i['쉬는날'], intro: i['소개'], parking: i['주차'] } : null, card: await cardOut(db, t['접수번호'], true), page: a };
+    info: has ? { tel: i['전화'], hr: i['영업시간'], closed: i['쉬는날'], intro: i['소개'], parking: i['주차'] } : null, card: await cardOut(db, t['접수번호'], true), found: await foundOut(db, t['접수번호'], true), page: a };
 }
 
 // 검색에 공개한 홈페이지 주소와 완료일. 확인 전이거나 해지한 가게는 뺌
 export async function openPages(db) {
   const r = await db.prepare(`SELECT t."결과물링크" AS url, t."완료일" AS done FROM tasks t LEFT JOIN apply a ON a."접수번호" = t."접수번호"
-    WHERE t."종류" = '기본 홈페이지' AND t."단계" = '넘김 완료' AND instr(t."결과물링크", '/store/') > 0 AND COALESCE(a."상태", '') <> '해지' ORDER BY t.seq`).all();
+    WHERE t.${CARD} AND t."단계" = '넘김 완료' AND instr(t."결과물링크", '/store/') > 0 AND COALESCE(a."상태", '') <> '해지' ORDER BY t.seq`).all();
   return { ok: true, pages: r.results };
 }
 

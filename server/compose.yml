@@ -8,7 +8,7 @@ services:
     ports: ["127.0.0.1:9201:8080"]   # 이 서버 안에서만 열림. 바깥 연결은 nginx가 맡음
     user: "1000:1000"
     environment:
-      HOST: ${GAGENAWA_HOST:-https://gagenawa.oposs.workers.dev}   # 새 주소가 열리면 https://gagenawa.ezyops.co.kr
+      HOST: ${GAGENAWA_HOST:-https://gagenawa.co.kr}   # 공식 주소
       FILES_URL: https://script.google.com/macros/s/AKfycbw08okSrQ7a890nRCkGaZEAYYH2ckxcdjx5xtAMCd4w2apOgbNmggWFlQ0nWIYfcz6Zfw/exec
       BACKUP_DIR: /backup
       PING: ${GAGENAWA_PING:-0}   # 검색 알림은 한 곳에서만 보냄. 새 주소로 바꿀 때 1

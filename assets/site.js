@@ -1,4 +1,6 @@
-// 모든 페이지가 함께 쓰는 스크립트: Store 매니저 채팅, 맨 위로 버튼, 쇼츠 영상, 신청 버튼 연결
+// 모든 페이지가 함께 쓰는 스크립트: Store 매니저 채팅, 맨 위로 버튼, 쇼츠 영상, 신청 버튼 연결, 카톡 문의
+const KAKAO_CHAT='https://pf.kakao.com/_xlHEkX/chat'; // 가게나와 카카오톡 채널 채팅방
+const KTALK='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3C6.5 3 2 6.6 2 11c0 2.8 1.9 5.3 4.7 6.7l-1 3.6c-.1.3.3.6.6.4l4.2-2.8c.5.1 1 .1 1.5.1 5.5 0 10-3.6 10-8S17.5 3 12 3z" fill="currentColor"/></svg>';
 document.body.insertAdjacentHTML('beforeend',`<button class="top" id="top" type="button" aria-label="맨 위로 가기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20V5M5 12l7-7 7 7"/></svg></button>
 <div class="cb" id="cb" role="dialog" aria-label="Store 매니저 채팅">
  <div class="cbh"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M20 2C11.7 2 5 8.6 5 16.8 5 27.6 20 38 20 38s15-10.4 15-21.2C35 8.6 28.3 2 20 2z" fill="#fff"/><path d="M12 13h16v9h-8l-4 3.5V22h-4z" fill="#ff2e7e"/><circle cx="16.5" cy="17.5" r="1.5" fill="#fff"/><circle cx="20" cy="17.5" r="1.5" fill="#fff"/><circle cx="23.5" cy="17.5" r="1.5" fill="#fff"/></svg><div>Store 매니저<small>신청, 사진·문구 보내기를 여기서</small></div><button type="button" id="cbx" aria-label="채팅 닫기">✕</button></div>
@@ -6,6 +8,7 @@ document.body.insertAdjacentHTML('beforeend',`<button class="top" id="top" type=
  <form class="cbi" id="cbf"><label for="cbfile" title="사진 보내기" aria-label="사진 보내기">📷</label><input type="file" id="cbfile" accept="image/*" multiple><input type="text" id="cbt" placeholder="메시지 입력" aria-label="메시지 입력"><button type="submit">보내기</button></form>
  <p class="cbn">자주 묻는 건 바로 답하고, 나머지는 담당자가 확인해서 답해 드려요. 보내신 사진은 내 가게를 알리는 데만 써요.</p>
 </div>`);
+{const f=document.querySelector('footer .w>div');if(f)f.insertAdjacentHTML('beforeend','<a class="kbtn" href="'+KAKAO_CHAT+'" target="_blank" rel="noopener">'+KTALK+'카톡으로 문의하기</a><p class="kn">남겨 주시면 담당자가 확인해서 답해 드려요.</p>')}
 {
 {
 const cb=document.getElementById('cb'),cbl=document.getElementById('cbl'),fab=document.getElementById('fab'),inp=document.getElementById('cbt');
@@ -15,7 +18,7 @@ const esc=x=>String(x).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 const qr=a=>say('<div class="qr">'+a.map(x=>'<button type="button" data-q="'+esc(x)+'">'+esc(x)+'</button>').join('')+'</div>');
 // 화면에 보이는 이름 → 접수 시트에 적는 이름(관리페이지가 이 이름으로 구분한다)
 const UP={'홈페이지 만들기 (월 49,000원)':'내 도메인 + 전용 디자인 (월 49,000원)','가게 쇼츠 주 2회 (월 39,000원)':'쇼츠 제작 주 2회 (월 39,000원)'};
-const menu=()=>{mode='';say('무엇을 도와드릴까요?');qr(['내 가게 등록하기','더 잘 알리기 신청','사진·문구 보내기','고객페이지','궁금한 점'])};
+const menu=()=>{mode='';say('무엇을 도와드릴까요?');qr(['내 가게 등록하기','더 잘 알리기 신청','사진·문구 보내기','고객페이지','궁금한 점','카톡으로 문의'])};
 function start(){if(cbl.children.length)return;say('안녕하세요, 가게나와 Store 매니저예요. 홍보할 사진과 문구를 보내거나 궁금한 점을 물어보세요.');menu()}
 function openCb(){cb.classList.add('on');fab.style.display='none';fab.setAttribute('aria-expanded','true');start();inp.focus()}
 function closeCb(){cb.classList.remove('on');fab.style.display='';fab.setAttribute('aria-expanded','false');fab.focus()}
@@ -51,9 +54,10 @@ function act(x){
  say(x,'um');
  if(x==='내 가게 등록하기'){mode='';say('가게 이름과 주소로 찾고, 성함과 연락처만 넣으면 끝나요. <a href="/join/">내 가게 등록하기</a>');return qr(['얼마예요?','처음으로'])}
  if(x==='사진·문구 보내기'){if(live()&&!A.p&&!GN.myKey())return askPhone('photo');mode='photo';return say('홍보하고 싶은 사진은 아래 📷 버튼으로, 알리고 싶은 말은 그냥 적어 주세요. 예) “이번 주 들기름 새로 짰어요”')}
+ if(x==='카톡으로 문의'){mode='';say('담당자와 카톡으로 바로 이야기할 수 있어요.<br><a class="kbtn s" href="'+KAKAO_CHAT+'" target="_blank" rel="noopener">'+KTALK+'카톡 채팅 열기</a>');return qr(['처음으로'])}
  if(x==='고객페이지'){mode='';const k=live()&&GN.myKey();if(k){say('<a href="/me/?k='+encodeURIComponent(k)+'">고객페이지 열기</a>. 신청 상태, 무료 체험 남은 날, 보낸 사진이 반영됐는지 볼 수 있어요.');return qr(['처음으로'])}say('신청하신 뒤 카톡으로 보내 드린 ‘고객페이지’ 링크를 누르면 볼 수 있어요. 아직 신청 전이면 먼저 신청해 주세요.');return qr(['내 가게 등록하기','처음으로'])}
  if(x==='궁금한 점'){mode='';say('자주 묻는 질문이에요.');return qr(['얼마예요?','AI에 꼭 나와요?','처음으로'])}
- if(x==='얼마예요?'){say('7일은 무료예요. 끝나기 3일 전에 계속 쓰실지 여쭤보고, 동의하신 경우에만 월 19,900원(부가세 별도)으로 이어져요. 내 가게 카드와 지도등록 대행이 포함된 값이고 약정은 없어요.');return qr(['내 가게 등록하기','처음으로'])}
+ if(x==='얼마예요?'){say('한 달은 무료예요. 끝나기 3일 전에 계속 쓰실지 여쭤보고, 동의하신 경우에만 월 19,900원(부가세 별도)으로 이어져요. 내 가게 카드와 지도등록 대행이 포함된 값이고 약정은 없어요.');return qr(['내 가게 등록하기','처음으로'])}
  if(x==='AI에 꼭 나와요?'){say('우리 가게가 AI 답에 나올 때까지 반복해서 처리해요. 3일마다 직접 물어보고, 안 나온 질문은 지도와 내 가게 카드 정보를 보완해서 다시 확인해요. 그 과정과 결과를 매주 카톡으로 보여 드려요.');return qr(['내 가게 등록하기','처음으로'])}
  if(x==='처음으로')return menu();
  if(x==='더 잘 알리기 신청'){mode='up';say('어떤 걸 더할까요? 기본 서비스(월 19,900원)와 따로 신청돼요. 모두 부가세 별도예요. 홈페이지는 한 페이지 기준이고, 도메인 구매비와 페이지·기능 추가는 별도예요.');return qr(['홈페이지 만들기 (월 49,000원)','가게 쇼츠 주 2회 (월 39,000원)','처음으로'])}

@@ -1,13 +1,14 @@
 // 가게나와 신청·관리 서버 (Cloudflare Workers + D1)
-// 구글 Apps Script Code.gs 버전 20과 같은 요청·응답 형식. 사진·메일·시트 백업은 files.js, 지도등록·업그레이드 양식은 maps.js.
+// 구글 Apps Script Code.gs 버전 24와 같은 요청·응답 형식. 사진·메일·시트 백업은 files.js, 지도등록·업그레이드 양식은 maps.js.
 // 설정: ADMIN_KEY(비밀값), FILES_URL(Apps Script 주소), HOST(가게 홈페이지 주소)
 import { makePage, homeUpdate, page, openPages } from './pages.js';
 import { gas, later, flush, backup, importAll, compare } from './files.js';
 import { login, pinSet, pinPut, loginWays, kakaoLogin, smsSend, smsCheck, loginOf } from './login.js';
+import { foundOut, foundOk, foundSet, foundFromKakao } from './found.js';
 import { card, cardOut, exposeOut, exposeAdd } from './cards.js';
 import { mapGet, mapSave, mapUpdate, upGet, up, upOf } from './maps.js';
 const STATES = ['새 신청', '연락 완료', '체험 중', '유료', '보류', '해지'];
-const KINDS = ['기본 홈페이지', '지도 3곳 맞추기', '주간 리포트', '홈페이지 업그레이드', '쇼츠', '블로그', '기타'];
+const CARD = '내 가게 카드', KINDS = [CARD, '기본 홈페이지', '지도 3곳 맞추기', '주간 리포트', '홈페이지 업그레이드', '쇼츠', '블로그', '기타'];
 const STAGES = ['할 일', '자료 받는 중', '만드는 중', '사장님 확인', '넘김 완료'];
 const PAY_STATES = ['예정', '입금 확인', '미입금'];
 const REQ_STATES = ['새 요청', '처리 중', '완료'];
@@ -48,7 +49,7 @@ async function byKey(db, k) {
   return a;
 }
 function starter(id, store, addons) {
-  const L = [['기본 홈페이지', day(), ''], ['지도 3곳 맞추기', day(7), '']];
+  const L = [[CARD, day(), ''], ['지도 3곳 맞추기', day(7), '']];
   if (/내 도메인|업그레이드/.test(addons)) L.push(['홈페이지 업그레이드', day(1), '']);
   if (/쇼츠/.test(addons)) L.push(['쇼츠', day(4), '1편'], ['쇼츠', day(7), '2편']);
   return L.map(l => ({ 접수번호: id, 가게이름: store, 종류: l[0], 제목: l[2], 단계: '할 일', 마감일: l[1] }));
@@ -86,8 +87,9 @@ const open = {
     const t = d.terms || {};
     if (t.svc && t.agent && t.priv) await joinAdd(db, id, '신청', t);
     if (/^\d{4}$/.test(String(d.pin || ''))) await pinPut(db, id, phone, String(d.pin), now()).catch(e => console.error('pin', e)); // 다른 기기에서 '내 가게' 열 때 쓰는 비밀번호
+    await foundFromKakao(db, id, store, d.kk, now()).catch(e => console.error('found', e)); // 가입 화면이 카카오에서 받은 업종·전화·주소로 카드를 먼저 채움
     const home = await makePage(db, id, store, env.HOST).catch(e => { console.error('page', e); return ''; }); // 홈페이지 오류가 접수를 막지 않게
-    await later(db, 'mail', { subject: '새 신청: ' + store, body: id + ' · ' + store + ' (' + s(d.dong, 40) + ')\n부가 서비스: ' + (addons || '없음') + '\n경로: ' + s(d.source, 30) + (home ? '\n\n기본 홈페이지를 만들었어요: ' + home : '') });
+    await later(db, 'mail', { subject: '새 신청: ' + store, body: id + ' · ' + store + ' (' + s(d.dong, 40) + ')\n부가 서비스: ' + (addons || '없음') + '\n경로: ' + s(d.source, 30) + (home ? '\n\n내 가게 카드를 만들었어요: ' + home : '') });
     return { ok: true, id, k };
   },
   async note(db, d, env) {
@@ -127,10 +129,10 @@ const open = {
       notes: notes.map(n => ({ 받은시각: n['받은시각'], 문구: n['문구'], 사진수: n['사진'] ? n['사진'].split('\n').length : 0, 처리: n['처리'] })),
       reports: sent.filter(r => r['종류'] === '주간 리포트').map(r => pick(r, ['보낸시각', '내용'])),
       이름: a['사장님성함'] || '', 전화끝: a['휴대폰'].slice(-4), 월요금: fee(all.map(r => r['부가서비스']).join(' ')),
-      homepage: (tasks.filter(t => /홈페이지/.test(t['종류']) && /^https:\/\//.test(t['결과물링크'])).pop() || {})['결과물링크'] || '',
+      homepage: (tasks.filter(t => (t['종류'] === CARD || /홈페이지/.test(t['종류'])) && /^https:\/\//.test(t['결과물링크'])).pop() || {})['결과물링크'] || '',
       reqs: reqs.map(r => pick(r, ['받은시각', '경로', '내용', '상태', '처리메모'])), pays: pays.map(r => pick(r, ['결제예정일', '합계', '상태'])),
       upgrade: { need: all.some(r => /내 도메인|업그레이드/.test(r['부가서비스'])) || tasks.some(t => t['종류'] === '홈페이지 업그레이드'), sentAt: u ? u['보낸시각'] : '' },
-      card: await cardOut(db, id), expose: await exposeOut(db, id),
+      card: await cardOut(db, id), found: await foundOut(db, id), expose: await exposeOut(db, id),
       가입: j ? { 방법: j['방법'], agent: j['대행위임'] === '동의', agentAt: j['대행위임'] === '동의' ? j['가입시각'] : '', 시각: j['가입시각'] } : null, ...await loginOf(db, id) };
   },
   async join(db, d) {
@@ -156,6 +158,7 @@ const open = {
     if (st.length) await later(db, 'mail', { subject: '내 가게 링크 다시 보내기 요청: ' + st.map(a => a['가게이름']).join(', '), body: st.map(a => a['접수번호'] + ' ' + a['가게이름']).join('\n') });
     return { ok: true };
   },
+  async foundOk(db, d) { const a = await byKey(db, d.k); return a ? foundOk(db, a, d, throttle) : err(LINK); },
   loginWays, kakaoLogin, smsSend,
   smsCheck: (db, d) => smsCheck(db, d, { throttle }),
   cardGet: cardAny, cardPhoto: cardAny, cardDrop: cardAny, cardSave: cardAny,
@@ -188,6 +191,7 @@ async function rowUpdate(db, t, idCol, allowed, enums, d, missing = '그 번호�
 }
 const secured = {
   homeUpdate,
+  foundSet: (db, d) => foundSet(db, d.fields || {}, now()),
   exposeAdd: (db, d) => exposeAdd(db, d.fields || {}, { now, day, date }),
   async list(db) {
     const T = ['apply', 'notes', 'tasks', 'pays', 'sent', 'reqs', 'ups', 'joins', 'cards', 'exposes'];
@@ -195,13 +199,13 @@ const secured = {
     return { ok: true, states: STATES, ...Object.fromEntries(T.map((t, i) => [t, rows(r[i])])) };
   },
   async update(db, d) {
-    const f = { ...(d.fields || {}) }, plus7 = v => kst(Date.parse(v + 'T00:00:00+09:00') + 7 * 864e5).slice(0, 10);
+    const f = { ...(d.fields || {}) }, month1 = v => { const [y, m, n] = v.split('-').map(Number); return new Date(Date.UTC(y, m, n)).toISOString().slice(0, 10); } /* 한 달 뒤 같은 날 (대표 12-24: 한 달 무료) */;
     const a = await db.prepare('SELECT "체험시작일","유료전환일" FROM apply WHERE "접수번호" = ?').bind(String(d.id)).first();
     if (!a) return err('그 접수번호가 없어요');
     if (f['체험시작일'] !== undefined) { if (!date(f['체험시작일']) || isNaN(Date.parse(f['체험시작일']))) return err('날짜 형식 오류'); }
     else if (f['상태'] === '체험 중' && !a['체험시작일']) f['체험시작일'] = day();
     delete f['유료전환일'];
-    if (f['체험시작일']) f['유료전환일'] = plus7(f['체험시작일']);
+    if (f['체험시작일']) f['유료전환일'] = month1(f['체험시작일']);
     else if (f['상태'] === '유료' && !a['유료전환일']) f['유료전환일'] = day();
     return rowUpdate(db, 'apply', '접수번호', ['상태', '체험시작일', '유료전환일', '담당메모', '부가서비스', '사장님성함', '홈페이지디자인'], { 상태: STATES }, { id: d.id, fields: f });
   },

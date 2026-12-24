@@ -137,10 +137,11 @@ const esc=x=>String(x==null?'':x).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;'
 const won=n=>Math.round(n||0).toLocaleString();
 const STATES=['새 신청','연락 완료','체험 중','유료','보류','해지'];
 const STAGES=['할 일','자료 받는 중','만드는 중','사장님 확인','넘김 완료'];
-const KINDS=['기본 홈페이지','지도 3곳 맞추기','주간 리포트','홈페이지 업그레이드','쇼츠','블로그','기타'];
+const ISCARD=k=>k==='내 가게 카드'||k==='기본 홈페이지';
+const KINDS=['내 가게 카드','지도 3곳 맞추기','주간 리포트','홈페이지 업그레이드','쇼츠','블로그','기타'];
 const RSTATES=['새 요청','처리 중','완료'];
 const RFROM=['카톡','전화','문자','사이트 채팅','방문','기타'];
-const SKINDS=['주간 리포트','접수 확인','홈페이지 완성','전환 3일 전','유료 시작','업그레이드 양식','현황 링크','요청 답변','기타'];
+const SKINDS=['주간 리포트','접수 확인','내 가게 카드 완성','홈페이지 완성','전환 3일 전','유료 시작','업그레이드 양식','현황 링크','요청 답변','기타'];
 const PRICE={기본:19900,업그레이드:49000,쇼츠:39000};
 const VAT=.1;
 // 제작을 넘길 Claude 프로젝트 (주소는 '작업' 탭 아래에서 바꿀 수 있어요)
@@ -151,7 +152,7 @@ const F={today:{g:'급한 일',q:''},tasks:{kind:'',stage:'진행 중',due:'',q:
 // ── 날짜
 const today=()=>new Date(Date.now()+9*36e5).toISOString().slice(0,10);
 const nowT=()=>new Date(Date.now()+9*36e5).toISOString().slice(0,16).replace('T',' ');
-const addD=(s,n)=>new Date(new Date(s+'T00:00:00Z').getTime()+n*864e5).toISOString().slice(0,10);
+const addD=(s,n)=>new Date(new Date(s+'T00:00:00Z').getTime()+n*864e5).toISOString().slice(0,10),month1=s=>{const d=new Date(s+'T00:00:00Z');d.setUTCMonth(d.getUTCMonth()+1);return d.toISOString().slice(0,10)};
 const dd=s=>s?Math.round((new Date(s.slice(0,10)+'T00:00:00Z')-new Date(today()+'T00:00:00Z'))/864e5):null;
 const dlabel=s=>{const n=dd(s);return n===null?'':n===0?'오늘':n>0?'D-'+n:'+'+(-n)+'일'};
 const dcls=s=>{const n=dd(s);return n===null?'':n<0?'late':n<=2?'soon':''};
@@ -196,25 +197,25 @@ function demoData(){
  const t=today();let seed=7;const R=n=>{seed=(seed*9301+49297)%233280;return Math.floor(seed/233280*n)};
  const N1=['나와','동네','골목','햇살','바른','정든','고소한','큰손','소문난','두번째'],N2=['반찬','떡집','방앗간','꽃집','빵집','분식','세무회계','정육점','과일가게','국밥','공방','카페'],DG=['망원동','서판교','정자동','수내동','운중동','백현동','합정동','성수동','연남동','삼평동'];
  const apply=[],tasks=[],pays=[],sent=[],reqs=[];let tn=0,pn=0,sn=0,rn=0;
- const T=(a,kind,stage,due,title)=>tasks.push({작업번호:'T-'+String(++tn).padStart(4,'0'),접수번호:a.접수번호,가게이름:a.가게이름,종류:kind,제목:title||'',단계:stage,마감일:due,결과물링크:stage==='넘김 완료'&&kind!=='주간 리포트'?'https://gagenawa.oposs.workers.dev/store/2ndmill/':'',메모:'',완료일:stage==='넘김 완료'?due:''});
+ const T=(a,kind,stage,due,title)=>tasks.push({작업번호:'T-'+String(++tn).padStart(4,'0'),접수번호:a.접수번호,가게이름:a.가게이름,종류:kind,제목:title||'',단계:stage,마감일:due,결과물링크:stage==='넘김 완료'&&kind!=='주간 리포트'?'https://gagenawa.co.kr/store/2ndmill/':'',메모:'',완료일:stage==='넘김 완료'?due:''});
  const S=(a,kind,when,text)=>sent.push({번호:'S-'+String(++sn).padStart(4,'0'),보낸시각:when,접수번호:a.접수번호,가게이름:a.가게이름,종류:kind,내용:text});
  for(let i=0;i<80;i++){
   const ago=80-i+R(3),d0=addD(t,-ago),r=R(100);
   const st=ago<=1?'새 신청':ago<=2?(r<50?'연락 완료':'새 신청'):ago<=9?(r<85?'체험 중':'보류'):r<70?'유료':r<85?'해지':'보류';
   const ad=R(10),addons=[ad<2?'내 도메인 + 전용 디자인 (월 49,000원)':'',ad>6?'쇼츠 제작 주 2회 (월 39,000원)':''].filter(Boolean).join(', ');
   const ts=st==='체험 중'||st==='유료'||st==='해지'||(st==='보류'&&ago>9)?addD(d0,1):'';
-  const a={접수번호:'GN-'+d0.slice(5,7)+d0.slice(8,10)+'-'+String(i+1).padStart(3,'0'),접수시각:d0+' '+String(9+R(9)).padStart(2,'0')+':'+String(R(60)).padStart(2,'0'),경로:R(2)?'체험판':'채팅',가게이름:N1[R(10)]+N2[R(12)]+(i>=60?' '+(i-59):''),동네:DG[R(10)],업종:'',대표상품:'',홈페이지디자인:['간판 요약형','벤토 타일형','장인 스토리형','산뜻 카드형'][R(4)],부가서비스:addons,사장님성함:'',휴대폰:'010'+String(10000000+R(89999999)),상태:st,체험시작일:ts,유료전환일:ts?addD(ts,7):'',담당메모:'',최근수정:''};
+  const a={접수번호:'GN-'+d0.slice(5,7)+d0.slice(8,10)+'-'+String(i+1).padStart(3,'0'),접수시각:d0+' '+String(9+R(9)).padStart(2,'0')+':'+String(R(60)).padStart(2,'0'),경로:R(2)?'체험판':'채팅',가게이름:N1[R(10)]+N2[R(12)]+(i>=60?' '+(i-59):''),동네:DG[R(10)],업종:'',대표상품:'',홈페이지디자인:['간판 요약형','벤토 타일형','장인 스토리형','산뜻 카드형'][R(4)],부가서비스:addons,사장님성함:'',휴대폰:'010'+String(10000000+R(89999999)),상태:st,체험시작일:ts,유료전환일:ts?month1(ts):'',담당메모:'',최근수정:''};
   a.업종=a.가게이름.replace(/^(나와|동네|골목|햇살|바른|정든|고소한|큰손|소문난|두번째)/,'').replace(/ \d+$/,'');
   apply.push(a);
   const old=dd(d0),sg=n=>n<-6?'넘김 완료':STAGES[Math.max(0,Math.min(3,R(4)))];
-  T(a,'기본 홈페이지',old<-2?'넘김 완료':sg(old),d0);T(a,'지도 3곳 맞추기',old<-9?'넘김 완료':sg(old+7),addD(d0,7));
+  T(a,'내 가게 카드',old<-2?'넘김 완료':sg(old),d0);T(a,'지도 3곳 맞추기',old<-9?'넘김 완료':sg(old+7),addD(d0,7));
   if(has(a,'업그레이드'))T(a,'홈페이지 업그레이드',old<-16?'넘김 완료':STAGES[R(4)],addD(d0,1));
   if(has(a,'쇼츠')){T(a,'쇼츠',old<-5?'넘김 완료':STAGES[R(4)],addD(d0,4),'1편');T(a,'쇼츠',old<-8?'넘김 완료':STAGES[R(4)],addD(d0,7),'2편')}
   if(st!=='새 신청')S(a,'접수 확인',a.접수시각,tmpl(a)['접수 확인']);
   if(st==='유료'){
    for(let m=ym(a.유료전환일);m<=ym(t);m=addM(m,1)){const pd=payDay(a,m);if(pd<a.유료전환일||dd(pd)>0)continue;if(R(10)>0||dd(pd)<-20)pays.push({결제번호:'P-'+String(++pn).padStart(4,'0'),접수번호:a.접수번호,가게이름:a.가게이름,결제예정일:pd,금액:monthly(a),부가세:Math.round(monthly(a)*VAT),합계:Math.round(monthly(a)*(1+VAT)),상태:'입금 확인',입금일:addD(pd,R(3)),메모:''})}
    for(let w=nextMon(a.유료전환일);dd(w)<0;w=addD(w,7)){const qs=defQs(a).map((q,j)=>[q,j<2+R(3)?'나옴':R(3)?'아직 안 나옴':'틀리게 나옴']);S(a,'주간 리포트',w+' 10:'+String(R(60)).padStart(2,'0'),reportText(a,{week:md(w),qs,done:'카카오맵 업종을 바로잡았어요.',todo:'네이버 플레이스 영업시간을 한 번 확인해 주세요.'}))}
-   if(R(4)===0)reqs.push({번호:'R-'+String(++rn).padStart(4,'0'),받은시각:addD(t,-R(5))+' 1'+R(9)+':'+String(R(60)).padStart(2,'0'),접수번호:a.접수번호,가게이름:a.가게이름,경로:'카톡',내용:['다음 주 월요일 휴무예요. 홈페이지에 올려 주세요','신메뉴 사진 보냈어요','리포트에서 틀린 정보 나온 건 언제 고쳐지나요?','전화번호가 바뀌었어요 010-0000-0000'][R(4)],상태:R(3)?'새 요청':'완료',처리메모:'',최근수정:''});
+   if(R(4)===0)reqs.push({번호:'R-'+String(++rn).padStart(4,'0'),받은시각:addD(t,-R(5))+' 1'+R(9)+':'+String(R(60)).padStart(2,'0'),접수번호:a.접수번호,가게이름:a.가게이름,경로:'카톡',내용:['다음 주 월요일 휴무예요. 내 가게 카드에 올려 주세요','신메뉴 사진 보냈어요','리포트에서 틀린 정보 나온 건 언제 고쳐지나요?','전화번호가 바뀌었어요 010-0000-0000'][R(4)],상태:R(3)?'새 요청':'완료',처리메모:'',최근수정:''});
   }
  }
  const mon=nextMon(addD(t,-7));
@@ -276,8 +277,8 @@ function logSent(a,kind,text){
  const f={접수번호:a.접수번호,가게이름:a.가게이름,종류:kind,내용:text};
  D.sent.push(Object.assign({번호:'…'+(++seq),보낸시각:nowT()},f));
  bg(a.가게이름+' 보낸 내역',{action:'sentAdd',fields:f});
- // 완성 안내를 보내면 기본 홈페이지의 '확인 전' 표시를 빼고 검색에 공개
- const h=kind==='홈페이지 완성'&&D.tasks.find(t=>t.접수번호===a.접수번호&&t.종류==='기본 홈페이지'&&t.결과물링크&&t.단계!=='넘김 완료');if(h)setTasks([h.작업번호],{단계:'넘김 완료',완료일:today()});
+ // 완성 안내를 보내면 내 가게 카드의 '확인 전' 표시를 빼고 검색에 공개
+ const h=(kind==='내 가게 카드 완성'||kind==='홈페이지 완성')&&D.tasks.find(t=>t.접수번호===a.접수번호&&ISCARD(t.종류)&&t.결과물링크&&t.단계!=='넘김 완료');if(h)setTasks([h.작업번호],{단계:'넘김 완료',완료일:today()});
  return true;
 }
 function addReq(f){
@@ -451,15 +452,15 @@ function cardBox(a){const c=cardOf(a.접수번호),ex=exOf(a.접수번호);let i
 function tmpl(a){
  const n=a.가게이름,end=a.유료전환일||'(전환일)',tot=won(monthly(a)*(1+VAT))+'원',me=a.현황키&&window.GN?'\n내 가게 보기(사장님 전용 링크): '+GN.meUrl(a.현황키):'';
  const T={
-  '접수 확인':`[가게나와] ${n} 사장님, 신청 고맙습니다.\n오늘 안에 무료 가게 홈페이지를 만들어 보내 드릴게요. 7일은 무료이고, 끝나기 3일 전에 계속 쓰실지 여쭤볼게요. 동의하신 경우에만 월 19,900원(부가세 별도)으로 이어져요. 홈페이지와 지도등록 대행이 포함이고 약정은 없어요. 우리 가게만의 도메인을 원하시면 구매비는 별도예요.${me}`,
-  '전환 3일 전':`[가게나와] ${n} 사장님, 7일 무료 기간이 ${end}에 끝나요.\n계속 쓰시면 ${end}부터 월 ${won(monthly(a))}원(부가세 별도, 합계 ${tot})이고 홈페이지와 지도등록 대행이 포함돼요. 약정 없이 언제든 "그만"이라고 보내시면 해지돼요.\n계속 쓰시려면 "계속"이라고 답해 주세요. 답이 없으시면 무료 기간까지만 쓰시고 끝나며, 돈은 나가지 않아요.`,
+  '접수 확인':`[가게나와] ${n} 사장님, 신청 고맙습니다.\n오늘 안에 내 가게 카드를 만들어 보내 드릴게요. 한 달은 무료이고, 끝나기 3일 전에 계속 쓰실지 여쭤볼게요. 동의하신 경우에만 월 19,900원(부가세 별도)으로 이어져요. 내 가게 카드와 지도등록 대행이 포함이고 약정은 없어요. 우리 가게만의 도메인을 원하시면 구매비는 별도예요.${me}`,
+  '전환 3일 전':`[가게나와] ${n} 사장님, 한 달 무료 기간이 ${end}에 끝나요.\n계속 쓰시면 ${end}부터 월 ${won(monthly(a))}원(부가세 별도, 합계 ${tot})이고 내 가게 카드와 지도등록 대행이 포함돼요. 약정 없이 언제든 "그만"이라고 보내시면 해지돼요.\n계속 쓰시려면 "계속"이라고 답해 주세요. 답이 없으시면 무료 기간까지만 쓰시고 끝나며, 돈은 나가지 않아요.`,
   '유료 시작':`[가게나와] ${n} 사장님, 오늘부터 기본 서비스가 시작됐어요. 매달 ${+String(end).slice(8,10)||''}일에 ${tot}(부가세 포함)를 계좌이체로 보내 주시면 돼요. 매주 AI 검색 리포트를 카톡으로 보내 드릴게요.`
  };
  const need=missing(a);
  if(need.length)T['정보 요청']=`[가게나와] ${n} 사장님, AI 검색에 더 잘 나오도록 ${need.join(', ')}만 보내 주세요.\n아래 고객페이지에서 눌러서 보내시거나 이 카톡에 바로 보내 주셔도 돼요. 천천히 하셔도 괜찮아요.`+me;
  if(a.현황키&&window.GN&&(has(a,'내 도메인|업그레이드')||D.tasks.some(t=>t.접수번호===a.접수번호&&t.종류==='홈페이지 업그레이드')))T[UPK]=`[가게나와] ${n} 사장님, 맞춤형 홈페이지 신청 고맙습니다.\n아래에서 가게 사진을 올리고 우리 가게 장점을 써 주시면 바로 만들기 시작해요. 올려 주신 사진은 가게나와가 예쁘게 보정해 드려요.\n${GN.meUrl(a.현황키).replace('/me/','/me/upgrade/')}#apply\n쓰시다 멈춰도 적은 내용은 남아 있어요. 어려우시면 이 카톡에 "전화 주세요"라고 남겨 주세요.`;
- const hp=D.tasks.find(t=>t.접수번호===a.접수번호&&t.종류==='기본 홈페이지'&&t.결과물링크);
- if(hp)T['홈페이지 완성']=`[가게나와] ${n} 사장님, 가게 홈페이지를 만들었어요. 눌러서 봐 주세요.\n${hp.결과물링크}\n\n전화번호와 영업시간이 맞는지, 빠진 것은 없는지 봐 주시고 다르면 알려 주세요.\n\n${need.length?'지금은 사진과 설명이 부족해서 기본 문구로 먼저 만들어 두었어요. 이 카톡에 답장으로 가게 사진, 소개 글, 상품 설명을 보내 주세요. 받는 대로 홈페이지에 넣어 드릴게요.':'바꾸고 싶은 사진이나 글이 있으면 이 카톡에 답장으로 보내 주세요.'} 수정은 한 달에 2번까지 해 드려요.`+me;
+ const hp=D.tasks.find(t=>t.접수번호===a.접수번호&&ISCARD(t.종류)&&t.결과물링크);
+ if(hp)T['내 가게 카드 완성']=`[가게나와] ${n} 사장님, 내 가게 카드를 만들었어요. 눌러서 봐 주세요.\n${hp.결과물링크}\n\n전화번호와 영업시간이 맞는지, 빠진 것은 없는지 봐 주시고 다르면 알려 주세요.\n\n${need.length?'지금은 사진과 설명이 부족해서 기본 문구로 먼저 만들어 두었어요. 이 카톡에 답장으로 가게 사진, 소개 글, 상품 설명을 보내 주세요. 받는 대로 내 가게 카드에 넣어 드릴게요.':'바꾸고 싶은 사진이나 글이 있으면 이 카톡에 답장으로 보내 주세요.'} 수정은 한 달에 2번까지 해 드려요.`+me;
  const ex=exOf(a.접수번호);
  if(ex)T['점검 결과']=`[가게나와] ${n} 사장님, 내 가게 노출 점검 결과가 나왔어요.\n${ex.AI!==''?'· AI: 손님 질문 5개 중 '+ex.AI+'개에 내 가게가 나와요\n':''}· 지도: ${[['카카오맵','카카오맵'],['네이버','네이버'],['구글','구글'],['티맵','티맵']].map(m=>m[1]+' '+(ex[m[0]]||'확인 중')).join(', ')}\n자세한 내용과 다음 할 일은 '내 가게'에서 보실 수 있어요.`+me;
  if(a.현황키&&window.GN){T['내 가게 링크']=`[가게나와] ${n} 사장님, 내 가게 링크예요. 눌러서 들어오신 뒤 비밀번호 숫자 4자리를 만들어 두시면 다른 휴대폰이나 컴퓨터에서도 휴대폰 번호와 비밀번호로 들어오실 수 있어요.\n${GN.meUrl(a.현황키)}`;T['현황 링크']=GN.meUrl(a.현황키)}
@@ -467,10 +468,10 @@ function tmpl(a){
 }
 // 다른 Claude 프로젝트로 넘길 작업 지시서
 function brief(x){
- const a=store(x.접수번호)||{가게이름:x.가게이름},home=D.tasks.find(t=>t.접수번호===x.접수번호&&t.종류==='기본 홈페이지'&&t.결과물링크),u=x.종류==='홈페이지 업그레이드'&&upOf(x.접수번호);
+ const a=store(x.접수번호)||{가게이름:x.가게이름},home=D.tasks.find(t=>t.접수번호===x.접수번호&&ISCARD(t.종류)&&t.결과물링크),u=x.종류==='홈페이지 업그레이드'&&upOf(x.접수번호);
  const notes=D.notes.filter(n=>a.휴대폰&&n.휴대폰===a.휴대폰),reqs=D.reqs.filter(r=>r.접수번호===x.접수번호&&r.상태!=='완료');
  const photos=notes.flatMap(n=>String(n.사진||'').split('\n').filter(u=>/^https:\/\//.test(u)));
- return `[가게나와 제작 요청] ${x.종류}${x.제목?' · '+x.제목:''}\n작업번호 ${x.작업번호} · 접수번호 ${x.접수번호} · 마감 ${x.마감일} (${wd(x.마감일)})\n\n가게: ${a.가게이름}${a.동네?' ('+a.동네+')':''}\n업종: ${a.업종||'-'}\n대표 상품: ${a.대표상품||'-'}\n홈페이지 디자인: ${a.홈페이지디자인||'-'}\n지금 가게 홈페이지: ${home?home.결과물링크:'아직 없음'}\n신청한 부가 서비스: ${a.부가서비스||'-'}\n`+
+ return `[가게나와 제작 요청] ${x.종류}${x.제목?' · '+x.제목:''}\n작업번호 ${x.작업번호} · 접수번호 ${x.접수번호} · 마감 ${x.마감일} (${wd(x.마감일)})\n\n가게: ${a.가게이름}${a.동네?' ('+a.동네+')':''}\n업종: ${a.업종||'-'}\n대표 상품: ${a.대표상품||'-'}\n홈페이지 디자인: ${a.홈페이지디자인||'-'}\n지금 내 가게 카드: ${home?home.결과물링크:'아직 없음'}\n신청한 부가 서비스: ${a.부가서비스||'-'}\n`+
  (a.담당메모?`\n담당 메모: ${a.담당메모}\n`:'')+(x.메모?`작업 메모: ${x.메모}\n`:'')+
  (reqs.length?`\n사장님 요청\n`+reqs.map(r=>`· ${r.받은시각.slice(0,10)} ${r.내용}`).join('\n')+'\n':'')+
  (notes.length?`\n사장님이 보낸 문구\n`+notes.map(n=>`· ${n.받은시각.slice(0,10)} ${n.문구}`).join('\n')+'\n':'')+
@@ -531,7 +532,7 @@ function weekly(){
 }
 function update(id,fields,msg){
  const a=store(id);if(!a)return;
- Object.assign(a,fields);if(fields.상태==='체험 중'&&!a.체험시작일)fields.체험시작일=today();if(fields.체험시작일){a.체험시작일=fields.체험시작일;a.유료전환일=addD(fields.체험시작일,7)}if(fields.상태==='유료'&&!a.유료전환일)a.유료전환일=today();draw();
+ Object.assign(a,fields);if(fields.상태==='체험 중'&&!a.체험시작일)fields.체험시작일=today();if(fields.체험시작일){a.체험시작일=fields.체험시작일;a.유료전환일=month1(fields.체험시작일)}if(fields.상태==='유료'&&!a.유료전환일)a.유료전환일=today();draw();
  const ps=(t,c)=>{PS[id]=t;const e=$('psave');if(e&&sel===id){e.textContent=t;e.className='psave '+(c||'')}};
  ps('저장 중… (닫아도 저장은 계속돼요)');
  bg(a.가게이름+' 저장',{action:'update',id,fields}).then(r=>ps(r.ok?'✓ 저장됨 '+nowT().slice(11)+(fields.상태?' · '+fields.상태:''):'✗ 저장 안 됨: '+(r.error||'')+' · 다시 눌러 주세요',r.ok?'ok':'bad'));
@@ -601,7 +602,7 @@ document.addEventListener('change',async e=>{
  if(el.id==='mall'){document.querySelectorAll('[data-mchk]').forEach(c=>F.money.chk[el.checked?'add':'delete'](c.dataset.mchk));return draw()}
  const set={fk:['tasks','kind'],fs:['tasks','stage'],fd:['tasks','due'],ms:['money','st'],sk:['sent','kind'],sf:['sent','from'],st2:['sent','to']}[el.id];
  if(set){F[set[0]][set[1]]=el.value;return draw()}
- if(el.id==='tstart'&&el.value)return update(sel,{체험시작일:el.value},'체험 시작일을 바꿨어요. 무료 종료일도 7일 뒤로 맞췄어요');
+ if(el.id==='tstart'&&el.value)return update(sel,{체험시작일:el.value},'체험 시작일을 바꿨어요. 무료 종료일도 한 달 뒤로 맞췄어요');
  if(el.id==='fix'||el.id==='fr'){ls(el.id==='fix'?'gn_cost':'gn_fr',String(+el.value||0));return draw()}
 });
 let qt;document.addEventListener('input',e=>{
