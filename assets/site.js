@@ -108,4 +108,5 @@ document.querySelectorAll('.vd').forEach(function(d){
 (function(){
   var k=window.GN&&GN.myKey&&GN.myKey();
   if(k)document.querySelectorAll('[data-me]').forEach(function(a){a.href=a.dataset.me});
+  if(k)document.querySelectorAll('.mine span').forEach(function(x){x.remove()}); // 이미 들어와 있으면 '(로그인)'은 뺀다
 })();
