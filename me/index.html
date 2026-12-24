@@ -144,13 +144,16 @@ function vLogin(err,list){$('tabs').innerHTML='';
   <label class="fld" for="s-ph">휴대폰 번호</label><input class="in" id="s-ph" type="tel" inputmode="tel" placeholder="010-1234-5678"><button class="btn" type="button" id="s-send" style="width:100%;margin-top:8px">인증번호 받기</button>
   <div id="s-box" hidden><label class="fld" for="s-code">문자로 받은 숫자 6자리</label><input class="in" id="s-code" inputmode="numeric" maxlength="6" autocomplete="one-time-code"><button class="btn p" type="button" id="s-ok" style="width:100%;margin-top:8px">확인</button></div>
   <p class="err" id="s-err" role="alert"></p></details>`:''}
- <div class="alert" style="margin-top:14px">비밀번호를 잊으셨거나 아직 없으면, 카톡으로 받은 ‘내 가게’ 링크를 눌러 들어와서 새로 만들 수 있어요.</div>
+ <div class="alert" style="margin-top:14px" id="l-help">비밀번호가 없거나 잊으셨으면, 카톡으로 받은 ‘내 가게’ 링크를 눌러 들어와서 비밀번호를 만들어 주세요. 링크가 없으면 아래를 눌러 주세요. 가게나와가 카톡으로 다시 보내 드려요.
+ <button class="btn" type="button" id="l-again" style="width:100%;margin-top:10px">카톡으로 내 가게 링크 다시 받기</button><p id="l-amsg" role="status" style="margin:8px 0 0;font-weight:700"></p></div>
  <div class="row"><a class="btn" href="/join/">처음이에요 · 내 가게 등록하기</a></div></div>`;
  const f=$('lf');f.addEventListener('submit',async e=>{e.preventDefault();const b=f.querySelector('button');b.disabled=true;b.textContent='확인하는 중…';
   try{const x=await GN.login({phone:$('l-ph').value,pin:$('l-pin').value});if(!x.ok)throw new Error(x.error);
    chooseStore(x.stores)}
-  catch(er){b.disabled=false;b.textContent='내 가게 보기';$('l-err').textContent=er.message&&/[가-힣]/.test(er.message)?er.message:'잠깐 연결이 안 돼요. 다시 눌러 주세요'}});
+  catch(er){b.disabled=false;b.textContent='내 가게 보기';$('l-err').textContent=er.message&&/[가-힣]/.test(er.message)?er.message:'잠깐 연결이 안 돼요. 다시 눌러 주세요';if(/비밀번호가 없어요|잠겼어요/.test(er.message||''))$('l-help').scrollIntoView({block:'center'})}});
  const kk=$('l-kk');kk&&(kk.onclick=()=>kakaoGo(''));
+ $('l-again').onclick=async()=>{const m=$('l-amsg'),ph=$('l-ph').value;if(!GN.phoneOk(ph)){m.textContent='위 칸에 가입할 때 쓴 휴대폰 번호를 넣고 눌러 주세요.';$('l-ph').focus();return}
+  const b=$('l-again');b.disabled=true;try{const x=await GN.linkAgain({phone:ph});if(!x.ok)throw new Error(x.error);m.textContent='요청을 받았어요. 가입한 번호면 가게나와가 카톡으로 내 가게 링크를 보내 드려요.'}catch(er){b.disabled=false;m.textContent=er.message||'보내지 못했어요. 다시 눌러 주세요.'}};
  const ss=$('s-send');ss&&(ss.onclick=async()=>{const e=$('s-err');e.textContent='';ss.disabled=true;
   try{const x=await GN.smsSend({phone:$('s-ph').value});if(!x.ok)throw new Error(x.error);$('s-box').hidden=false;ss.textContent='다시 받기';e.textContent='가입한 번호면 문자가 가요. 5분 안에 넣어 주세요.'}
   catch(er){e.textContent=er.message||'보내지 못했어요'}ss.disabled=false});

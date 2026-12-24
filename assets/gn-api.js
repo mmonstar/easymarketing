@@ -37,6 +37,7 @@
     // 이 기기에서 신청했거나 현황 링크를 연 적이 있으면 그 키
     login: d => post({action:'login', phone:String(d.phone||'').replace(/\D/g,''), pin:String(d.pin||'')}),
     pinSet: d => post({action:'pinSet', k:d.k, pin:String(d.pin||'')}),
+    linkAgain: d => post({action:'linkAgain', phone:String(d.phone||'').replace(/\D/g,'')}),
     loginWays: () => post({action:'loginWays'}),
     kakaoLogin: d => post({action:'kakaoLogin', code:d.code, redirect:d.redirect, k:d.k||undefined}),
     smsSend: d => post({action:'smsSend', phone:String(d.phone||'').replace(/\D/g,'')}),
