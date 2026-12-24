@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>내 가게 등록 · 가게나와</title>
+<meta name="robots" content="noindex">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Noto+Sans+KR:wght@400;500;700;900&display=swap">
+<style>
+:root{color-scheme:light;--y:#ffe14d;--bg:#fffaf0;--ink:#111;--pink:#ff2e7e;--pinkt:#c80f57;--sub:#555;--soft:#fff3b8;--blue:#e8f1ff}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:19px/1.65 "Noto Sans KR",system-ui,sans-serif;word-break:keep-all}
+h1{font-family:"Black Han Sans","Noto Sans KR",sans-serif;font-weight:400;font-size:30px;line-height:1.25;margin:6px 0 8px}
+button,input{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--pink);outline-offset:2px}
+.top{background:var(--y);border-bottom:2.5px solid var(--ink)}
+.w{max-width:560px;margin:0 auto;padding:0 18px}
+.top .w{display:flex;align-items:center;gap:10px;padding-block:14px}
+.top a{color:inherit;text-decoration:none;font-family:"Black Han Sans",sans-serif;font-size:24px}
+.dots{display:flex;gap:6px;margin:20px 0 4px}.dots i{flex:1;height:8px;border-radius:5px;background:#eee;border:1.5px solid var(--ink)}.dots .on{background:var(--pink)}
+.sn{font-size:14px;font-weight:700;color:var(--sub);margin:0}
+.lead{color:#333;margin:0 0 14px}
+label.f{display:block;font-weight:900;margin:16px 0 6px}
+input[type=text],input[type=tel]{width:100%;border:2.5px solid var(--ink);border-radius:12px;padding:13px 14px;font-size:19px;background:#fff}
+.btn{display:flex;align-items:center;justify-content:center;width:100%;min-height:60px;margin-top:18px;border:2.5px solid var(--ink);border-radius:14px;background:#fff;font-weight:900;font-size:20px;cursor:pointer;text-decoration:none;color:inherit}
+.btn.p{background:var(--pink);border-color:var(--pink);color:#fff}.btn.k{background:var(--ink);color:#fff}
+.btn:disabled{opacity:.6}
+.link{background:none;border:0;padding:0;color:var(--pinkt);font-weight:700;text-decoration:underline;cursor:pointer;font-size:17px}
+.hint{font-size:15px;color:var(--sub);margin:6px 0 0}
+.err{color:#b42318;font-weight:700;font-size:16px;margin:8px 0 0}
+.c{display:block;width:100%;text-align:left;background:#fff;border:2.5px solid var(--ink);border-radius:14px;padding:12px 14px;margin:10px 0;cursor:pointer}
+.c b{font-size:20px}.c span{display:block;font-size:15px;color:var(--sub)}
+.c[aria-pressed=true]{background:#fff0f6;border-color:var(--pink);box-shadow:3px 3px 0 var(--pink)}
+.box{background:#fff;border:2.5px solid var(--ink);border-radius:14px;padding:14px 16px;margin:14px 0}
+.box.b{background:var(--blue)}
+.terms{border:2.5px solid var(--ink);border-radius:14px;padding:4px 14px;background:#fff;margin-top:18px}
+.terms label.all{display:flex;gap:10px;align-items:center;font-weight:900;font-size:19px;padding:12px 0;border-bottom:2px solid var(--ink)}
+.terms details{border-top:1.5px solid #eee5c9;padding:8px 0}.terms details:first-of-type{border-top:0}
+.terms summary{list-style:none;display:flex;gap:10px;align-items:center;font-size:16px;cursor:pointer}.terms summary::-webkit-details-marker{display:none}
+.terms summary em{margin-left:auto;font-style:normal;font-size:13px;color:var(--sub)}
+.terms p{font-size:14px;color:#444;margin:6px 0 0}
+input[type=checkbox]{width:24px;height:24px;accent-color:var(--pink);flex:0 0 auto}
+.big{font-size:56px;text-align:center;margin:26px 0 0}
+.center{text-align:center}
+.sending{position:fixed;inset:0;background:rgba(255,250,240,.88);display:flex;align-items:center;justify-content:center;z-index:9}
+.sending div{background:#fff;border:2.5px solid var(--ink);border-radius:16px;padding:22px 26px;text-align:center;box-shadow:5px 5px 0 #111;max-width:320px}
+.spin{width:44px;height:44px;border-radius:50%;border:5px solid #f2d3e1;border-top-color:var(--pink);margin:0 auto 10px;animation:r 1s linear infinite}
+@keyframes r{to{transform:rotate(360deg)}}
+.foot{font-size:13px;color:var(--sub);margin:28px 0 40px}
+.hp{position:absolute;left:-9999px}
+</style>
+</head>
+<body>
+<div class="top"><div class="w"><a href="/">가게나와</a></div></div>
+<main class="w" id="app"></main>
+<script src="/assets/gn-api.js"></script>
+<script>
+(function(){
+const KAKAO_KEY='59f76370fc150deef759ae1c2e687070';
+const app=document.getElementById('app');
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const TERMS=[
+ ['svc','(필수) 서비스 이용 약관','가게나와(엠몬스타)는 AI 검색과 지도에 내 가게가 잘 나오도록 가게 정보를 정리하고, 내 가게 카드를 만들고, 노출 상태를 확인해 알려 드려요. 7일 무료가 끝나기 3일 전에 계속 쓰실지 여쭤보고, 동의하신 경우에만 월 19,900원(부가세 별도)으로 이어져요. 언제든 그만둘 수 있어요.'],
+ ['agent','(필수) 대행·위임 동의','사장님을 대신해 네이버·카카오맵·구글·티맵 지도와 가게나와 내 가게 카드에 가게 정보를 등록하고 고치는 일을 맡겨요. 가게 정보의 주인은 사장님이고, 그만두시면 받은 권한을 돌려드려요.'],
+ ['priv','(필수) 개인정보 수집·이용','가게 이름·주소·성함·휴대폰 번호를 가입과 안내 연락에만 써요. 그만두시면 바로 지워요.'],
+ ['ad','(선택) 새 기능·혜택 소식 받기','카톡으로 가끔 보내 드려요. 언제든 끌 수 있어요.']];
+const BLOCK=[[/네일|피부관리|왁싱|속눈썹/,'네일·피부관리 업종은 지금은 받지 않고 있어요.'],[/병원|의원|치과|한의원/,'병원·의원·치과는 의료광고 심의 대상이라 지금은 받지 않고 있어요.']];
+const S={step:'find',name:'',addr:'',list:null,pick:null,manual:false,who:'',phone:'',terms:{},err:{},sending:false,res:null};
+// 카카오 지도 검색
+let kready=null;
+function loadKakao(){if(window.GN_KAKAO_STUB)return Promise.resolve(window.GN_KAKAO_STUB);if(kready)return kready;
+ kready=new Promise((ok,no)=>{const s=document.createElement('script');s.src='https://dapi.kakao.com/v2/maps/sdk.js?appkey='+KAKAO_KEY+'&libraries=services&autoload=false';
+  s.onload=()=>{try{kakao.maps.load(()=>ok(new kakao.maps.services.Places()))}catch(e){no(e)}};s.onerror=()=>no(new Error('sdk'));document.head.appendChild(s)});return kready}
+function search(name,addr){const one=kw=>loadKakao().then(ps=>new Promise(ok=>ps.keywordSearch(kw,(d,st)=>ok(st==='OK'||(window.kakao&&st===kakao.maps.services.Status.OK)?d:[]),{size:8})));
+ return one((addr+' '+name).trim()).then(a=>a.length?a:one(name)).then(a=>a.map(d=>{const lv=(d.category_name||'').split('>').map(x=>x.trim()),brand=lv.length>=4?lv[lv.length-1]:'',nm=(d.place_name||'').replace(/\s/g,'');
+  return {id:d.id,name:d.place_name,addr:d.road_address_name||d.address_name||'',dong:(d.address_name||'').split(' ').find(w=>/(동|읍|면|가)$/.test(w))||'',cat:lv.filter(x=>x!=='음식점'&&x!=='가정,생활').slice(-1)[0]||'',full:d.category_name||'',
+   chain:!!brand&&brand.length>=2&&nm.includes(brand.replace(/\s/g,''))&&/점$/.test(nm)}}))}
+const josa=w=>{const c=String(w).charCodeAt(String(w).length-1);return c>=0xAC00&&c<=0xD7A3&&(c-0xAC00)%28?'을':'를'};
+const dots=n=>`<div class="dots">${[1,2,3].map(i=>`<i class="${i<=n?'on':''}"></i>`).join('')}</div>`;
+const V={
+find:()=>`${dots(1)}<p class="sn">1/3 내 가게 등록</p><h1>내 가게를 등록해 주세요</h1>
+ <p class="lead">AI와 지도에 내 가게가 어떻게 나오는지 가게나와가 점검해 드려요.</p>
+ <form id="f1" novalidate><label class="f" for="nm">가게 이름</label><input type="text" id="nm" value="${esc(S.name)}" placeholder="예) 두번째방앗간" autocomplete="organization">
+ ${S.err.nm?`<p class="err">${S.err.nm}</p>`:''}
+ <label class="f" for="ad">주소 <span style="font-weight:400;font-size:15px;color:var(--sub)">(동네만 써도 돼요)</span></label><input type="text" id="ad" value="${esc(S.addr)}" placeholder="예) 판교동">
+ <button class="btn p" type="submit">내 가게 찾기</button></form>
+ <p class="hint" style="margin-top:16px">가입은 무료예요. 7일 써 보신 뒤 계속 쓰실지 따로 여쭤봐요.</p>`,
+pick:()=>{const L=S.list;
+ const body=L==='loading'?'<div class="box center">지도에서 찾는 중이에요…</div>'
+  :!L||L==='error'||!L.length?`<div class="box">${L==='error'?'지금 지도 검색이 잘 안 돼요.':'지도에서 찾지 못했어요.'} 주소로 등록해 주세요.</div>`
+  :L.slice(0,5).map((p,i)=>`<button type="button" class="c" data-pick="${i}" aria-pressed="${S.pick===p}"><b>${esc(p.name)}</b><span>${esc(p.addr)}</span><span>${esc(p.cat||'')}</span></button>`).join('');
+ return `${dots(2)}<p class="sn">2/3 내 가게 확정</p><h1>이 가게가 맞나요?</h1>${body}
+ ${S.err.pick?`<p class="err">${S.err.pick}</p>`:''}
+ ${L&&L.length&&L!=='loading'&&L!=='error'?'<button class="btn p" type="button" id="ok2">네, 내 가게예요</button>':''}
+ <p class="center" style="margin-top:16px"><button class="link" type="button" id="man">목록에 없어요 → 주소로 등록하기</button></p>
+ <p class="center"><button class="link" type="button" data-step="find">← 가게 이름 다시 쓰기</button></p>`},
+manual:()=>`${dots(2)}<p class="sn">2/3 내 가게 확정</p><h1>주소로 등록할게요</h1>
+ <form id="fm" novalidate><label class="f" for="mn">가게 이름</label><input type="text" id="mn" value="${esc(S.name)}">
+ <label class="f" for="ma">가게 주소</label><input type="text" id="ma" value="${esc(S.addr)}" placeholder="예) 성남시 분당구 판교로 00">
+ ${S.err.man?`<p class="err">${S.err.man}</p>`:''}
+ <p class="hint">지도에 없는 가게는 가게나와가 지도에 새로 등록해 드려요.</p>
+ <button class="btn p" type="submit">이 주소로 등록</button></form>
+ <p class="center" style="margin-top:16px"><button class="link" type="button" data-step="pick">← 목록으로</button></p>`,
+info:()=>{const p=S.pick;return `${dots(3)}<p class="sn">3/3 사장님 정보</p><h1>사장님 성함과 연락처만 남겨 주세요</h1>
+ <div class="box" style="font-size:16px;margin:8px 0 0"><b>${esc(p.name)}</b><br><span style="color:var(--sub)">${esc(p.addr)}</span></div>
+ <form id="f3" novalidate><label class="f" for="who">성함</label><input type="text" id="who" value="${esc(S.who)}" placeholder="예) 김나와" autocomplete="name">${S.err.who?`<p class="err">${S.err.who}</p>`:''}
+ <label class="f" for="ph">휴대폰</label><input type="tel" id="ph" value="${esc(S.phone)}" placeholder="010-1234-5678" inputmode="tel" autocomplete="tel">${S.err.ph?`<p class="err">${S.err.ph}</p>`:''}
+ <p class="hint">점검 결과와 소식을 이 번호 카톡으로 보내 드려요.</p>
+ <input class="hp" id="hp" tabindex="-1" autocomplete="off" aria-hidden="true">
+ <div class="terms"><label class="all"><input type="checkbox" id="all" ${TERMS.every(t=>S.terms[t[0]])?'checked':''}> 모두 동의해요</label>
+ ${TERMS.map(t=>`<details><summary><input type="checkbox" class="t" data-t="${t[0]}" ${S.terms[t[0]]?'checked':''}> ${t[1]} <em>보기</em></summary><p>${t[2]}</p></details>`).join('')}</div>
+ ${S.err.terms?`<p class="err">${S.err.terms}</p>`:''}${S.err.send?`<p class="err">${S.err.send}</p>`:''}
+ <button class="btn p" type="submit">가입하기</button></form>
+ <p class="center" style="margin-top:16px"><button class="link" type="button" data-step="pick">← 가게 다시 고르기</button></p>
+ ${S.sending?'<div class="sending" role="status"><div><div class="spin"></div><b>가입하고 있어요</b><br>5초쯤 걸려요. 이 화면을 닫지 말고 기다려 주세요.</div></div>':''}`},
+done:()=>{const r=S.res||{};return `<div class="big">🎉</div><h1 class="center">가입이 끝났어요</h1>
+ <p class="center">${esc(S.who)} 사장님, <b>${esc(S.pick.name)}</b>${josa(S.pick.name)} 내 가게로 등록했어요.</p>
+ <div class="box b center"><b>내 가게 현재 노출 상태 점검 중</b><br><span style="font-size:16px;color:#333">AI와 지도에 어떻게 나오는지 보고 있어요. 결과가 나오면 바로 알려 드려요.</span></div>
+ <a class="btn k" href="/me/?k=${encodeURIComponent(r.k||'')}&new=1">내 가게 점검하기</a>
+ <p class="hint center" style="margin-top:12px">다음부터는 이 휴대폰에서 가게나와의 ‘내 가게’만 누르면 바로 들어와요.</p>`},
+blocked:()=>`${dots(2)}<h1>지금은 함께하기 어려워요</h1><div class="box">${esc(S.block)}</div><p class="hint">동네 독립 가게를 먼저 돕고 있어요. 나중에 열리면 알려 드릴게요.</p><button class="btn" type="button" data-step="find">다른 가게 등록하기</button>`
+};
+function render(){app.innerHTML=V[S.step]()+'<p class="foot">가게나와 · 엠몬스타</p>';const f=app.querySelector('input[type=text]');if(f&&!f.value&&S.step!=='done')f.focus({preventScroll:true})}
+function go(s){S.step=s;S.err={};render();scrollTo({top:0})}
+function blockOf(p){if(p.chain)return '카카오맵에 프랜차이즈 지점으로 나와요. 지금은 동네 독립 가게만 돕고 있어요.';const t=p.full+' '+p.name;for(const [re,m] of BLOCK)if(re.test(t)&&!/약국/.test(t))return m;return ''}
+// 고친 칸 바로 아래 오류 문구는 입력하면 지움
+app.addEventListener('input',e=>{const n=e.target.nextElementSibling;if(n&&n.classList.contains('err'))n.remove()});
+app.addEventListener('change',e=>{if(e.target.type==='checkbox')app.querySelectorAll('.err').forEach(x=>{if(/동의/.test(x.textContent))x.remove()})});
+app.addEventListener('submit',e=>{e.preventDefault();const id=e.target.id;
+ if(id==='f1'){S.name=document.getElementById('nm').value.trim();S.addr=document.getElementById('ad').value.trim();
+  if(!S.name){S.err={nm:'가게 이름을 적어 주세요'};return render()}
+  S.list='loading';S.pick=null;go('pick');const key=S.name+S.addr;
+  const t=setTimeout(()=>{if(S.list==='loading'){S.list='error';if(S.step==='pick')render()}},7000);
+  search(S.name,S.addr).then(L=>{clearTimeout(t);if(key!==S.name+S.addr)return;S.list=L;if(L.length===1)S.pick=L[0];if(S.step==='pick')render()}).catch(()=>{clearTimeout(t);S.list='error';if(S.step==='pick')render()});return}
+ if(id==='fm'){const n=document.getElementById('mn').value.trim(),a=document.getElementById('ma').value.trim();
+  if(!n||!a){S.err={man:'가게 이름과 주소를 적어 주세요'};return render()}
+  S.name=n;S.pick={id:'',name:n,addr:a,dong:(a.split(/\s+/).find(w=>/(동|읍|면|가)$/.test(w))||S.addr.split(/\s+/)[0]||''),cat:'',full:'',manual:true};return go('info')}
+ if(id==='f3'){S.who=document.getElementById('who').value.trim();S.phone=document.getElementById('ph').value.trim();S.err={};
+  app.querySelectorAll('.t').forEach(x=>S.terms[x.dataset.t]=x.checked);
+  if(!S.who)S.err.who='성함을 적어 주세요';
+  if(!GN.phoneOk(S.phone))S.err.ph='휴대폰 번호를 확인해 주세요 (010으로 시작하는 번호)';
+  if(!(S.terms.svc&&S.terms.agent&&S.terms.priv))S.err.terms='필수 항목 세 개에 동의해 주세요 (‘모두 동의해요’를 누르면 한 번에 돼요)';
+  if(Object.keys(S.err).length)return render();
+  const p=S.pick;S.sending=true;render();
+  GN.apply({store:p.name,dong:p.dong||S.addr,addr:p.addr,cat:p.cat,products:'',name:S.who,phone:S.phone,consent:true,terms:S.terms,source:'가입',hp:document.getElementById('hp').value})
+   .then(r=>{S.sending=false;if(r&&r.ok){S.res=r;go('done')}else{S.err={send:(r&&r.error)||'가입하지 못했어요. 다시 눌러 주세요.'};render()}})
+   .catch(()=>{S.sending=false;S.err={send:'연결이 잠깐 끊겼어요. 다시 눌러 주세요.'};render()})}
+});
+app.addEventListener('click',e=>{const b=e.target.closest('button,[data-step]');if(!b)return;
+ if(b.dataset.step)return go(b.dataset.step);
+ if(b.dataset.pick!=null){S.pick=S.list[+b.dataset.pick];S.err={};return render()}
+ if(b.id==='ok2'){if(!S.pick){S.err={pick:'내 가게를 눌러서 골라 주세요'};return render()}const m=blockOf(S.pick);if(m){S.block=m;return go('blocked')}return go('info')}
+ if(b.id==='man')return go('manual')});
+app.addEventListener('change',e=>{if(e.target.id==='all'){app.querySelectorAll('.t').forEach(x=>{x.checked=e.target.checked;S.terms[x.dataset.t]=x.checked})}
+ else if(e.target.classList.contains('t')){S.terms[e.target.dataset.t]=e.target.checked;document.getElementById('all').checked=TERMS.every(t=>S.terms[t[0]])}});
+app.addEventListener('click',e=>{if(e.target.matches('.terms summary input'))e.stopPropagation()},true);
+// 이미 가입한 휴대폰이면 안내
+const mine=GN.myKey&&GN.myKey();
+render();
+if(mine)app.insertAdjacentHTML('afterbegin','<div class="box" style="margin-top:16px;font-size:16px">이 휴대폰으로 이미 등록한 가게가 있어요. <a href="/me/">내 가게 보기 ›</a></div>');
+})();
+</script>
+</body>
+</html>

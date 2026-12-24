@@ -75,14 +75,16 @@ async function store(url, env, ctx) {
   let slug; try { slug = decodeURIComponent(url.pathname.slice(7)).replace(/\/$/, ''); } catch (e) { slug = ''; }
   if (!slug || slug.length > 80) return say('아직 없는 홈페이지예요', 404);
   const c = {}, old = await env.DB.prepare('SELECT v, at FROM cache WHERE k = ?').bind(slug).first().catch(() => null);
-  if (old) {
+  // ?fresh: 사장님이 '내 가게 카드'를 저장한 직후 바로 새 내용으로 보이게 (구글 서버에 다시 물어봄)
+  if (old && !url.searchParams.has('fresh')) {
     c.r = JSON.parse(old.v);
     if (old.at < Date.now() - 6e4) ctx.waitUntil(freshPage(slug, env).catch(e => console.error('page', e)));
   } else {
     try { c.r = await freshPage(slug, env); } catch (e) { return say('잠깐 연결이 안 돼요. 잠시 뒤 다시 열어 주세요', 503); }
   }
   if (!c.r.ok) return say('아직 없는 홈페이지예요', 404);
-  return storePage(fromApply(c.r.page, c.r.map, c.r.info), TPL[c.r.page['홈페이지디자인']] || 't3', c.r.done, ORIGIN + '/store/' + encodeURIComponent(slug));
+  // 내 가게 카드(2026-12-24 대표 승인): 모든 가게가 같은 심플한 모양
+  return storePage(fromApply(c.r.page, c.r.map, c.r.info, c.r.card), 'card', c.r.done, ORIGIN + '/store/' + encodeURIComponent(slug));
 }
 
 // 검색 사이트에 알리기: sitemap.xml·robots.txt, 그리고 새로 공개한 홈페이지를 하루 한 번 IndexNow(빙·네이버 등)로 보냄. 무료.

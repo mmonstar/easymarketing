@@ -26,6 +26,7 @@
   window.GN_API = API;
   window.GN = {
     live: () => !!API,
+    shrink,
     phoneOk,
     // 서비스 신청: {store, dong, cat, products, template, addons, name, phone, consent, source}
     apply: d => post({action:'apply', terms:d.terms?{svc:!!d.terms.svc,agent:!!d.terms.agent,priv:!!d.terms.priv,ad:!!d.terms.ad}:undefined, store:clean(d.store,60), dong:clean(d.dong,40), addr:clean(d.addr,120), cat:clean(d.cat,40), products:clean(d.products,200),

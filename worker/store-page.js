@@ -22,8 +22,14 @@ function hoursLd(s) {
   return L.every(Boolean) ? L.map(m => en(m[1]) + (m[2] ? '-' + en(m[2]) : '') + ' ' + m[3] + '-' + m[4]) : undefined;
 }
 // 신청 한 건 + 사장님이 보낸 지도등록 자료(m) + 지도 등에서 찾은 정보(i) → 화면에 넣을 내용. 겹치면 사장님이 보낸 값이 먼저. m과 i는 없을 수 있음
-export function fromApply(a, m, i) {
+export function fromApply(a, m, i, c) {
   m = m || {}; i = i || {};
+  if (c) { // 내 가게 카드 (2026-12-24): 사장님이 직접 등록한 값이 가장 먼저
+    const o = fromApply(a, m, i);
+    const it = (c.items || []).filter(x => x && x.n).map(x => [x.n, '', x.p ? (/^\d+$/.test(x.p) ? Number(x.p).toLocaleString('ko-KR') + '원' : x.p) : '']);
+    return Object.assign(o, { cat: c.cat || o.cat, it: it.length ? it : o.it, hr: c.hours || o.hr, ld: c.hours ? hoursLd(c.hours) : o.ld, off: c.closed || o.off,
+      tel: c.tel || o.tel, story: c.intro || o.story, park: c.parking || o.park, photos: (c.photos || []).filter(u => /^https:\/\/drive\.google\.com\/thumbnail\?id=[\w-]+&sz=w\d+$/.test(u)).slice(0, 3) });
+  }
   const h = hoursText(m.hours), items = (m.items || []).map(x => [x.n, '', x.p ? Number(x.p).toLocaleString('ko-KR') + '원' : '']);
   return { n: a['가게이름'], dong: a['동네'], cat: String(a['업종'] || '').split('+')[0], ad: [m.addr || a['주소'], m.addr2].filter(Boolean).join(' '),
     it: items.length ? items : String(a['대표상품'] || '').split(',').map(x => [x.trim()]).filter(x => x[0]),
@@ -33,7 +39,28 @@ export function fromApply(a, m, i) {
 
 const OIL = '<svg viewBox="0 0 400 190" role="img" aria-label="참기름병 그림"><rect width="400" height="190" fill="#2f2217"/><circle cx="200" cy="90" r="70" fill="#E3B04B" opacity=".16"/><g fill="#E3B04B"><path d="M158 58h20v18c0 8 14 12 14 28v58a8 8 0 0 1-8 8h-32a8 8 0 0 1-8-8v-58c0-16 14-20 14-28z"/><path d="M222 74h16v14c0 7 12 10 12 24v50a8 8 0 0 1-8 8h-24a8 8 0 0 1-8-8v-50c0-14 12-17 12-24z" fill="#C98A2B"/></g><g fill="#F3E9D7"><rect x="155" y="46" width="26" height="13" rx="3"/><rect x="219" y="63" width="22" height="12" rx="3"/><rect x="148" y="116" width="40" height="30"/><rect x="213" y="122" width="34" height="26"/></g></svg>';
 
-// o: 가게 내용, k: 디자인(t1~t4), ok: 승인이 끝나 '확인 전' 띠를 없애고 검색에 나오게 할지, url: 이 페이지 주소
+// 내 가게 카드 (2026-12-24 대표 승인): 모든 가게가 같은 심플한 모양. 사진 → 이름·업종 → 전화·길찾기 → 주소·영업시간·전화·주차 → 대표 상품
+function cardBody(o, map) {
+  const ph = o.photos || [], tel = o.tel ? o.tel.replace(/[^\d+]/g, '') : '';
+  const pics = ph.length ? `<div class="ph n${Math.min(ph.length, 3)}">${ph.map((u, i) => `<img src="${esc(u)}" alt="${esc(o.n)} 사진 ${i + 1}" ${i ? 'loading="lazy"' : ''} referrerpolicy="no-referrer">`).join('')}</div>` : '';
+  const row = (ic, h) => h ? `<div class="ir"><i aria-hidden="true">${ic}</i><div>${h}</div></div>` : '';
+  const act = [tel && `<a href="tel:${esc(tel)}"><i aria-hidden="true">📞</i>전화</a>`, `<a href="${esc(map)}"><i aria-hidden="true">🧭</i>길찾기</a>`, o.shop && /^https:\/\//.test(o.shop) ? `<a href="${esc(o.shop)}"><i aria-hidden="true">🛒</i>주문</a>` : '', `<a href="#" data-share><i aria-hidden="true">↗</i>공유</a>`].filter(Boolean).join('');
+  const it = (o.it || []).length ? `<section class="mn"><h2>대표 상품</h2>${o.it.map(x => `<div class="mi"><span>${esc(x[0])}</span>${x[2] ? `<b>${esc(x[2])}</b>` : ''}</div>`).join('')}</section>` : '';
+  return `${pics}<header class="hd"><h1>${esc(o.n)}</h1>${o.cat ? `<span class="c">${esc(o.cat)}</span>` : ''}${o.story ? `<p>${esc(o.story)}</p>` : ''}</header><nav class="act">${act}</nav>
+  ${row('📍', o.ad && esc(o.ad))}${row('🕘', o.hr && `<b>${esc(o.hr)}</b>${o.off ? `<br><span class="s">${esc(o.off)}</span>` : ''}`)}${row('☎', o.tel && `<a href="tel:${esc(tel)}">${esc(o.tel)}</a>`)}${row('🚗', o.park && esc(o.park))}
+  ${it}<footer class="ai">AI가 읽는 가게 정보가 함께 들어 있어요 · <a href="/">가게나와</a></footer>`;
+}
+const CARD_CSS = `body{margin:0;background:#f2f2f2;font:16px/1.6 "Noto Sans KR",system-ui,sans-serif;color:#111;word-break:keep-all}.cd{max-width:560px;margin:0 auto;background:#fff;min-height:100vh}
+.cd .ph{display:grid;gap:2px;height:240px;background:#eee}.cd .ph.n1{grid-template-columns:1fr}.cd .ph.n2{grid-template-columns:1fr 1fr}.cd .ph.n3{grid-template-columns:2fr 1fr;grid-template-rows:1fr 1fr}.cd .ph.n3 img:first-child{grid-row:1/3}
+.cd .ph img{width:100%;height:100%;object-fit:cover;display:block}
+.cd .hd{padding:18px 18px 12px;border-bottom:1px solid #eee}.cd h1{display:inline;font-size:26px;margin:0}.cd .c{color:#777;font-size:15px;margin-left:8px}.cd .hd p{margin:6px 0 0;color:#444}
+.cd .act{display:flex;border-bottom:8px solid #f2f2f2}.cd .act a{flex:1;text-align:center;padding:12px 0;font-size:14px;font-weight:700;color:#111;text-decoration:none;border-right:1px solid #eee}.cd .act a:last-child{border:0}.cd .act i{display:block;font-style:normal;font-size:20px}
+.cd .ir{display:flex;gap:12px;padding:12px 18px;border-bottom:1px solid #f0f0f0}.cd .ir i{font-style:normal;width:22px;text-align:center}.cd .ir a{color:#111}.cd .s{color:#666;font-size:15px}
+.cd .mn{padding:14px 18px;border-top:8px solid #f2f2f2}.cd .mn h2{font-size:17px;margin:0 0 6px}.cd .mi{display:flex;justify-content:space-between;gap:10px;padding:9px 0;border-bottom:1px solid #f0f0f0}.cd .mi:last-child{border:0}
+.cd .ai{font-size:12px;color:#777;padding:12px 18px 28px;background:#fafafa;border-top:1px solid #eee}.cd .ai a{color:#777}
+.chk{background:#141414;color:#FFD43B;text-align:center;font:600 14px sans-serif;padding:8px 12px}`;
+
+// o: 가게 내용, k: 디자인(t1~t4, card), ok: 승인이 끝나 '확인 전' 띠를 없애고 검색에 나오게 할지, url: 이 페이지 주소
 export function storePage(o, k, ok, url) {
   const tag = o.tag || [o.dong, o.cat].filter(Boolean).join(' ');
   const items = (o.it || []).map(x => x[0]).join(', '), when = [o.hr, o.off].filter(Boolean).join(', ');
@@ -44,6 +71,11 @@ export function storePage(o, k, ok, url) {
       address: o.ad ? { '@type': 'PostalAddress', streetAddress: o.ad, addressCountry: 'KR' } : undefined, telephone: o.tel || undefined, openingHours: o.ld, sameAs: o.shop ? [o.shop] : undefined,
       makesOffer: (o.it || []).length ? o.it.map(x => ({ '@type': 'Offer', itemOffered: { '@type': 'Product', name: x[0], description: x[1] || undefined } })) : undefined },
     ...(fq.length ? [{ '@type': 'FAQPage', mainEntity: fq.map(f => ({ '@type': 'Question', name: f[0], acceptedAnswer: { '@type': 'Answer', text: f[1] } })) }] : [])] };
+  if (k === 'card') {
+    const share = `<script>document.addEventListener('click',e=>{const a=e.target.closest('[data-share]');if(!a)return;e.preventDefault();const u=location.href;if(navigator.share)navigator.share({title:document.title,url:u}).catch(()=>{});else navigator.clipboard&&navigator.clipboard.writeText(u).then(()=>a.lastChild.textContent='복사됨')})</script>`;
+    const h = `<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">${ok ? `<link rel="canonical" href="${url}">` : '<meta name="robots" content="noindex">'}<title>${esc([o.n, tag].filter(Boolean).join(' · '))}</title><meta name="description" content="${esc([o.n, tag, items, o.ad].filter(Boolean).join('. '))}">${o.photos && o.photos[0] ? `<meta property="og:image" content="${esc(o.photos[0])}">` : ''}<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;700;900&display=swap"><script type="application/ld+json">${JSON.stringify(Object.assign(ld, { '@graph': ld['@graph'].map(g => g['@type'] === 'LocalBusiness' && o.photos && o.photos.length ? Object.assign(g, { image: o.photos }) : g) })).replace(/</g, '\\u003c')}</script><style>${CARD_CSS}</style></head><body>${ok ? '' : '<div class="chk">사장님 확인 전 시안이에요</div>'}<main class="cd">${cardBody(o, map)}</main>${share}</body></html>`;
+    return new Response(h, { headers: { 'Content-Type': 'text/html; charset=utf-8', ...(ok ? {} : { 'X-Robots-Tag': 'noindex' }), 'Cache-Control': 'public, max-age=60' } });
+  }
   const it = (o.it || []).length ? '<ul class="it">' + o.it.map(x => `<li><span><b>${esc(x[0])}</b>${x[1] ? `<small>${esc(x[1])}</small>` : ''}</span>${x[2] ? `<i>${esc(x[2])}</i>` : ''}</li>`).join('') + '</ul>' : '';
   const box = { t1: (l, c, x = '') => `<div class="s"><p class="k">${l}</p>${c}</div>`, t2: (l, c, x = 'w2') => `<div class="${x}"><b>${l}</b>${c}</div>`, t3: (l, c) => `<div class="s"><span class="lb">${l}</span>${c}</div>`, t4: (l, c) => `<div class="c s"><b>${l}</b>${c}</div>` }[k];
   const link = (h, t) => `<a href="${esc(h)}">${t}</a>`, shop = /^https:\/\//.test(o.shop || '');
