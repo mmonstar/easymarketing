@@ -1,7 +1,7 @@
 // 가게나와 신청·관리 서버 (Cloudflare Workers + D1)
-// 구글 Apps Script Code.gs 버전 10과 같은 요청·응답 형식. 사진·메일·시트 백업은 files.js, 지도등록·업그레이드 양식은 maps.js.
+// 구글 Apps Script Code.gs 버전 16과 같은 요청·응답 형식. 사진·메일·시트 백업은 files.js, 지도등록·업그레이드 양식은 maps.js.
 // 설정: ADMIN_KEY(비밀값), FILES_URL(Apps Script 주소), HOST(가게 홈페이지 주소)
-import { makePage, pageUpdate } from './pages.js';
+import { makePage, homeUpdate, page, openPages } from './pages.js';
 import { gas, later, flush, backup, importAll, compare } from './files.js';
 import { mapGet, mapSave, mapUpdate, upGet, up, upOf } from './maps.js';
 const STATES = ['새 신청', '연락 완료', '체험 중', '유료', '보류', '해지'];
@@ -53,7 +53,11 @@ function starter(id, store, addons) {
 }
 const fee = t => 19900 + (/내 도메인|업그레이드/.test(t) ? 49000 : 0) + (/쇼츠/.test(t) ? 39000 : 0);
 
+const joinAdd = (db, id, how, t) => db.prepare('INSERT INTO joins ("접수번호","가입시각","방법","서비스약관","대행위임","개인정보","소식받기") VALUES (?,?,?,?,?,?,?)').bind(id, now(), how, '동의', '동의', '동의', t.ad ? '동의' : '안 함').run();
+
 const open = {
+  page, // 가게 홈페이지에 보일 내용
+  pages: openPages, // 검색에 공개한 홈페이지 목록
   async apply(db, d, env) {
     if (d.hp) return { ok: true, id: 'GN-0' };
     const phone = String(d.phone || '').replace(/\D/g, ''), store = s(d.store, 60), addons = s(d.addons);
@@ -67,9 +71,12 @@ const open = {
       홈페이지디자인: s(d.template, 40), 부가서비스: addons, 사장님성함: s(d.name, 30), 휴대폰: phone, 개인정보동의: '동의 ' + now(), 상태: '새 신청',
       체험시작일: '', 유료전환일: '', 담당메모: '', 최근수정: now(), 접수페이지: s(d.page, 80), 현황키: k });
     await taskAdd(db, { items: starter(id, store, addons) });
-    const page = await makePage(db, id, env.HOST).catch(e => { console.error('page', e); return ''; }); // 홈페이지 오류가 접수를 막지 않게
-    await later(db, 'mail', { subject: '새 신청: ' + store, body: id + ' · ' + store + ' (' + s(d.dong, 40) + ')\n부가 서비스: ' + (addons || '없음') + '\n경로: ' + s(d.source, 30) });
-    return { ok: true, id, k, page };
+    // 신청 화면에서 약관(서비스·대행위임·개인정보)에 함께 동의하면 고객페이지 가입까지 한 번에
+    const t = d.terms || {};
+    if (t.svc && t.agent && t.priv) await joinAdd(db, id, '신청', t);
+    const home = await makePage(db, id, store, env.HOST).catch(e => { console.error('page', e); return ''; }); // 홈페이지 오류가 접수를 막지 않게
+    await later(db, 'mail', { subject: '새 신청: ' + store, body: id + ' · ' + store + ' (' + s(d.dong, 40) + ')\n부가 서비스: ' + (addons || '없음') + '\n경로: ' + s(d.source, 30) + (home ? '\n\n기본 홈페이지를 만들었어요: ' + home : '') });
+    return { ok: true, id, k };
   },
   async note(db, d, env) {
     let phone = String(d.phone || '').replace(/\D/g, ''), store = s(d.store, 60), who = d.k ? await byKey(db, d.k) : null;
@@ -118,8 +125,7 @@ const open = {
     const t = d.terms || {};
     if (!t.svc || !t.agent || !t.priv) return err('필수 항목에 동의해 주세요');
     if (!await throttle(db, 'jn' + a['접수번호'], 10)) return err('잠시 뒤 다시 눌러 주세요');
-    await db.prepare('INSERT INTO joins ("접수번호","가입시각","방법","서비스약관","대행위임","개인정보","소식받기") VALUES (?,?,?,?,?,?,?)')
-      .bind(a['접수번호'], now(), ({ kakao: '카카오', naver: '네이버' })[d.via] || '일반', '동의', '동의', '동의', t.ad ? '동의' : '안 함').run();
+    await joinAdd(db, a['접수번호'], ({ kakao: '카카오', naver: '네이버' })[d.via] || '일반', t);
     return { ok: true };
   },
   async mapGet(db, d) { const a = await byKey(db, d.k); return a ? mapGet(db, a) : err(LINK); },
@@ -152,9 +158,9 @@ async function rowUpdate(db, t, idCol, allowed, enums, d, missing = '그 번호�
   return r.meta.changes ? { ok: true } : err(missing);
 }
 const secured = {
-  pageUpdate,
+  homeUpdate,
   async list(db) {
-    const T = ['apply', 'notes', 'tasks', 'pays', 'sent', 'reqs', 'ups'];
+    const T = ['apply', 'notes', 'tasks', 'pays', 'sent', 'reqs', 'ups', 'joins'];
     const r = await db.batch(T.map(t => db.prepare(`SELECT * FROM ${t} ORDER BY seq`)));
     return { ok: true, states: STATES, ...Object.fromEntries(T.map((t, i) => [t, rows(r[i])])) };
   },
@@ -214,7 +220,7 @@ const secured = {
 };
 const setLive = (db, v) => db.prepare("INSERT INTO meta (k, v) VALUES ('live', ?1) ON CONFLICT(k) DO UPDATE SET v = ?1").bind(v).run();
 const MOVE = { moveIn: 1, moveBack: 1, compare: 1 };
-const READ = ['status', 'list', 'mapGet', 'mapList', 'upGet', 'compare', 'moveIn', 'moveBack'];
+const READ = ['page', 'pages', 'status', 'list', 'mapGet', 'mapList', 'upGet', 'compare', 'moveIn', 'moveBack'];
 // 저장한 뒤 메일·파일 보내기는 뒤에서 하고, 시트 백업이 필요하다고 표시
 async function after(env, ctx, action, r) {
   if (!r.ok || READ.includes(action)) return r;
@@ -223,7 +229,7 @@ async function after(env, ctx, action, r) {
   return r;
 }
 // 옮기기 전(live가 아님)에는 받은 요청을 그대로 Apps Script로 넘기고, 옮긴 뒤에는 여기서 처리함
-const isLive = async env => !!(await env.DB.prepare("SELECT 1 AS x FROM meta WHERE k = 'live' AND v = '1'").first());
+export const isLive = async env => !!(await env.DB.prepare("SELECT 1 AS x FROM meta WHERE k = 'live' AND v = '1'").first());
 export async function api(raw, env, ctx) {
   let d; try { d = JSON.parse(raw); } catch (e) { return err('형식 오류'); }
   if (!d || typeof d !== 'object') return err('형식 오류');

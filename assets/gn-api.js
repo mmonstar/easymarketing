@@ -28,7 +28,7 @@
     live: () => !!API,
     phoneOk,
     // 서비스 신청: {store, dong, cat, products, template, addons, name, phone, consent, source}
-    apply: d => post({action:'apply', store:clean(d.store,60), dong:clean(d.dong,40), addr:clean(d.addr,120), cat:clean(d.cat,40), products:clean(d.products,200),
+    apply: d => post({action:'apply', terms:d.terms?{svc:!!d.terms.svc,agent:!!d.terms.agent,priv:!!d.terms.priv,ad:!!d.terms.ad}:undefined, store:clean(d.store,60), dong:clean(d.dong,40), addr:clean(d.addr,120), cat:clean(d.cat,40), products:clean(d.products,200),
       template:clean(d.template,40), addons:clean(d.addons,200), name:clean(d.name,30), phone:clean(d.phone,20).replace(/\D/g,''),
       consent: !!d.consent, source:clean(d.source,30), page:location.pathname, hp:clean(d.hp,50)}).then(r => { if(r && r.ok && r.k) GN.saveKey(r.k); return r; }),
     // 내 가게 현황 (카톡으로 받은 비밀 링크의 키)

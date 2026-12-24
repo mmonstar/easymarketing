@@ -2,8 +2,8 @@
 // /kakao = 카카오톡 채널 챗봇(챗봇 관리자센터) 스킬 주소.
 // 사장님이 채널에 보낸 말·사진을 '요청'에 저장하고 대표에게 알림 메일을 보냅니다.
 // 카카오는 5초 안에 답을 받아야 해서, 먼저 '받았어요'로 답하고 저장은 뒤에서 합니다.
-import { api, scheduled } from './api.js';
-import { servePage } from './pages.js';
+import { api, isLive, scheduled } from './api.js';
+import { TPL, fromApply, storePage } from './store-page.js';
 
 function reply(text) {
   return new Response(JSON.stringify({ version: '2.0', template: { outputs: [{ simpleText: { text } }] } }),
@@ -50,17 +50,72 @@ async function tmap(request, env, ctx) {
   } catch (e) { return json({ ok: false, error: '티맵을 찾아보지 못했어요. 다시 눌러 주세요.' }); }
 }
 
+// 신청하면 자동으로 생기는 기본 홈페이지. 직접 만든 페이지(store/ 폴더)가 있으면 그것이 먼저 나옵니다.
+// 가게 정보는 Cloudflare 데이터베이스(DB의 cache 표)에 기억해 두고 바로 보여 줌. 1분이 지났으면 보여 준 뒤에 뒤에서 구글 서버에 새로 물어 고쳐 둠.
+const ask = (body, env, ctx) => api(JSON.stringify(body), env, ctx);
+async function freshPage(slug, env, ctx) {
+  const r = await ask({ action: 'page', slug }, env, ctx);
+  if (r.error === '서버 오류') throw new Error('page'); // 잠깐 끊긴 것이니 저장해 둔 것을 지우지 않음
+  // 없는 주소는 저장하지 않음(아무 주소나 넣어 표가 커지는 것을 막음)
+  const q = r.ok ? env.DB.prepare('INSERT INTO cache (k, v, at) VALUES (?1, ?2, ?3) ON CONFLICT(k) DO UPDATE SET v = ?2, at = ?3').bind(slug, JSON.stringify(r), Date.now())
+    : env.DB.prepare('DELETE FROM cache WHERE k = ?').bind(slug);
+  await q.run().catch(e => console.error('cache', e));
+  return r;
+}
+async function store(url, env, ctx) {
+  const say = (t, status) => new Response(t, { status, headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' } });
+  let slug; try { slug = decodeURIComponent(url.pathname.slice(7)).replace(/\/$/, ''); } catch (e) { slug = ''; }
+  if (!slug || slug.length > 80) return say('아직 없는 홈페이지예요', 404);
+  // 옮긴 뒤에는 데이터베이스에서 바로 읽으므로(0.1초 안쪽) 따로 기억하지 않음
+  const c = {}, live = await isLive(env).catch(() => false), old = !live && await env.DB.prepare('SELECT v, at FROM cache WHERE k = ?').bind(slug).first().catch(() => null);
+  if (old) {
+    c.r = JSON.parse(old.v);
+    if (old.at < Date.now() - 6e4) ctx.waitUntil(freshPage(slug, env, ctx).catch(e => console.error('page', e)));
+  } else {
+    try { c.r = await (live ? ask({ action: 'page', slug }, env, ctx) : freshPage(slug, env, ctx)); } catch (e) { return say('잠깐 연결이 안 돼요. 잠시 뒤 다시 열어 주세요', 503); }
+  }
+  if (!c.r.ok) return say('아직 없는 홈페이지예요', 404);
+  return storePage(fromApply(c.r.page, c.r.map, c.r.info), TPL[c.r.page['홈페이지디자인']] || 't3', c.r.done, (env.HOST || ORIGIN) + '/store/' + encodeURIComponent(slug));
+}
+
+// 검색 사이트에 알리기: sitemap.xml·robots.txt, 그리고 새로 공개한 홈페이지를 하루 한 번 IndexNow(빙·네이버 등)로 보냄. 무료.
+// INDEXNOW는 비밀값이 아니라 같은 이름의 .txt로 누구나 볼 수 있어야 하는 확인용 글자입니다.
+const INDEXNOW = 'gb1c07a03e0978944292057e87dda4546', ORIGIN = 'https://gagenawa.oposs.workers.dev';
+async function openPages(env, ctx) {
+  const r = await ask({ action: 'pages' }, env, ctx);
+  return r.ok ? r.pages : [];
+}
+const text = (s, type) => new Response(s, { headers: { 'Content-Type': type + '; charset=utf-8', 'Cache-Control': 'public, max-age=3600' } });
+async function sitemap(env, ctx) {
+  try {
+    const L = await openPages(env, ctx);
+    return text('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + L.map(p => '<url><loc>' + p.url + '</loc>' + (/^\d{4}-\d\d-\d\d$/.test(p.done) ? '<lastmod>' + p.done + '</lastmod>' : '') + '</url>\n').join('') + '</urlset>\n', 'application/xml');
+  } catch (e) { return new Response('', { status: 503 }); }
+}
+async function ping(now, env, ctx) {
+  const from = new Date(now + 9 * 36e5 - 864e5).toISOString().slice(0, 10); // 한국 날짜로 어제부터
+  const urlList = (await openPages(env, ctx)).filter(p => p.done >= from).map(p => p.url);
+  if (!urlList.length) return;
+  const r = await fetch('https://api.indexnow.org/indexnow', { method: 'POST', headers: { 'Content-Type': 'application/json; charset=utf-8' }, body: JSON.stringify({ host: new URL(ORIGIN).host, key: INDEXNOW, keyLocation: ORIGIN + '/' + INDEXNOW + '.txt', urlList }) });
+  console.log('IndexNow', r.status, urlList.length);
+}
+
 export default {
-  // 5분마다: 못 보낸 메일·파일을 다시 보내고, 바뀐 것이 있으면 구글 시트에 백업
-  async scheduled(event, env, ctx) { await scheduled(env); },
+  // 5분마다: 못 보낸 메일·파일을 다시 보내고 시트에 백업. 하루 한 번(밤 10시): 새로 공개한 홈페이지를 검색 사이트에 알림
+  async scheduled(event, env, ctx) { await (event.cron === '0 13 * * *' ? ping(event.scheduledTime, env, ctx) : scheduled(env)); },
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
     if (url.pathname.startsWith('/assets/video/')) return video(request, env);
     if (url.pathname === '/api/tmap') return tmap(request, env, ctx);
     if (url.pathname === '/api') return json(request.method === 'POST' ? await api(await request.text(), env, ctx) : { ok: true, service: '가게나와 접수' });
-    if (url.pathname.startsWith('/store/')) { // 직접 만든 페이지가 있으면 그것을, 없으면 신청 내용으로 만든 기본 홈페이지를 보여 줌
+    if (url.pathname === '/sitemap.xml') return sitemap(env, ctx);
+    if (url.pathname === '/robots.txt') return text('User-agent: *\nAllow: /\n\nSitemap: ' + ORIGIN + '/sitemap.xml\n', 'text/plain');
+    if (url.pathname === '/' + INDEXNOW + '.txt') return text(INDEXNOW, 'text/plain');
+    // 짧은 주소: /가게이름 → /store/가게이름
+    if (request.method === 'GET' && /^\/[^/]*%[a-e][0-9a-f][^/]*\/?$/i.test(url.pathname)) return Response.redirect(url.origin + '/store' + url.pathname.replace(/\/$/, ''), 302);
+    if (url.pathname.startsWith('/store/') && request.method === 'GET') {
       const r = await env.ASSETS.fetch(request);
-      return r.status === 404 ? servePage(request, env) : r;
+      return r.status === 404 ? store(url, env, ctx) : r;
     }
     if (url.pathname === '/kakao') {
       if (request.method !== 'POST') return new Response('ok');

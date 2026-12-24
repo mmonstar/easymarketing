@@ -8,7 +8,7 @@
     { k: 'naver', n: '네이버', url: 'https://new.smartplace.naver.com/', wait: 5 },
     { k: 'kakao', n: '카카오맵', url: 'https://business.kakao.com/', wait: 3 },
     { k: 'google', n: '구글', url: 'https://business.google.com/', wait: 5 },
-    { k: 'tmap', n: '티맵', url: 'https://www.tmapmobility.com/service/place/biz', wait: 10 }
+    { k: 'tmap', n: '티맵', url: 'https://www.tmap.co.kr/my_tmap/my_map_tip/map_tip.do', wait: 10 }
   ];
   const DAYS = [['mon', '월'], ['tue', '화'], ['wed', '수'], ['thu', '목'], ['fri', '금'], ['sat', '토'], ['sun', '일']];
   const GDAY = { mon: 'MONDAY', tue: 'TUESDAY', wed: 'WEDNESDAY', thu: 'THURSDAY', fri: 'FRIDAY', sat: 'SATURDAY', sun: 'SUNDAY' };
@@ -85,7 +85,7 @@
   /** 이 지도에 내기 전에 꼭 있어야 하는 것 */
   function missing(s, k) {
     const m = [], need = (v, n) => { if (!t(v)) m.push(n); };
-    if (!s.consentAt) m.push('대행 동의');
+    if (!s.consentAt && !s.agreedAt) m.push('대행 동의');
     need(s.name, '가게 이름'); need(s.addr, '주소'); need(s.cat, '업종'); need(hoursText(s.hours), '영업시간');
     if (k === 'naver' || k === 'kakao') { need(s.tel, '전화번호'); need(s.cert, '사업자등록증'); }
     if (k === 'naver') { if (!items(s).length) m.push('상품·가격'); need(s.naverId, '네이버 ID'); }
@@ -122,7 +122,8 @@
     const q = encodeURIComponent([dong(s), t(s.name)].filter(Boolean).join(' ')), got = id => PICK(s, k, id), L = [];
     const add = (id, ti, o) => L.push(Object.assign({ id, t: ti, who: '우리', do: [] }, o));
     const redo = () => { if (got('result') === '보류') add('redo', '보류 사유 고쳐서 다시 내기', { memo: 1, btn: '다시 냈어요', do: [k === 'naver' ? '스마트플레이스 > 내 업체에서 보류 사유를 봐요.' : k === 'kakao' ? '매장관리 > 매장 관리 이력에서 사유를 봐요. 다시 낼 때는 전에 낸 서류도 모두 다시 붙여요.' : k === 'google' ? '비즈니스 프로필에서 안내를 읽어요. 영상에 간판, 거리, 계산대가 한 번에 이어서 나왔는지 봐요.' : '이름과 주소를 다시 확인하고 제보를 한 번 더 넣어요.', '아래에 사유를 적고, 고친 뒤 버튼을 눌러요. 확인할 날이 새로 잡혀요.'] }); };
-    add('data', '자료 확인', { auto: 1, do: ['대행 동의와 이 지도에 필요한 자료가 다 있는지 봐요. 다 있으면 저절로 표시돼요.'], msg: '자료' });
+    const data = () => add('data', '자료 확인', { auto: 1, do: ['대행 동의와 이 지도에 필요한 자료가 다 있는지 봐요. 다 있으면 저절로 표시돼요.'], msg: '자료' });
+    if (k !== 'tmap') data(); // 티맵은 자료 없이 먼저 찾아보고, 맞으면 거기서 끝난다
 
     if (k === 'naver') {
       add('find', '네이버 지도에서 가게 찾기', { link: ['네이버 지도에서 찾아보기', 'https://map.naver.com/p/search/' + q], do: ['가게 이름으로 찾고, 안 나오면 전화번호로도 찾아요.', '이미 있는데 새로 넣으면 중복으로 보류돼요. 있던 가게를 지우면 리뷰도 같이 사라지니 지우지 마세요.'], pick: [['있음', '이미 있어요', ''], ['없음', '없어요', '']] });
@@ -166,9 +167,10 @@
     }
 
     if (k === 'tmap') {
-      const site = ['티맵 장소 화면 열기', 'https://www.tmapmobility.com/service/place/biz'];
+      const site = ['티맵 장소 화면 열기', 'https://www.tmap.co.kr/my_tmap/my_map_tip/map_tip.do'];
       add('find', '티맵에서 가게 찾기', { link: site, do: ['PC의 티맵 장소정보 제보 화면에서 가게 이름으로 찾아요. 로그인과 서류는 필요 없어요.', '등록한 적이 없어도 이미 나오는 가게가 많아요. 이름, 주소, 전화가 맞으면 여기서 끝나요.', '없으면 카카오맵 등록이 끝난 뒤 한 번 더 찾아보고, 그래도 없을 때 새로 제보해요.', '이름 뒤에 주차장이나 정문이 붙은 줄은 우리 가게가 아니에요.'], pick: [['맞음', '있고 다 맞아요. 완료', '완료'], ['있음', '있는데 틀린 곳이 있어요', ''], ['없음', '없어요', '']] });
       if (got('find') !== '맞음') {
+      data();
       add('submit', got('find') === '있음' ? '틀린 정보 고쳐 달라고 하기' : '새 장소로 제보하기', { link: site, copy: 'all', do: [got('find') === '있음' ? '찾은 가게를 골라 정보 수정 요청을 눌러요.' : '도로명 주소로 위치를 찾고 업체 신규 등록을 눌러요.', '낸 뒤에는 되돌릴 수 없으니 이름과 주소를 한 번 더 봐요.'], btn: got('find') === '있음' ? '수정을 요청했어요' : '제보를 넣었어요', sets: '심사 중' });
       add('result', '티맵에서 나오는지 확인하기', { do: ['따로 연락이 오지 않아요. 1~2주 뒤 휴대폰 티맵에서 가게 이름으로 찾아봐요.'], pick: [['나와요', '잘 나와요. 완료', '완료'], ['보류', '아직 안 나와요', '보류']] }); redo();
       }
@@ -203,7 +205,8 @@
       const n = nz(x.n); if (!me || !n || /(주차장|정문|후문|입구)$/.test(n) && !/(주차장|정문|후문|입구)$/.test(me)) continue;
       const name = n === me, near = name || (Math.min(n.length, me.length) > 1 && (n.includes(me) || me.includes(n))), a = !!ar && road(x.a) === ar, p = !!tel && digits(x.t) === tel;
       if (!near && !(a && p)) continue;
-      const diff = [!name && '이름', !a && '주소', !p && '전화'].filter(Boolean);
+      // 전화를 아직 받지 않은 가게는 전화를 '다름'으로 치지 않는다
+      const diff = [!name && '이름', !a && '주소', !!tel && !p && '전화'].filter(Boolean);
       out.push(Object.assign({}, x, { diff, v: a || p ? (diff.length ? '다름' : '맞음') : '비슷' }));
     }
     const R = ['맞음', '다름', '비슷']; out.sort((x, y) => R.indexOf(x.v) - R.indexOf(y.v));
@@ -243,7 +246,8 @@
   /** 사장님께 보낼 카톡 문구 */
   function message(s, kind) {
     const hi = '안녕하세요, ' + t(s.name) + ' 사장님. 가게나와예요.\n';
-    if (kind === '자료') return hi + '지도등록에 이것만 더 있으면 돼요.\n' + [...new Set(MAPS.flatMap(m => missing(s, m.k)))].map(x => '- ' + x).join('\n') + '\n' + (t(s.link) ? '아래 링크에서 넣어 주세요.\n' + t(s.link) + '\n' : '보내 드린 ‘고객페이지’ 링크에서 넣어 주세요. ') + '네이버·구글 비밀번호는 받지 않아요.';
+    // 동의는 링크 화면이 필요할 때만 묻는다(가입 때 동의한 분께 다시 적지 않음)
+    if (kind === '자료') return hi + '지도등록에 이것만 더 있으면 돼요.\n' + [...new Set(MAPS.flatMap(m => missing(s, m.k)))].filter(x => x !== '대행 동의').map(x => '- ' + x).join('\n') + '\n' + (t(s.link) ? '아래 링크에서 넣어 주세요.\n' + t(s.link) + '\n' : '보내 드린 ‘고객페이지’ 링크에서 넣어 주세요. ') + '네이버·구글 비밀번호는 받지 않아요.';
     const D = dates(s), md = v => v ? +v.slice(5, 7) + '월 ' + +v.slice(8, 10) + '일' : '';
     if (kind === '일정') return hi + '지도등록 신청을 잘 받았어요. 가게나와가 처리해 드릴게요.\n- 신청일: ' + md(D.req) + '\n- 처리 예정일: ' + md(D.due) + '\n예정일까지 네이버, 카카오맵, 구글, 티맵에 등록을 넣어 드려요. 그 뒤 지도 회사 확인에 며칠 더 걸릴 수 있어요.' + (t(s.link) ? '\n진행 상황은 여기서 보실 수 있어요.\n' + t(s.link).replace('/me/map/', '/me/') : '');
     if (kind === '주인') return hi + '네이버 지도에 가게가 이미 있어요. 혹시 네이버에서 이 가게를 관리하는 아이디가 있으세요?\n1. 제 아이디로 관리해요\n2. 다른 사람이 해 줬어요\n3. 잘 모르겠어요\n번호로 답해 주세요.';

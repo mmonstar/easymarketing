@@ -6,7 +6,8 @@
   "preview_urls": false,
   // 신청 데이터(D1). 표 만들기: npx wrangler d1 execute gagenawa --remote --file worker/schema.sql . 비밀값 ADMIN_KEY는 Apps Script의 관리자 키와 같은 값
   "d1_databases": [{ "binding": "DB", "database_name": "gagenawa", "database_id": "a8a0eca7-ed41-49c4-ad09-04d18c458d8b" }],
-  "triggers": { "crons": ["*/5 * * * *"] },
+  // 5분마다 시트 백업, 하루 한 번(한국 시간 밤 10시) 새로 공개한 홈페이지를 검색 사이트에 알림
+  "triggers": { "crons": ["*/5 * * * *", "0 13 * * *"] },
   "vars": {
     "HOST": "https://gagenawa.oposs.workers.dev",
     "FILES_URL": "https://script.google.com/macros/s/AKfycbw08okSrQ7a890nRCkGaZEAYYH2ckxcdjx5xtAMCd4w2apOgbNmggWFlQ0nWIYfcz6Zfw/exec"

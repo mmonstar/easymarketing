@@ -18,17 +18,17 @@ const typing=()=>document.activeElement.closest('#xdlg input,#xdlg textarea');
 /* 아직 안 끝난 가게를 하나씩 차례로 찾아본다. 이미 단계에서 답을 고른 지도는 건너뛴다 */
 async function scan(){if(scanning)return;scanning=true;try{for(const s of S.slice())for(const k of AUTO){if(SEEN[s.id+k]||!s.name||G.state(s,k)==='완료'||(((s.prog||{})[k]||{}).steps||{}).find)continue;await look(s,k);if(!X.live())return;rows();if(dlg.open&&cid===s.id&&cm===k&&!typing())panel()}}finally{scanning=false}}
 const seen=(s,k)=>{const r=SEEN[s.id+k];return r&&r.v&&['자료 대기','제출 준비'].includes(G.state(s,k))&&!(((s.prog||{})[k]||{}).steps||{}).find?`<br><span class="small">${VN[r.v]}</span>`:''};
-function found(s){if(!AUTO.includes(cm))return'';const r=SEEN[s.id+cm],n=cm==='kakao'?'카카오맵':'티맵',B='<button class="btn" data-xr="1">다시 찾아보기</button>';
+function found(s,wait){if(!AUTO.includes(cm))return'';const r=SEEN[s.id+cm],n=cm==='kakao'?'카카오맵':'티맵',B='<button class="btn" data-xr="1">다시 찾아보기</button>';
  if(!r)return`<div class="wn">${n}에 나오는지 찾아보는 중이에요…</div>`;
  if(r.err)return`<div class="wn">자동 확인: ${esc(r.err)} ${B}</div>`;
- return`<div class="wn"><b>자동 확인: ${n}에 ${{맞음:'나와요. 이름, 주소, 전화가 모두 같아요',다름:'나오는데 다른 곳이 있어요',비슷:'이름이 비슷한 곳이 있어요. 우리 가게인지 봐 주세요',없음:'안 나와요'}[r.v]}.</b>${r.list.map(x=>`<div>${esc(x.n)} · ${esc(x.a)} · ${esc(x.t||'전화 없음')}${x.diff.length?` <span class="late">다른 곳: ${x.diff.join(', ')}</span>`:''}</div>`).join('')}<div class="row" style="margin-top:4px">${B}<span class="small">맞는 답을 아래에서 눌러 주세요.</span></div></div>`}
+ return`<div class="wn"><b>자동 확인: ${n}에 ${{맞음:'나와요. '+(s.tel?'이름, 주소, 전화가 모두 같아요':'이름과 주소가 같아요. 전화는 자료를 받은 뒤 비교해요'),다름:'나오는데 다른 곳이 있어요',비슷:'이름이 비슷한 곳이 있어요. 우리 가게인지 봐 주세요',없음:'안 나와요'}[r.v]}.</b>${r.list.map(x=>`<div>${esc(x.n)} · ${esc(x.a)} · ${esc(x.t||'전화 없음')}${x.diff.length?` <span class="late">다른 곳: ${x.diff.join(', ')}</span>`:''}</div>`).join('')}<div class="row" style="margin-top:4px">${B}<span class="small">${wait?'자료를 받으면 이어서 처리해요.':'맞는 답을 아래에서 눌러 주세요.'}</span></div></div>`}
 let X=null,S=[],RAW=null,src=null,flt='',find='',cid='',cm='naver',T='',open='',Q=Promise.resolve(),save=['',''];const busy={};
 const json=v=>{try{return JSON.parse(v||'{}')}catch(e){return{}}},cur=()=>S.find(s=>s.id===cid);
 const ours=()=>{try{return json(localStorage.getItem('gn_map_ours'))}catch(e){return{}}};
 const md=d=>d?+d.slice(5,7)+'/'+ +d.slice(8,10):'';
 function stores(maps){const by=Object.fromEntries(maps.map(m=>[m.접수번호,m]));
  return X.apply.filter(a=>a.상태!=='해지').map(a=>{const m=by[a.접수번호]||{},d=json(m.자료),site=X.tasks.find(t=>t.접수번호===a.접수번호&&t.종류==='기본 홈페이지'&&t.결과물링크);
-  return Object.assign({addr:a.주소,cat:a.업종},d,{id:a.접수번호,name:d.shop||a.가게이름,consentAt:m.동의시각||'',cert:m.등록증||'',prog:json(m.진행),ours:ours(),site:d.site||(site?site.결과물링크:''),link:a.현황키?location.origin+'/me/map/?k='+a.현황키:''})})}
+  return Object.assign({addr:a.주소,cat:a.업종},d,{id:a.접수번호,name:d.shop||a.가게이름,consentAt:m.동의시각||'',agreedAt:(X.joins||[]).filter(j=>j.접수번호===a.접수번호&&j.대행위임==='동의').map(j=>j.가입시각).pop()||'',cert:m.등록증||'',prog:json(m.진행),ours:ours(),site:d.site||(site?site.결과물링크:''),link:a.현황키?location.origin+'/me/map/?k='+a.현황키:''})})}
 function demo(){return X.apply.slice(-12).map((a,i)=>({접수번호:a.접수번호,동의시각:i%4?G.addDays(T,-i)+' 10:00':'',등록증:i%4?'https://drive.google.com/':'',자료:i%4?JSON.stringify({addr:'경기 성남시 분당구 예시로 '+(i+1),cat:a.업종,tel:i%2?'0311234567':'01012345678',hours:Object.fromEntries(G.DAYS.map((d,j)=>[d[0],j===6?null:['09:00','19:00']])),items:[{n:'대표 상품',p:'5000'}],naverId:'sample',gmail:'sample@example.com',slot:'평일 오후'}):'{}',진행:JSON.stringify(i%3===2?Object.fromEntries(G.MAPS.map(m=>[m.k,{st:i%2?'완료':'심사 중',at:G.addDays(T,-1),next:i%2?'':G.addDays(T,i-7)}])):{})}))}
 /* ctx = {el, apply, tasks, demo, call, bg, toast, today, live} */
 window.GNMapAdmin={async draw(ctx){X=ctx;T=ctx.today;
@@ -53,7 +53,7 @@ const msg=(s,k)=>`<details class="c" open><summary>사장님께 보낼 카톡</s
 /* 단계 하나의 속: 할 일 → 여는 화면 → 붙여 넣을 내용 → 카톡 → 끝냈다는 버튼 */
 function body(s,x,F){const p=(s.prog||{})[cm]||{},mi=G.missing(s,cm),C=x.copy?F.map((f,i)=>[f,i]).filter(y=>x.copy==='all'?y[0][0]!=='사장님 네이버 ID':x.copy.includes(y[0][0])):[],who=x.msg==='위임'?'naver':x.msg==='구글초대'?'google':'';
  return `<ul>${x.do.map(d=>`<li>${esc(d)}</li>`).join('')}</ul>
- ${x.id==='find'?found(s):''}
+ ${x.id==='find'?found(s):x.id==='data'&&cm!=='tmap'?found(s,1):''}
  ${x.id==='data'?`<div class="wn">아직 없는 것: <b>${esc(mi.join(', '))}</b></div>`:''}
  ${x.link||(x.cert&&/^https:/.test(s.cert))?`<div class="row">${x.link?`<a class="btn" href="${esc(x.link[1])}" target="_blank" rel="noopener">${esc(x.link[0])}</a>`:''}${x.cert&&/^https:/.test(s.cert)?`<a class="btn" href="${esc(s.cert)}" target="_blank" rel="noopener">사업자등록증 보기</a>`:''}</div>`:''}
  ${C.length?`<div style="margin:6px 0">${C.map(y=>fd(...y)).join('')}</div>`:''}
