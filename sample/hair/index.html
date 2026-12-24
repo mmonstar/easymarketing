@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>열두가닥 | 가게나와 미용실 샘플 홈페이지</title>
+<meta name="description" content="가게나와가 만든 미용실 샘플 홈페이지입니다. 가상의 가게입니다.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%234B0F23'/%3E%3Cg fill='none' stroke-width='4'%3E%3Cpath d='M-2 12Q8 20 16 12T34 10' stroke='%23C76B35'/%3E%3Cpath d='M-2 18Q8 26 16 18T34 16' stroke='%23DDA39B'/%3E%3Cpath d='M-2 24Q8 32 16 24T34 22' stroke='%23DDBB7B'/%3E%3C/g%3E%3C/svg%3E">
+<link rel="preload" href="fonts/title-600.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<p class="notice">가게나와 샘플 홈페이지입니다. 가상의 가게라 예약과 전화는 연결되지 않아요.</p>
+
+<header>
+  <div class="wrap">
+    <a class="logo" href="#top">열두가닥</a>
+    <nav aria-label="메뉴">
+      <a href="#price">시술과 가격</a>
+      <a href="#color">염색 색상</a>
+      <a href="#style">스타일</a>
+      <a href="#visit">오시는 길</a>
+    </nav>
+    <button class="btn small" type="button" data-book>예약하기</button>
+  </div>
+</header>
+
+<main>
+  <section class="hero" id="top">
+    <div class="wrap">
+      <div class="copy">
+        <h1>말리기만 해도<br>모양이 잡히는 머리</h1>
+        <p>모발이 자라는 방향부터 보고 자릅니다.<br>커트, 펌, 염색 모두 예약제로 한 분씩 맡아요.</p>
+        <div class="btns">
+          <button class="btn" type="button" data-book>예약하기</button>
+          <a class="btn light" href="#price">가격 보기</a>
+        </div>
+      </div>
+      <img src="img/hero.jpg" alt="어깨 위로 찰랑이는 C컬 단발머리">
+    </div>
+  </section>
+
+  <section class="price" id="price">
+    <div class="wrap">
+      <div class="intro">
+        <h2>시술과 가격</h2>
+        <p>상담하고 나서 금액이 달라지면 시작하기 전에 먼저 말씀드려요.</p>
+        <img src="img/cut.jpg" alt="젖은 머리를 빗으로 잡고 가위로 자르는 손" loading="lazy">
+      </div>
+      <div class="list">
+        <div class="group">
+          <h3>커트</h3>
+          <ul>
+            <li><span>여성 커트</span><span class="time">50분</span><strong>35,000원</strong></li>
+            <li><span>남성 커트</span><span class="time">40분</span><strong>25,000원</strong></li>
+            <li><span>중고등학생 커트</span><span class="time">40분</span><strong>20,000원</strong></li>
+            <li><span>앞머리 커트</span><span class="time">10분</span><strong>5,000원</strong></li>
+          </ul>
+        </div>
+        <div class="group">
+          <h3>펌</h3>
+          <ul>
+            <li><span>디지털 펌</span><span class="time">3시간</span><strong>130,000원부터</strong></li>
+            <li><span>볼륨 매직</span><span class="time">3시간</span><strong>150,000원부터</strong></li>
+            <li><span>뿌리 펌</span><span class="time">1시간 30분</span><strong>70,000원</strong></li>
+          </ul>
+        </div>
+        <div class="group">
+          <h3>염색</h3>
+          <ul>
+            <li><span>전체 염색</span><span class="time">2시간</span><strong>90,000원부터</strong></li>
+            <li><span>뿌리 염색</span><span class="time">1시간 30분</span><strong>60,000원</strong></li>
+          </ul>
+        </div>
+        <div class="group">
+          <h3>케어</h3>
+          <ul>
+            <li><span>모발 클리닉</span><span class="time">40분</span><strong>50,000원</strong></li>
+            <li><span>두피 스케일링</span><span class="time">40분</span><strong>45,000원</strong></li>
+          </ul>
+        </div>
+        <p class="note">펌과 염색은 어깨 아래 기장 20,000원, 가슴 아래 기장 40,000원이 더해져요.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="color" id="color">
+    <div class="wrap">
+      <h2>염색 색상 열두 가지</h2>
+      <p>숫자가 클수록 밝은 색이에요. 9번부터는 탈색을 먼저 해야 색이 제대로 나와요.</p>
+      <ul class="swatches">
+        <li><img src="img/hair-blueblack.svg" alt="블루 블랙 색 머리카락 견본" width="160" height="520"><b>3</b><span>블루<br>블랙</span></li>
+        <li><img src="img/hair-darkchoco.svg" alt="다크 초코 색 머리카락 견본" width="160" height="520"><b>4</b><span>다크<br>초코</span></li>
+        <li><img src="img/hair-natural.svg" alt="내추럴 브라운 색 머리카락 견본" width="160" height="520"><b>5</b><span>내추럴<br>브라운</span></li>
+        <li><img src="img/hair-ashbrown.svg" alt="애쉬 브라운 색 머리카락 견본" width="160" height="520"><b>6</b><span>애쉬<br>브라운</span></li>
+        <li><img src="img/hair-wine.svg" alt="와인 레드 색 머리카락 견본" width="160" height="520"><b>6</b><span>와인<br>레드</span></li>
+        <li><img src="img/hair-cherry.svg" alt="체리 브라운 색 머리카락 견본" width="160" height="520"><b>7</b><span>체리<br>브라운</span></li>
+        <li><img src="img/hair-khaki.svg" alt="카키 브라운 색 머리카락 견본" width="160" height="520"><b>7</b><span>카키<br>브라운</span></li>
+        <li><img src="img/hair-milk.svg" alt="밀크 브라운 색 머리카락 견본" width="160" height="520"><b>8</b><span>밀크<br>브라운</span></li>
+        <li><img src="img/hair-copper.svg" alt="코퍼 오렌지 색 머리카락 견본" width="160" height="520"><b>8</b><span>코퍼<br>오렌지</span></li>
+        <li><img src="img/hair-rosegold.svg" alt="로즈 골드 색 머리카락 견본" width="160" height="520"><b>9</b><span>로즈<br>골드</span></li>
+        <li><img src="img/hair-honey.svg" alt="허니 베이지 색 머리카락 견본" width="160" height="520"><b>10</b><span>허니<br>베이지</span></li>
+        <li><img src="img/hair-silver.svg" alt="실버 애쉬 색 머리카락 견본" width="160" height="520"><b>11</b><span>실버<br>애쉬</span></li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="looks" id="style">
+    <div class="wrap">
+      <h2>요즘 많이 하시는 머리</h2>
+      <div class="grid">
+        <figure><img src="img/wave.jpg" alt="등까지 내려오는 굵은 웨이브 머리" style="object-position:50% 50%" loading="lazy"><figcaption><h3>굵은 웨이브</h3><p>디지털 펌, 3시간</p></figcaption></figure>
+        <figure><img src="img/twoblock.jpg" alt="빗과 숱가위로 다듬는 짧은 옆머리" style="object-position:50% 40%" loading="lazy"><figcaption><h3>남성 투블럭</h3><p>남성 커트, 40분</p></figcaption></figure>
+        <figure><img src="img/bob.jpg" alt="턱선에 맞춘 일자 단발 뒷모습" style="object-position:50% 50%" loading="lazy"><figcaption><h3>일자 단발</h3><p>여성 커트, 50분</p></figcaption></figure>
+        <figure><img src="img/layered.jpg" alt="바람에 날리는 층이 있는 곱슬머리" style="object-position:50% 40%" loading="lazy"><figcaption><h3>레이어드 펌</h3><p>디지털 펌, 3시간</p></figcaption></figure>
+      </div>
+    </div>
+  </section>
+
+  <section class="first">
+    <div class="wrap">
+      <img src="img/shampoo.jpg" alt="샴푸대에 누워 머리를 감는 손님" loading="lazy">
+      <div>
+        <h2>처음 오시면<br>이렇게 해 드려요</h2>
+        <ol>
+          <li><h3>먼저 10분 이야기해요</h3><p>평소 어떻게 말리고 묶는지 듣고, 어울리는 길이를 함께 정해요.</p></li>
+          <li><h3>한 분만 맡아서 시술해요</h3><p>같은 시간에 다른 손님을 받지 않아 중간에 기다릴 일이 없어요.</p></li>
+          <li><h3>집에서 말리는 법을 알려 드려요</h3><p>드라이어를 어느 쪽에서 대면 되는지 거울 앞에서 같이 해 봐요.</p></li>
+        </ol>
+      </div>
+    </div>
+  </section>
+
+  <section class="visit" id="visit">
+    <div class="wrap">
+      <div>
+        <h2>영업시간과 오시는 길</h2>
+        <dl>
+          <div><dt>평일</dt><dd>오전 10시부터 저녁 8시까지</dd></div>
+          <div><dt>주말</dt><dd>오전 10시부터 저녁 6시까지</dd></div>
+          <div><dt>쉬는 날</dt><dd>매주 화요일</dd></div>
+          <div><dt>주소</dt><dd>서울시 샘플구 열두가닥로 12, 1층</dd></div>
+          <div><dt>전화</dt><dd>02-000-0000</dd></div>
+          <div><dt>주차</dt><dd>건물 뒤 2대, 시술하는 동안 무료</dd></div>
+        </dl>
+        <button class="btn" type="button" data-book>예약하기</button>
+      </div>
+      <img src="img/interior.jpg" alt="와인색 의자 세 개와 긴 거울이 있는 미용실 내부" loading="lazy">
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <strong class="logo">열두가닥</strong>
+    <p>가게나와가 만든 샘플 홈페이지입니다. 상호, 주소, 전화번호, 가격은 모두 지어낸 내용이고 사진은 예시 이미지예요.</p>
+  </div>
+</footer>
+
+<dialog id="book" aria-labelledby="book-title">
+  <h3 id="book-title">여기서 예약으로 이어져요</h3>
+  <p>실제 홈페이지에서는 네이버 예약, 카카오톡, 전화 가운데 사장님이 고른 곳으로 연결돼요. 지금은 샘플이라 예약되지 않아요.</p>
+  <button class="btn" type="button" data-close>닫기</button>
+</dialog>
+
+<script>
+{
+  const book = document.getElementById('book');
+  document.querySelectorAll('[data-book]').forEach(b => b.addEventListener('click', () => book.showModal()));
+  book.querySelector('[data-close]').addEventListener('click', () => book.close());
+  // 창 바깥(어두운 부분)을 눌러도 닫힘
+  book.addEventListener('click', e => { if (e.target === book) book.close(); });
+}
+</script>
+</body>
+</html>
