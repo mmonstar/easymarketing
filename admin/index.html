@@ -197,7 +197,7 @@ function demoData(){
  const t=today();let seed=7;const R=n=>{seed=(seed*9301+49297)%233280;return Math.floor(seed/233280*n)};
  const N1=['나와','동네','골목','햇살','바른','정든','고소한','큰손','소문난','두번째'],N2=['반찬','떡집','방앗간','꽃집','빵집','분식','세무회계','정육점','과일가게','국밥','공방','카페'],DG=['망원동','서판교','정자동','수내동','운중동','백현동','합정동','성수동','연남동','삼평동'];
  const apply=[],tasks=[],pays=[],sent=[],reqs=[];let tn=0,pn=0,sn=0,rn=0;
- const T=(a,kind,stage,due,title)=>tasks.push({작업번호:'T-'+String(++tn).padStart(4,'0'),접수번호:a.접수번호,가게이름:a.가게이름,종류:kind,제목:title||'',단계:stage,마감일:due,결과물링크:stage==='넘김 완료'&&kind!=='주간 리포트'?'https://gagenawa.oposs.workers.dev/store/2ndmill/':'',메모:'',완료일:stage==='넘김 완료'?due:''});
+ const T=(a,kind,stage,due,title)=>tasks.push({작업번호:'T-'+String(++tn).padStart(4,'0'),접수번호:a.접수번호,가게이름:a.가게이름,종류:kind,제목:title||'',단계:stage,마감일:due,결과물링크:stage==='넘김 완료'&&kind!=='주간 리포트'?'https://gagenawa.co.kr/store/2ndmill/':'',메모:'',완료일:stage==='넘김 완료'?due:''});
  const S=(a,kind,when,text)=>sent.push({번호:'S-'+String(++sn).padStart(4,'0'),보낸시각:when,접수번호:a.접수번호,가게이름:a.가게이름,종류:kind,내용:text});
  for(let i=0;i<80;i++){
   const ago=80-i+R(3),d0=addD(t,-ago),r=R(100);

@@ -89,7 +89,9 @@ async function store(url, env, ctx) {
 
 // 검색 사이트에 알리기: sitemap.xml·robots.txt, 그리고 새로 공개한 홈페이지를 하루 한 번 IndexNow(빙·네이버 등)로 보냄. 무료.
 // INDEXNOW는 비밀값이 아니라 같은 이름의 .txt로 누구나 볼 수 있어야 하는 확인용 글자입니다.
-const INDEXNOW = 'gb1c07a03e0978944292057e87dda4546', ORIGIN = 'https://gagenawa.oposs.workers.dev';
+const INDEXNOW = 'gb1c07a03e0978944292057e87dda4546', ORIGIN = 'https://gagenawa.co.kr';
+// 저장된 주소가 옛 주소여도 지금 쓰는 주소로 알림
+const at = u => ORIGIN + u.slice(u.indexOf('/store/'));
 async function openPages() {
   const r = await (await fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: 'pages' }) })).json();
   return r.ok ? r.pages : [];
@@ -98,21 +100,31 @@ const text = (s, type) => new Response(s, { headers: { 'Content-Type': type + ';
 async function sitemap() {
   try {
     const L = await openPages();
-    return text('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + L.map(p => '<url><loc>' + p.url + '</loc>' + (/^\d{4}-\d\d-\d\d$/.test(p.done) ? '<lastmod>' + p.done + '</lastmod>' : '') + '</url>\n').join('') + '</urlset>\n', 'application/xml');
+    return text('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + L.map(p => '<url><loc>' + at(p.url) + '</loc>' + (/^\d{4}-\d\d-\d\d$/.test(p.done) ? '<lastmod>' + p.done + '</lastmod>' : '') + '</url>\n').join('') + '</urlset>\n', 'application/xml');
   } catch (e) { return new Response('', { status: 503 }); }
 }
 async function ping(now) {
   const from = new Date(now + 9 * 36e5 - 864e5).toISOString().slice(0, 10); // 한국 날짜로 어제부터
-  const urlList = (await openPages()).filter(p => p.done >= from).map(p => p.url);
+  const urlList = (await openPages()).filter(p => p.done >= from).map(p => at(p.url));
   if (!urlList.length) return;
   const r = await fetch('https://api.indexnow.org/indexnow', { method: 'POST', headers: { 'Content-Type': 'application/json; charset=utf-8' }, body: JSON.stringify({ host: new URL(ORIGIN).host, key: INDEXNOW, keyLocation: ORIGIN + '/' + INDEXNOW + '.txt', urlList }) });
   console.log('IndexNow', r.status, urlList.length);
+}
+
+// 공식 주소는 gagenawa.co.kr 하나(2026-12-24 대표). 옛 주소와 www로 화면을 열면 같은 화면의 새 주소로 보냄. /api·/kakao는 옛 주소에서도 그대로 받음.
+const OLD = ['gagenawa.oposs.workers.dev', 'www.gagenawa.co.kr', 'gagenawa.pages.dev'];
+function move(url) {
+  const to = ORIGIN + url.pathname + url.search;
+  // 이 휴대폰에 저장된 '내 가게' 열쇠는 주소마다 따로라, 옛 주소에서 꺼내 새 주소로 함께 가져감
+  if (/^\/me\/?$/.test(url.pathname) && !url.searchParams.has('k')) return new Response(`<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="robots" content="noindex"><title>가게나와</title><script>var k='',q=new URLSearchParams(location.search);try{k=localStorage.getItem('gn_me')||''}catch(e){}if(/^[0-9a-f]{12}$/.test(k))q.set('k',k);q=q.toString();location.replace('${ORIGIN}/me/'+(q?'?'+q:'')+location.hash)</script><a href="${ORIGIN}/me/">내 가게로 가기</a></html>`, { headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' } });
+  return new Response(null, { status: 301, headers: { Location: to, 'Cache-Control': 'max-age=3600' } });
 }
 
 export default {
   async scheduled(event, env, ctx) { ctx.waitUntil(ping(event.scheduledTime)); },
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
+    if ((OLD.includes(url.hostname) || (url.hostname === 'gagenawa.co.kr' && url.protocol === 'http:')) && /^(GET|HEAD)$/.test(request.method) && !/^\/(api|kakao|assets)(\/|$)/.test(url.pathname)) return move(url);
     if (url.pathname.startsWith('/assets/video/')) return video(request, env);
     if (url.pathname === '/api/tmap') return tmap(request, env);
     if (url.pathname === '/sitemap.xml') return sitemap();
