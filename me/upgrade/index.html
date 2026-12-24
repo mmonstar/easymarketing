@@ -43,7 +43,7 @@ section{padding-block:clamp(48px,7vw,84px)}.yel{background:var(--y);border-block
 .shotb{position:relative;display:block;width:100%;border:var(--b);border-radius:16px 16px 0 0;padding:0;background:#fff;overflow:hidden;cursor:pointer}
 .shotb img{width:100%;aspect-ratio:16/10;object-fit:cover;object-position:top}.soon img{filter:saturate(.75)}
 .shotb em{position:absolute;left:12px;top:12px;font-style:normal;font-weight:900;font-size:16px;background:var(--y);border:2px solid var(--ink);border-radius:9px;padding:2px 12px}.shotb em.w8{background:#fff}
-.ph{display:grid;place-items:center;aspect-ratio:16/10;background:var(--soft)}.ph svg{width:38%;height:auto}.pk .ph{aspect-ratio:8/5;border-bottom:var(--b)}.shotb:disabled{cursor:default}.pk{display:flex;flex-direction:column;justify-content:flex-start}.form .steps h3{margin-top:0}
+.ph{display:grid;place-items:center;aspect-ratio:16/10;background:var(--soft)}.ph svg{width:38%;height:auto}.shotb:disabled{cursor:default}.form .steps h3{margin-top:0}
 .cap{border:var(--b);border-top:0;border-radius:0 0 16px 16px;background:#fff;padding:16px 18px 18px;flex:1;display:grid;gap:6px;align-content:start}
 .cap p{color:var(--sub);font-size:17px}.cap div{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
 .how{display:grid;grid-template-columns:repeat(3,1fr);gap:0;margin-top:30px;border:var(--b);border-radius:16px;background:#fff;overflow:hidden}
@@ -53,13 +53,12 @@ section{padding-block:clamp(48px,7vw,84px)}.yel{background:var(--y);border-block
 .stick{position:sticky;bottom:0;background:#fff;border-top:var(--b);padding:12px 0 14px;z-index:5}.stick .btn{width:100%}
 /* 양식 */
 .top{background:var(--y);border-bottom:var(--b);padding:12px 0 16px}.top p{font-weight:700;font-size:17px}
-.bar{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:8px}.bar i{height:12px;border:2px solid var(--ink);border-radius:6px;background:#fff}.bar i.on{background:var(--ink)}
+.bar{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:8px}.bar i{height:12px;border:2px solid var(--ink);border-radius:6px;background:#fff}.bar i.on{background:var(--ink)}
 .form{padding-block:28px 48px}.form h3{margin:32px 0 10px}
 .chips{display:flex;flex-wrap:wrap;gap:9px}
 .chip{border:2px solid var(--ink);background:#fff;border-radius:12px;min-height:54px;padding:8px 16px;font-weight:700;cursor:pointer;text-align:left}
-[aria-pressed=true]{background:var(--y);box-shadow:inset 0 0 0 2px var(--ink)}.chip[aria-pressed=true]::before,.pk[aria-pressed=true] b::before{content:"✓ ";font-weight:900}
-.pks{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin-top:18px}
-.pk{border:var(--b);border-radius:14px;background:#fff;padding:0;overflow:hidden;cursor:pointer;text-align:left}.pk img{width:100%;aspect-ratio:8/5;object-fit:cover;object-position:top;border-bottom:var(--b)}.pk b{display:block;padding:9px 12px;font-size:18px;line-height:1.35}.pk.any{grid-column:1/-1}
+[aria-pressed=true]{background:var(--y);box-shadow:inset 0 0 0 2px var(--ink)}.chip[aria-pressed=true]::before{content:"✓ ";font-weight:900}
+.ex{background:var(--soft);border-radius:12px;padding:12px 16px;margin-top:10px}.ex b{font-size:17px}.ex p{font-size:20px;font-weight:700}
 label.f{display:block;font-weight:900;margin-top:24px;font-size:20px}label.f small{display:block;font-weight:400;font-size:17px;color:var(--sub)}
 input[type=text],input[type=tel],input[type=url],textarea{display:block;width:100%;min-height:56px;border:2px solid var(--ink);border-radius:12px;background:#fff;padding:10px 14px;margin-top:8px}textarea{min-height:124px;resize:vertical}
 ::placeholder{color:#707070;opacity:1}
@@ -103,23 +102,24 @@ const post=b=>fetch(GN_API,{method:'POST',headers:{'Content-Type':'text/plain;ch
 // 샘플. 공개해도 되는 시안이 오면 ready:true 와 pc·m(전체 화면 그림), url 을 넣음. ready가 아니면 '준비하고 있어요'로 보임
 const A='/assets/sample/';
 const SAM=[
- {id:'ramen',type:'라멘집',name:'라멘집 홈페이지',img:A+'home/ramen-top.jpg',ready:true,pc:A+'home/ramen-pc.jpg',m:A+'home/ramen-m.jpg',url:'/sample/ramen/',d:'큰 사진으로 대표 메뉴부터 보여 줘요. 음식점에 잘 맞아요.'},
- {id:'law',type:'법률사무소',name:'법률사무소 홈페이지',ico:'menu',d:'하는 일과 상담 방법을 차례로 보여 줘요. 믿음이 중요한 사무소에 잘 맞아요.'},
- {id:'hair',type:'미용실',name:'미용실 홈페이지',img:A+'home/hair-top.jpg',ready:true,pc:A+'home/hair-pc.jpg',m:A+'home/hair-m.jpg',url:'/sample/hair/',d:'스타일 사진과 시술 가격, 예약 버튼을 앞에 둬요.'},
- {id:'banchan',type:'반찬가게',name:'반찬가게 홈페이지',img:A+'home/banchan-top.jpg',ready:true,pc:A+'home/banchan-pc.jpg',m:A+'home/banchan-m.jpg',url:'/sample/banchan/',d:'오늘의 반찬과 가격, 주문 전화를 앞에 둬요.'}];
+ {id:'ramen',type:'라멘집',name:'라멘집 홈페이지',img:A+'home/ramen-top.jpg',ready:true,pc:A+'home/ramen-pc.jpg',m:A+'home/ramen-m.jpg',url:'/sample/ramen/',d:'큰 사진으로 대표 메뉴부터 보이게 만들었어요.'},
+ {id:'law',type:'법률사무소',name:'법률사무소 홈페이지',ico:'menu',d:'하는 일과 상담 방법을 차례로 보여 줘요.'},
+ {id:'hair',type:'미용실',name:'미용실 홈페이지',img:A+'home/hair-top.jpg',ready:true,pc:A+'home/hair-pc.jpg',m:A+'home/hair-m.jpg',url:'/sample/hair/',d:'스타일 사진과 시술 가격, 예약 버튼을 앞에 뒀어요.'},
+ {id:'banchan',type:'반찬가게',name:'반찬가게 홈페이지',img:A+'home/banchan-top.jpg',ready:true,pc:A+'home/banchan-pc.jpg',m:A+'home/banchan-m.jpg',url:'/sample/banchan/',d:'오늘의 반찬과 가격, 주문 전화를 앞에 뒀어요.'}];
 SAM.sort((a,b)=>!!b.ready-!!a.ready); // 볼 수 있는 샘플부터
 const DUE=14; // 첫 화면을 보여 드리는 날: 신청 뒤 며칠
 let STORE={name:'내 가게',ad:'',tel:'',hr:'',kind:'그 밖의 가게'},sentAt='',state='load',busy=0;
-const kindOf=c=>/미용|헤어|네일|이발|바버/.test(c)?'미용실':/반찬/.test(c)?'반찬가게':/법률|변호|세무|회계|노무|법무|사무소|부동산|중개/.test(c)?'사무소·전문직':/음식|식당|한식|일식|중식|양식|분식|카페|커피|주점|술집|치킨|피자|라멘|국밥|고기|횟집/.test(c)?'음식점':'그 밖의 가게';
+const kindOf=c=>/미용|헤어|네일|이발|바버/.test(c)?'미용실':/반찬/.test(c)?'반찬가게':/방앗간|기름|떡|제분/.test(c)?'방앗간·기름집':/법률|변호|세무|회계|노무|법무|사무소|부동산|중개/.test(c)?'사무소·전문직':/음식|식당|한식|일식|중식|양식|분식|카페|커피|주점|술집|치킨|피자|라멘|국밥|고기|횟집/.test(c)?'음식점':'그 밖의 가게';
 const DAYS=[['mon','월'],['tue','화'],['wed','수'],['thu','목'],['fri','금'],['sat','토'],['sun','일']];
 function hoursText(h){if(!h)return '';const g=[];let p=null;for(const [d,n] of DAYS){const v=Array.isArray(h[d])?h[d].join('~'):'';if(v&&p&&p.v===v)p.b=n;else if(v)g.push(p={v,a:n});else p=null}return g.map(x=>x.a+(x.b?'~'+x.b:'')+' '+x.v).join(', ')}
 // 업종마다 다르게 여쭤보는 것
 const KIND={
- '음식점':{m:'대표 메뉴와 가격',ph:'예) 돈코츠라멘 9,000원\n교자 5,000원',good:['매일 직접 끓여요','국산 재료를 써요','혼자 와도 편해요','단체 자리가 있어요','포장돼요','오래된 가게예요'],q:'손님은 어떻게 오시나요?',a:['바로 방문','전화 예약','네이버 예약','배달','포장']},
- '반찬가게':{m:'대표 반찬과 가격',ph:'예) 콩 두부조림 5,000원\n멸치볶음 6,000원',good:['매일 아침 만들어요','국산 재료를 써요','덜 짜게 만들어요','제사 음식 해요','단체 도시락 해요','오래된 가게예요'],q:'손님은 어떻게 사 가시나요?',a:['가게에서 바로','전화 주문','배달','택배','하루 전 예약']},
- '미용실':{m:'시술과 가격',ph:'예) 커트 20,000원\n펌 80,000원부터',good:['1:1로 봐 드려요','상한 머리를 잘 다뤄요','남자 머리도 잘해요','아이 머리도 해요','늦게까지 열어요','오래된 단골이 많아요'],q:'예약은 어떻게 받으시나요?',a:['전화','네이버 예약','카톡','예약 없이 방문']},
- '사무소·전문직':{m:'하는 일과 상담 비용',ph:'예) 계약서 검토 10만 원부터\n부동산 상담',good:['경력이 길어요','직접 상담해요','빠르게 답해요','비용을 먼저 알려 드려요','주말 상담돼요','온라인 상담돼요'],q:'상담은 어떻게 하시나요?',a:['전화','방문','이메일','온라인','예약 필수']},
- '그 밖의 가게':{m:'대표 상품과 가격',ph:'예) 참기름 한 병 18,000원',good:['직접 만들어요','국산 재료를 써요','선물 포장돼요','수리도 해요','택배 보내요','오래된 가게예요'],q:'손님은 어떻게 사 가시나요?',a:['가게에서 바로','전화 주문','배달','택배','예약']}};
+ '음식점':{ex:['24시간 끓인 사골 국물','매일 아침 담그는 겉절이'],m:'대표 메뉴와 가격',ph:'예) 돈코츠라멘 9,000원\n교자 5,000원',good:['매일 직접 끓여요','국산 재료를 써요','혼자 와도 편해요','단체 자리가 있어요','포장돼요','오래된 가게예요'],q:'손님은 어떻게 오시나요?',a:['바로 방문','전화 예약','네이버 예약','배달','포장']},
+ '반찬가게':{ex:['매일 새벽에 무친 나물','국내산 고춧가루만 쓴 김치'],m:'대표 반찬과 가격',ph:'예) 콩 두부조림 5,000원\n멸치볶음 6,000원',good:['매일 아침 만들어요','국산 재료를 써요','덜 짜게 만들어요','제사 음식 해요','단체 도시락 해요','오래된 가게예요'],q:'손님은 어떻게 사 가시나요?',a:['가게에서 바로','전화 주문','배달','택배','하루 전 예약']},
+ '미용실':{ex:['20년 경력 원장이 직접 커트','한 번에 한 분만 예약'],m:'시술과 가격',ph:'예) 커트 20,000원\n펌 80,000원부터',good:['1:1로 봐 드려요','상한 머리를 잘 다뤄요','남자 머리도 잘해요','아이 머리도 해요','늦게까지 열어요','오래된 단골이 많아요'],q:'예약은 어떻게 받으시나요?',a:['전화','네이버 예약','카톡','예약 없이 방문']},
+ '사무소·전문직':{ex:['부동산 계약만 15년','첫 상담부터 직접 만나요'],m:'하는 일과 상담 비용',ph:'예) 계약서 검토 10만 원부터\n부동산 상담',good:['경력이 길어요','직접 상담해요','빠르게 답해요','비용을 먼저 알려 드려요','주말 상담돼요','온라인 상담돼요'],q:'상담은 어떻게 하시나요?',a:['전화','방문','이메일','온라인','예약 필수']},
+ '방앗간·기름집':{ex:['국내산 100% 참기름','3배 느린 저온압착'],m:'대표 상품과 가격',ph:'예) 참기름 한 병 18,000원\n들기름 한 병 16,000원',good:['국산 재료를 써요','주문받고 바로 짜요','가져온 깨도 짜 드려요','선물 포장돼요','택배 보내요','오래된 가게예요'],q:'손님은 어떻게 사 가시나요?',a:['가게에서 바로','전화 주문','배달','택배','예약']},
+ '그 밖의 가게':{ex:['주인이 직접 고른 물건만','동네에서 25년째 한자리'],m:'대표 상품과 가격',ph:'예) 참기름 한 병 18,000원',good:['직접 만들어요','국산 재료를 써요','선물 포장돼요','수리도 해요','택배 보내요','오래된 가게예요'],q:'손님은 어떻게 사 가시나요?',a:['가게에서 바로','전화 주문','배달','택배','예약']}};
 const I={front:'<path d="M14 34h56v36H14z" fill="#fff"/><path d="M10 20h64l4 14H6z" fill="#d6135f"/><path d="M22 44h16v26H22zM46 44h18v14H46z" fill="#ffe14d"/>',
  in:'<path d="M10 14h64v56H10z" fill="#fff"/><path d="M18 28h48M18 44h48"/><path d="M22 18h8v10h-8zM36 20h10v8H36zM52 17h8v11h-8zM24 34h12v10H24zM46 33h9v11h-9z" fill="#ffe14d"/><path d="M14 54h56v16H14z" fill="#d6135f"/>',
  item:'<ellipse cx="42" cy="60" rx="32" ry="9" fill="#fff"/><path d="M16 42h52c0 14-10 22-26 22S16 56 16 42z" fill="#d6135f"/><path d="M20 42c2-12 12-16 22-16s20 4 22 16z" fill="#ffe14d"/>',
@@ -128,9 +128,9 @@ const I={front:'<path d="M14 34h56v36H14z" fill="#fff"/><path d="M10 20h64l4 14H
 const pic=s=>s.img?`<img src="${s.img}" alt="">`:`<span class="ph">${svg(s.ico)}</span>`;
 const svg=k=>`<svg viewBox="0 0 84 84" aria-hidden="true" fill="none" stroke="#111" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round">${I[k]}</svg>`;
 const SHOTS=[['front','가게 앞','간판이 다 보이게',4],['item','대표 상품','밝은 곳에서 가까이',8],['menu','메뉴판·가격표','글씨가 읽히게, 저희가 옮겨 적어요',6],['in','가게 안','불을 다 켜고 입구에서',4],['hand','일하는 모습','손이나 뒷모습만 나와도 좋아요',4]];
-const T=['원하는 홈페이지','사진','가게 이야기','확인하고 신청'];
+const T=['가게 사진','우리 가게 장점','확인하고 신청'],LAST=T.length-1;
 const KEY='gn_home_'+k,TH='gn_upth_';
-const fresh=()=>({step:0,sam:[],goal:[],later:[],kind:[STORE.kind],good:[],way:[],menu:'',say:'',tel:STORE.tel,hr:STORE.hr,dom:['추천해 주세요'],d1:'',ref:'',a1:false,a2:false}),live=x=>x.src?`<img src="${x.src}" alt="">`:'<span class="got">받은<br>사진</span>';
+const fresh=()=>({step:0,later:[],kind:[STORE.kind],good:[],way:[],menu:'',say:'',tel:STORE.tel,hr:STORE.hr,dom:['추천해 주세요'],d1:'',ref:'',a1:false,a2:false}),live=x=>x.src?`<img src="${x.src}" alt="">`:'<span class="got">받은<br>사진</span>';
 let S=fresh(),P={},sent=false,view='home',vs=null,vk='m';
 const fee='월 49,000원';
 
@@ -148,23 +148,21 @@ const HOME=()=>`<main>
  <div class="pic" role="img" aria-label="휴대폰으로 찍은 반찬 사진과 메모가 반찬가게 홈페이지로 바뀐 그림"><div class="win"><div class="url"><i></i><i></i><span>나와반찬.com</span></div><div class="mini"><img src="/assets/sample/banchan.jpg" alt=""><div><b>오늘 아침에 만든 반찬만 팝니다</b><span>전화로 주문</span><span>오시는 길</span></div></div></div>
  <div class="snap"><img src="/assets/sample/banchan.jpg" alt="">사장님이 찍은 사진</div><div class="memo">매일 아침 만들어요<br>제사 음식도 해요</div></div>
 </div></div></header>
-<section id="samples"><div class="w"><h2>이런 홈페이지를 만들어 드려요</h2><p class="why">${SAM.some(s=>s.ready)?'그림을 누르면 크게 볼 수 있어요. ':''}마음에 드는 것을 고르면 그 느낌으로 내 가게에 맞춰요.</p>
- <ul class="sam">${SAM.map(s=>`<li><button type="button" class="shotb ${s.ready?'':'soon'}" data-see="${s.id}" ${s.ready?'':'disabled'} aria-label="${s.name} 크게 보기">${pic(s)}<em class="${s.ready?'':'w8'}">${s.ready?s.type:'준비하고 있어요'}</em></button><div class="cap"><h3>${s.name}</h3><p>${s.d}</p><div>${s.ready?`<button type="button" class="btn s" data-see="${s.id}">크게 보기</button>`:''}<button type="button" class="btn s p" data-pick="${s.id}">이 느낌으로 신청</button></div></div></li>`).join('')}</ul></div></section>
-<section class="yel"><div class="w"><h2>사장님은 사진과 내용만 보내 주세요</h2><ol class="how"><li><b>1</b><h3>사장님이 보내요</h3><p>휴대폰으로 찍은 사진과 가게 자랑이면 충분해요.</p></li><li><b>2</b><h3>가게나와가 분석해요</h3><p>사진, 대표 상품, 손님이 많이 묻는 말, 지도 정보를 살펴봐요.</p></li><li><b>3</b><h3>먼저 보고 고쳐요</h3><p>${DUE}일 안에 첫 화면을 보여 드려요. 좋다고 하시면 손님에게 열어요.</p></li></ol></div></section>
+<section id="samples"><div class="w"><h2>이렇게 만들었어요</h2><p class="why">가게나와가 만든 샘플이에요. 사장님 홈페이지는 업종에 따라 가게나와 AI가 맞춤형으로 설정해 드려요.</p>
+ <ul class="sam">${SAM.map(s=>`<li><button type="button" class="shotb ${s.ready?'':'soon'}" data-see="${s.id}" ${s.ready?'':'disabled'} aria-label="${s.name} 크게 보기">${pic(s)}<em class="${s.ready?'':'w8'}">${s.ready?s.type:'준비하고 있어요'}</em></button><div class="cap"><h3>${s.name}</h3><p>${s.d}</p>${s.ready?`<div><button type="button" class="btn s" data-see="${s.id}">크게 보기</button></div>`:''}</div></li>`).join('')}</ul></div></section>
+<section class="yel"><div class="w"><h2>사진과 장점만 보내 주세요</h2><ol class="how"><li><b>1</b><h3>사진은 찍어서 쉽게</h3><p>휴대폰으로 찍어 그대로 올려 주세요. 사진이 없으면 샘플 사진을 만들어 드릴 수 있어요.</p></li><li><b>2</b><h3>우리 가게 장점은 글로</h3><p>예) 국내산 100% 참기름, 3배 느린 저온압착</p></li><li><b>3</b><h3>홈페이지는 맞춤형으로</h3><p>업종과 장점에 맞춰 가게나와 AI가 설정해요. ${DUE}일 안에 첫 화면을 보여 드려요.</p></li></ol></div></section>
 <section class="end"><div class="w fee"><div><h2 style="font-size:26px">홈페이지 만들기</h2><strong>${fee}</strong></div><ul><li>내 가게에 맞춘 새 디자인, 한 페이지 기준</li><li>우리가게.com 같은 내 주소 (주소 사는 비용은 별도)</li><li>부가세 별도, 합계 월 53,900원</li><li>요금은 첫 화면을 보고 좋다고 하신 날부터 시작돼요</li></ul></div></section>
 <div class="stick" id="hs" hidden><div class="w n">${CTA()}</div></div></main>`;
 
 const V=[
-()=>head('어떤 느낌이 마음에 드세요?','하나만 눌러 주세요. 업종이 달라도 괜찮아요.')+
- `<div class="pks">${SAM.map(s=>`<button type="button" class="pk" id="p-${s.id}" data-k="sam" data-one="1" data-v="${s.name}" aria-pressed="${S.sam.includes(s.name)}">${pic(s)}<b>${s.name}</b></button>`).join('')}<button type="button" class="pk any" id="p-any" data-k="sam" data-one="1" data-v="알아서 맞춰 주세요" aria-pressed="${S.sam.includes('알아서 맞춰 주세요')}"><b>알아서 맞춰 주세요</b></button></div>
- <h3>홈페이지로 무엇이 늘면 좋으세요? 두 개까지</h3>`+chips('goal',['전화 문의','가게 방문','예약','주문','단체·대량 주문','가게 소개']),
-()=>head('가게 사진을 보내 주세요','휴대폰으로 찍은 사진이면 돼요. 있는 것만 넣고 넘어가셔도 돼요.')+
+()=>head('가게 사진을 보내 주세요','휴대폰으로 찍어서 그대로 올려 주세요. 있는 것만 넣고 넘어가셔도 돼요.')+
  `<div class="shots">${SHOTS.map(([k,t,d,max])=>{const a=P[k]||[];return `<div class="shot">${svg(k)}<strong>${t}</strong><span>${d}</span><div class="pick">${a.map((x,i)=>`<figure>${live(x)}<button type="button" data-del="${k}" data-i="${i}" aria-label="${t} ${i+1}번째 사진 빼기"></button></figure>`).join('')}${a.length<max?`<label class="add ${a.length?'':'full'}">${a.length?'더 넣기':'사진 고르기'}<input type="file" id="f-${k}" accept="image/*" multiple data-p="${k}" data-max="${max}" aria-label="${t} 사진 고르기"></label>`:''}</div><p class="err" id="pe-${k}" role="alert"></p></div>`}).join('')}</div>
- <h3>사진이 부족하면</h3>`+chips('later',['나중에 카톡으로 보낼게요','찍는 법을 알려 주세요'],1),
-()=>{const k=KIND[S.kind[0]];return head('내 가게 이야기를 들려주세요','눌러서 고르고, 더 하실 말씀만 적어 주세요.')+
- `<h3>업종</h3>`+chips('kind',Object.keys(KIND),1)+`<h3>우리 가게 자랑</h3>`+chips('good',k.good)+
- area('say','꼭 알리고 싶은 말','예) 30년째 같은 자리에서 매일 새벽 5시에 만들어요','짧게 적으셔도 저희가 다듬어요.')+
- area('menu',k.m,k.ph,'메뉴판 사진을 보내셨으면 비워 두셔도 돼요.')+`<h3>${k.q}</h3>`+chips('way',k.a)},
+ <h3>사진이 없으세요?</h3><p class="why" style="margin:0 0 12px">가게나와가 샘플 사진을 만들어 드릴 수 있어요. 예시 사진이라고 표시하고, 나중에 진짜 사진을 보내 주시면 바꿔 드려요.</p>`+chips('later',['샘플 사진을 만들어 주세요','나중에 카톡으로 보낼게요','찍는 법을 알려 주세요']),
+()=>{const k=KIND[S.kind[0]];return head('우리 가게 장점을 써 주세요','짧게 쓰셔도 돼요. 가게나와 AI가 업종에 맞춰 홈페이지 글로 다듬어요.')+
+ `<h3>업종</h3>`+chips('kind',Object.keys(KIND),1)+
+ `<label class="f" for="say">우리 가게 장점</label><div class="ex"><b>이렇게 쓰시면 돼요</b>${k.ex.map(x=>`<p>${x}</p>`).join('')}</div><textarea id="say" data-f="say" maxlength="1500" placeholder="여기에 써 주세요">${esc(S.say)}</textarea>`+
+ `<h3>눌러서 더하기</h3>`+chips('good',k.good)+
+ area('menu',k.m,k.ph,'가격표 사진을 보내셨으면 비워 두셔도 돼요.')+`<h3>${k.q}</h3>`+chips('way',k.a)},
 ()=>head('확인하고 신청해 주세요','비어 있는 것은 가게나와가 카톡으로 다시 여쭤볼게요.')+
  `<dl>${rows().map(([t,v,g])=>`<div><dt>${t}</dt><dd class="${v?'':'no'}">${esc(v)||'아직 비어 있어요'}</dd>${g>=0?`<button type="button" data-go="${g}" aria-label="${t} 고치기">고치기</button>`:''}</div>`).join('')}</dl>
  <h3>손님에게 보일 정보</h3><p class="why">내 가게 카드에서 가져왔어요. 다르면 고쳐 주세요.</p>`+field('tel','전화번호','예) 031-000-0000','','tel')+field('hr','영업시간','예) 아침 10시부터 저녁 7시')+
@@ -174,8 +172,8 @@ const V=[
  `<h3>신청 전에 확인해 주세요</h3><label class="ok" for="a1"><input type="checkbox" id="a1" ${S.a1?'checked':''}><span>제가 써도 되는 사진이고, 내 가게 홈페이지에 넣어도 좋아요.</span></label>
  <label class="ok" for="a2"><input type="checkbox" id="a2" ${S.a2?'checked':''}><span>${fee}(부가세 별도, 합계 53,900원)과 주소 사는 비용이 따로 드는 것을 확인했어요. 요금은 첫 화면을 보고 제가 좋다고 한 날부터 시작돼요.</span></label><p class="err" id="aerr" role="alert"></p>`];
 const J=(...a)=>a.flat().filter(Boolean).join(', '),n=k=>(P[k]||[]).length;
-const rows=()=>[['내 가게',J(STORE.name,STORE.ad,S.kind[0]),-1],['원하는 느낌',J(S.sam),0],['바라는 것',J(S.goal),0],['사진',J(SHOTS.filter(x=>n(x[0])).map(x=>x[1]+' '+n(x[0])+'장'),S.later),1],['가게 자랑',J(S.good,S.say.trim()),2],[KIND[S.kind[0]].m,J(S.menu.trim().split('\n').filter(Boolean).join(' / '),!S.menu.trim()&&n('menu')&&'메뉴판 사진으로 받음'),2],[KIND[S.kind[0]].q.includes('예약')?'예약 방법':S.kind[0].includes('사무소')?'상담 방법':'손님이 오는 방법',J(S.way),2]];
-const FORM=()=>`<header class="top"><div class="w n"><p>${esc(STORE.name)} 사장님, 4단계 중 ${S.step+1}번째 ${T[S.step]}</p><div class="bar" aria-hidden="true">${T.map((_,i)=>`<i class="${i<=S.step?'on':''}"></i>`).join('')}</div></div></header><main class="w n form">${V[S.step]()}</main><div class="stick nav"><div class="w n"><button type="button" class="btn" id="back">이전</button><button type="button" class="btn p" id="next">${busy?'사진 올리는 중이에요':S.step===3?(sentAt?'고친 내용 보내기':'신청하기'):'다음'}</button></div></div>`;
+const rows=()=>[['내 가게',J(STORE.name,STORE.ad,S.kind[0]),-1],['사진',J(SHOTS.filter(x=>n(x[0])).map(x=>x[1]+' '+n(x[0])+'장'),S.later),0],['우리 가게 장점',J(S.say.trim().split('\n').filter(Boolean).join(' / '),S.good),1],[KIND[S.kind[0]].m,J(S.menu.trim().split('\n').filter(Boolean).join(' / '),!S.menu.trim()&&n('menu')&&'가격표 사진으로 받음'),1],[KIND[S.kind[0]].q.includes('예약')?'예약 방법':S.kind[0].includes('사무소')?'상담 방법':'손님이 오는 방법',J(S.way),1]];
+const FORM=()=>`<header class="top"><div class="w n"><p>${esc(STORE.name)} 사장님, ${T.length}단계 중 ${S.step+1}번째 ${T[S.step]}</p><div class="bar" aria-hidden="true">${T.map((_,i)=>`<i class="${i<=S.step?'on':''}"></i>`).join('')}</div></div></header><main class="w n form">${V[S.step]()}</main><div class="stick nav"><div class="w n"><button type="button" class="btn" id="back">이전</button><button type="button" class="btn p" id="next">${busy?'사진 올리는 중이에요':S.step===LAST?(sentAt?'고친 내용 보내기':'신청하기'):'다음'}</button></div></div>`;
 const dueText=()=>{const t=Date.parse(sentAt.slice(0,10)+'T00:00:00Z');if(!t)return '';const d=new Date(t+DUE*864e5);return `${d.getUTCMonth()+1}월 ${d.getUTCDate()}일까지 `};
 const DONE=()=>`<header class="top"><div class="w n"><p>${esc(STORE.name)} 사장님</p></div></header><main class="w n form"><h2 id="hd" tabindex="-1">신청을 잘 받았어요. 이제 장사에 집중하세요.</h2><p class="why">${dueText()}첫 화면을 카톡으로 보여 드릴게요.</p>
  <ol class="steps"><li class="now"><h3>신청 받음</h3><p>보내 주신 사진과 내용을 저장했어요.</p></li><li><h3>가게 분석</h3><p>사진과 상품, 손님이 묻는 말을 살펴봐요.</p></li><li><h3>첫 화면 보여 드리기</h3><p>다 되면 카톡으로 알려 드려요.</p></li><li><h3>고치기</h3><p>바꾸고 싶은 곳을 말씀해 주세요.</p></li><li><h3>손님에게 열기</h3><p>좋다고 하시면 내 주소로 열어요. 요금도 그날부터예요.</p></li></ol>
@@ -194,28 +192,27 @@ function keep(fn){const id=document.activeElement?.id,y=scrollY;fn();save();draw
 function see(id){vs=SAM.find(s=>s.id===id);vk=innerWidth>800?'pc':'m';show();dlg.showModal()}
 function show(){const s=vs;$('dt').textContent=s.name;$('vm').setAttribute('aria-pressed',vk==='m');$('vp').setAttribute('aria-pressed',vk==='pc');
  $('dv').innerHTML=`<img class="${vk}" src="${s[vk]}" alt="${s.name} 전체 화면">`;$('dv').scrollTop=0;
- $('df').innerHTML=(s.url?`<a class="btn s" href="${s.url}" target="_blank" rel="noopener">샘플 홈페이지 열기</a>`:'')+`<button type="button" class="btn s p" data-pick="${s.id}">이 느낌으로 신청</button>`}
-function pick(id){S.sam=[SAM.find(s=>s.id===id).name];S.step=sentAt?3:0;sent=false;save();if(dlg.open)dlg.close();if(location.hash==='#apply')route();else location.hash='apply'}
+ $('df').innerHTML=(s.url?`<a class="btn s" href="${s.url}" target="_blank" rel="noopener">샘플 홈페이지 열기</a>`:'')}
 function thumb(c){const t=document.createElement('canvas'),m=Math.min(c.width,c.height);t.width=t.height=160;t.getContext('2d').drawImage(c,(c.width-m)/2,(c.height-m)/2,m,m,0,0,160,160);return t.toDataURL('image/jpeg',.7)}
 function shrink(f){return new Promise((ok,no)=>{const im=new Image(),u=URL.createObjectURL(f);im.onload=()=>{const k=Math.min(1,1600/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);ok([c.toDataURL('image/jpeg',.82).split(',')[1],thumb(c)])};im.onerror=()=>{URL.revokeObjectURL(u);no()};im.src=u})}
 const goS=i=>{S.step=i;save();draw(true)};
 document.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
  if(busy&&(d.k||d.del||d.go||b.id==='back'||b.id==='next'))return;
- if(d.see)see(d.see);else if(d.pick)pick(d.pick);
+ if(d.see)see(d.see);
  else if(b.id==='vx')dlg.close();else if(b.id==='vm'||b.id==='vp'){vk=b.id==='vm'?'m':'pc';show()}
  else if(d.k)keep(()=>{let a=S[d.k];const v=d.v;
   if(d.k==='kind'){if(a[0]!==v){S.good=[];S.way=[]}a=[v]}
   else if(a.includes(v))a=a.filter(x=>x!==v);else a=d.one?[v]:[...a,v];
-  if(d.k==='goal')a=a.slice(-2);if(d.k==='dom'){if(!a.length)a=['추천해 주세요'];if(a[0]==='추천해 주세요')S.d1=''}
+  if(d.k==='dom'){if(!a.length)a=['추천해 주세요'];if(a[0]==='추천해 주세요')S.d1=''}
   S[d.k]=a});
  else if(d.del){const x=P[d.del][+d.i];keep(()=>P[d.del].splice(+d.i,1));try{localStorage.removeItem(TH+x.id)}catch(e){}post({action:'upDrop',kind:d.del,id:x.id}).catch(()=>{})}
  else if(b.id==='retry'){state='load';draw();load()}
  else if(d.go)goS(+d.go);
  else if(b.id==='back'){if(S.step)goS(S.step-1);else location.hash='home'}
- else if(b.id==='next'){if(S.step<3)return goS(S.step+1);
+ else if(b.id==='next'){if(S.step<LAST)return goS(S.step+1);
   const m=!S.a1?'a1':!S.a2?'a2':'';if(m){$('aerr').textContent=m==='a1'?'사진을 써도 되는지 표시해 주세요.':'요금을 확인했는지 표시해 주세요.';$(m).focus();return}
   send()}
- else if(b.id==='again'){sent=false;S.step=3;draw(true)}
+ else if(b.id==='again'){sent=false;S.step=LAST;draw(true)}
 });
 dlg.addEventListener('click',e=>{if(e.target===dlg)dlg.close()});
 app.addEventListener('input',e=>{const t=e.target;if(t.dataset.f){S[t.dataset.f]=t.value;save()}else if(t.id==='a1'||t.id==='a2'){S[t.id]=t.checked;$('aerr').textContent='';save()}});
@@ -237,11 +234,11 @@ async function load(){
  let r;try{r=await post({action:'upGet'})}catch(e){state='off';return draw()}
  if(!r.ok){state='bad';return draw()}
  const hr=hoursText(r.hours)||r.hr||'';STORE={name:r.name,ad:r.addr||'',tel:r.tel||'',hr:J(hr,r.closed&&(/쉼|쉬|휴/.test(r.closed)?r.closed:r.closed+' 쉼')),kind:kindOf(r.cat||'')};
- const pre=S.sam;S=fresh();let d=null;try{d=JSON.parse(localStorage.getItem(KEY))}catch(e){}
- if(d&&Array.isArray(d.goal))S={...S,...d};else if(r.data)S={...S,...Object.fromEntries(Object.entries(r.data).filter(([a,v])=>a in S&&v.length)),step:3};
- if(pre.length)S.sam=pre;if(!KIND[S.kind[0]])S.kind=[STORE.kind];
+ S=fresh();let d=null;try{d=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+ if(d&&Array.isArray(d.good))S={...S,...d};else if(r.data)S={...S,...Object.fromEntries(Object.entries(r.data).filter(([a,v])=>a in S&&v.length)),step:LAST};
+ S.step=Math.min(S.step|0,LAST);if(!KIND[S.kind[0]])S.kind=[STORE.kind];
  for(const x in r.photos)P[x]=r.photos[x].map(id=>{let src='';try{src=localStorage.getItem(TH+id)||''}catch(e){}return {id,src}});
- sentAt=r.sentAt||'';sent=!!sentAt&&!(d&&d.goal);state='ok';if(view==='apply')draw(true);else draw()}
+ sentAt=r.sentAt||'';sent=!!sentAt&&!(d&&d.good);state='ok';if(view==='apply')draw(true);else draw()}
 route();load();
 }
 </script>
