@@ -129,7 +129,8 @@ const I={front:'<path d="M14 34h56v36H14z" fill="#fff"/><path d="M10 20h64l4 14H
  menu:'<path d="M20 10h44v64H20z" fill="#fff"/><path d="M28 22h28" stroke-width="5" stroke="#d6135f"/><path d="M28 36h16M50 36h6M28 48h16M50 48h6M28 60h16M50 60h6"/>'};
 const pic=s=>s.img?`<img src="${s.img}" alt="">`:`<span class="ph">${svg(s.ico)}</span>`;
 const svg=k=>`<svg viewBox="0 0 84 84" aria-hidden="true" fill="none" stroke="#111" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round">${I[k]}</svg>`;
-const SHOTS=[['front','가게 앞','간판이 다 보이게',4],['in','가게 안','불을 다 켜고 입구에서',4],['item','대표 상품','밝은 곳에서 가까이',8],['menu','메뉴판·가격표','글씨가 읽히게, 저희가 옮겨 적어요',6],['hand','일하는 모습','손이나 뒷모습만 나와도 좋아요',4]],MUST=['front','in']; // MUST: 꼭 있어야 신청되는 사진
+const SHOTS=[['front','가게 앞','간판이 다 보이게',4],['in','가게 안','불을 다 켜고 입구에서',4],['item','대표 상품','밝은 곳에서 가까이',8],['menu','메뉴판·가격표','글씨가 읽히게, 저희가 옮겨 적어요',6],['hand','일하는 모습','손이나 뒷모습만 나와도 좋아요',4]],MUST=['front','in'], // MUST: 꼭 있어야 신청되는 사진
+ KK='사진은 카톡으로 보냈어요'; // 고르면 사진 없이도 신청돼요
 const T=['가게 사진','우리 가게 장점','확인하고 신청'],LAST=T.length-1;
 const KEY='gn_home_'+k,TH='gn_upth_';
 const fresh=()=>({step:0,later:[],kind:[STORE.kind],good:[],way:[],menu:'',say:'',tel:STORE.tel,hr:STORE.hr,dom:['추천해 주세요'],d1:'',ref:'',a1:false,a2:false}),live=x=>x.src?`<img src="${x.src}" alt="">`:'<span class="got">받은<br>사진</span>';
@@ -159,6 +160,7 @@ const HOME=()=>`<main>
 const V=[
 ()=>head('가게 사진을 찍어서 올려 주세요','가게 앞과 가게 안 사진은 꼭 필요해요. 휴대폰으로 찍어서 그대로 올리시면 가게나와가 예쁘게 보정해 드려요.')+
  `<div class="ba"><figure><img src="${A}fix-before.jpg" alt="어둡게 찍힌 가게 안 사진"><figcaption>어둡게 찍힌 예시</figcaption></figure><figure><img src="${A}fix-after.jpg" alt="같은 사진을 밝고 깨끗하게 보정한 모습"><figcaption>보정한 예시</figcaption></figure></div>`+
+ `<div class="chips" style="margin:22px 0"><button type="button" class="chip" id="b-kk" data-k="later" data-v="${KK}" aria-pressed="${S.later.includes(KK)}">${KK}</button></div>`+
  `<div class="shots">${SHOTS.map(([k,t,d,max])=>{const a=P[k]||[];return `<div class="shot">${svg(k)}<strong>${t}${MUST.includes(k)?' <em>꼭 필요해요</em>':''}</strong><span>${a.length?'보정한 모습이에요. 원본도 함께 보관해요.':d}</span><div class="pick">${a.map((x,i)=>`<figure>${live(x)}<button type="button" data-del="${k}" data-i="${i}" aria-label="${t} ${i+1}번째 사진 빼기"></button></figure>`).join('')}${a.length<max?`<label class="add ${a.length?'':'full'}">${a.length?'더 넣기':'사진 고르기'}<input type="file" id="f-${k}" accept="image/*" multiple data-p="${k}" data-max="${max}" aria-label="${t} 사진 고르기"></label>`:''}</div><p class="err" id="pe-${k}" role="alert"></p></div>`}).join('')}</div>
  <h3>상품 사진이 없으세요?</h3><p class="why" style="margin:0 0 12px">가게나와가 샘플 사진을 만들어 드릴 수 있어요. 예시 사진이라고 표시하고, 나중에 진짜 사진을 보내 주시면 바꿔 드려요.</p>`+chips('later',['상품 샘플 사진을 만들어 주세요','찍는 법을 알려 주세요']),
 ()=>{const k=KIND[S.kind[0]];return head('우리 가게 장점을 써 주세요','짧게 쓰셔도 돼요. 가게나와 AI가 업종에 맞춰 홈페이지 글로 다듬어요.')+
@@ -198,7 +200,7 @@ function show(){const s=vs;$('dt').textContent=s.name;$('vm').setAttribute('aria
 function thumb(c){const t=document.createElement('canvas'),m=Math.min(c.width,c.height);t.width=t.height=240;t.getContext('2d').drawImage(c,(c.width-m)/2,(c.height-m)/2,m,m,0,0,240,240);return t}
 function shrink(f,kind){return new Promise((ok,no)=>{const im=new Image(),u=URL.createObjectURL(f);im.onload=()=>{const k=Math.min(1,1600/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);ok([c.toDataURL('image/jpeg',.82).split(',')[1],GNPhoto.fix(thumb(c),GNPhoto.tone(S.kind[0],kind)).toDataURL('image/jpeg',.75)])};im.onerror=()=>{URL.revokeObjectURL(u);no()};im.src=u})}
 // 꼭 필요한 사진이 빠졌으면 그 자리로 데려감
-function needPic(){const k=MUST.find(k=>!n(k));if(!k)return false;if(S.step)goS(0);$('pe-'+k).textContent=SHOTS.find(x=>x[0]===k)[1]+' 사진을 올려 주세요.';$('f-'+k).focus({preventScroll:true});$('f-'+k).closest('.shot').scrollIntoView({block:'center'});return true}
+function needPic(){if(S.later.includes(KK))return false;const k=MUST.find(k=>!n(k));if(!k)return false;if(S.step)goS(0);$('pe-'+k).textContent=SHOTS.find(x=>x[0]===k)[1]+' 사진을 올려 주세요.';$('f-'+k).focus({preventScroll:true});$('f-'+k).closest('.shot').scrollIntoView({block:'center'});return true}
 const goS=i=>{S.step=i;save();draw(true)};
 document.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
  if(busy&&(d.k||d.del||d.go||b.id==='back'||b.id==='next'))return;
