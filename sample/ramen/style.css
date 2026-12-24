@@ -382,3 +382,9 @@ h1,h2{letter-spacing:-.025em}
 .bar2{grid-template-columns:minmax(0,1fr)}
 .ing li{animation:none!important}
 @media(max-width:700px){.tops{grid-template-columns:1fr 1fr}}
+.favs .jp{margin-bottom:14px}
+.noren span{font-family:"Yuji Boku",serif}
+.brand{font-family:"Zen Antique","Song Myung",serif}
+.seat{font-size:18px;line-height:1.65;margin-top:14px;max-width:36em}.near .seat{margin-bottom:28px}
+.draft b{font-weight:700}
+.draft{background:#FFE27A;color:#14161C;font-size:18px;padding-block:12px}
