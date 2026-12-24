@@ -785,7 +785,7 @@ function login_(d) {
 // 카카오: KAKAO_REST(REST API 키), 선택 KAKAO_SECRET(Client Secret). 문자: SOLAPI_KEY, SOLAPI_SECRET, SMS_FROM(등록한 발신번호)
 function prop_(k) { return PropertiesService.getScriptProperties().getProperty(k) || ''; }
 function smsOn_() { return !!(prop_('SOLAPI_KEY') && prop_('SOLAPI_SECRET') && prop_('SMS_FROM')); }
-function loginWays_() { return { ok: true, pin: true, kakao: prop_('KAKAO_REST') || '', sms: smsOn_() }; }
+function loginWays_() { return { ok: true, pin: true, kakao: '', sms: false }; } // 카카오·문자는 fetch_를 켠 뒤 prop_ 값으로
 function storesOf_(ids) {
   const apply = rows_(SHEET_APPLY);
   return ids.map(id => apply.filter(r => r['접수번호'] === id && r['상태'] !== '해지')[0]).filter(a => a && a['현황키']).map(a => ({ name: a['가게이름'], dong: a['동네'], k: a['현황키'] }));
@@ -798,9 +798,9 @@ function kakaoLogin_(d) {
   if (!throttle_('kkall', 300)) return { ok: false, error: '잠시 뒤 다시 해 주세요' };
   const p = { grant_type: 'authorization_code', client_id: rest, redirect_uri: d.redirect, code: String(d.code) };
   if (prop_('KAKAO_SECRET')) p.client_secret = prop_('KAKAO_SECRET');
-  const t = JSON.parse(UrlFetchApp.fetch('https://kauth.kakao.com/oauth/token', { method: 'post', payload: p, muteHttpExceptions: true }).getContentText() || '{}');
+  const t = JSON.parse(fetch_('https://kauth.kakao.com/oauth/token', { method: 'post', payload: p, muteHttpExceptions: true }).getContentText() || '{}');
   if (!t.access_token) return { ok: false, error: '카카오 로그인을 다시 해 주세요' };
-  const me = JSON.parse(UrlFetchApp.fetch('https://kapi.kakao.com/v2/user/me', { headers: { Authorization: 'Bearer ' + t.access_token }, muteHttpExceptions: true }).getContentText() || '{}');
+  const me = JSON.parse(fetch_('https://kapi.kakao.com/v2/user/me', { headers: { Authorization: 'Bearer ' + t.access_token }, muteHttpExceptions: true }).getContentText() || '{}');
   const kid = me.id ? String(me.id) : ''; if (!kid) return { ok: false, error: '카카오 로그인을 다시 해 주세요' };
   if (d.k) { // 연결
     const a = byKey_(d.k); if (!a) return { ok: false, error: '링크가 맞지 않아요' };
@@ -842,9 +842,13 @@ function solapi_(to, text) {
   try {
     const date = new Date().toISOString(), salt = Utilities.getUuid().replace(/-/g, '');
     const sig = Utilities.computeHmacSha256Signature(date + salt, prop_('SOLAPI_SECRET')).map(b => ('0' + (b & 255).toString(16)).slice(-2)).join('');
-    const res = UrlFetchApp.fetch('https://api.solapi.com/messages/v4/send', { method: 'post', contentType: 'application/json', muteHttpExceptions: true,
+    const res = fetch_('https://api.solapi.com/messages/v4/send', { method: 'post', contentType: 'application/json', muteHttpExceptions: true,
       headers: { Authorization: 'HMAC-SHA256 apiKey=' + prop_('SOLAPI_KEY') + ', date=' + date + ', salt=' + salt + ', signature=' + sig },
       payload: JSON.stringify({ message: { to: to, from: prop_('SMS_FROM').replace(/\D/g, ''), text: text } }) });
     return res.getResponseCode() < 300;
   } catch (x) { return false; }
 }
+
+// 외부 주소 호출(카카오·문자 업체). 이 기능을 켤 때 아래 줄을 Url Fetch 서비스 호출로 바꾸고
+// 대표 크롬에서 외부 요청 권한을 허용해야 함 (새 권한이 생기면 승인 전까지 웹 앱 전체가 멈출 수 있어 미리 넣지 않음)
+function fetch_(u, o) { throw new Error('준비 중'); }
