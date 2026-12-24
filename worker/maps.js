@@ -1,12 +1,12 @@
-// 지도등록과 홈페이지 업그레이드 양식 (Apps Script 버전 10과 같은 요청·응답)
+// 지도등록과 홈페이지 업그레이드 양식 (Apps Script 버전 17과 같은 요청·응답)
 import { gas, later } from './files.js';
 const MAP_KEYS = ['naver', 'kakao', 'google', 'tmap'];
 const MAP_STATES = ['', '심사 중', '인증 대기', '보류', '마무리', '완료'];
 const MAP_DUE = 7;
 const MAP_TEXT = { addr: 120, addr2: 60, zip: 10, tel: 20, cat: 40, closed: 60, parking: 100, way: 500, intro: 100, naverId: 40, gmail: 80, slot: 60, site: 200 };
 const UP_KINDS = { front: ['가게앞', 4], in: ['가게안', 4], item: ['대표상품', 8], hand: ['일하는모습', 4], logo: ['로고', 2], menu: ['메뉴판', 6], cap: ['참고화면', 3] };
-const UP_LIST = ['goal', 'site', 'mood', 'color', 'avoid', 'nophoto', 'menuHow', 'off', 'park', 'dom'];
-const UP_TEXT = { menu: 1500, tel: 40, hr: 200, d1: 200, ask: 1000 };
+const UP_LIST = ['goal', 'site', 'mood', 'color', 'avoid', 'nophoto', 'menuHow', 'off', 'park', 'dom', 'sam', 'later', 'kind', 'good', 'way'];
+const UP_TEXT = { menu: 1500, tel: 40, hr: 200, d1: 200, ask: 1000, say: 1500, ref: 300 };
 const s = (v, n = 200) => String(v == null ? '' : v).trim().slice(0, n);
 const err = error => ({ ok: false, error });
 const json = v => { try { return JSON.parse(v || '{}'); } catch (e) { return {}; } };
@@ -77,8 +77,10 @@ export async function mapUpdate(db, d, now) {
 }
 
 export async function upGet(db, a) {
-  const x = await upOf(db, a['접수번호']);
-  return { ok: true, name: a['가게이름'], addr: a['주소'] || a['동네'], products: a['대표상품'], sentAt: x ? x['보낸시각'] : '', data: x && x['보낸시각'] ? json(x['답변']) : null, photos: x ? json(x['사진']) : {} };
+  // 전화·영업시간은 지도등록 자료, 없으면 '홈페이지' 표 값으로 미리 채움
+  const id = a['접수번호'], [x, mr, h0] = await Promise.all([upOf(db, id), mapOf(db, id), db.prepare('SELECT * FROM homes WHERE "접수번호" = ?').bind(id).first()]);
+  const m = mr && mr['동의시각'] ? json(mr['자료']) : {}, h = h0 || {};
+  return { ok: true, name: a['가게이름'], addr: a['주소'] || a['동네'], cat: a['업종'], tel: m.tel || h['전화'] || '', hr: h['영업시간'] || '', closed: m.closed || h['쉬는날'] || '', hours: m.hours || null, products: a['대표상품'], sentAt: x ? x['보낸시각'] : '', data: x && x['보낸시각'] ? json(x['답변']) : null, photos: x ? json(x['사진']) : {} };
 }
 const upMake = (db, a, now) => db.prepare(`INSERT OR IGNORE INTO ups ("접수번호","가게이름","보낸시각","내용","답변","사진","폴더","최근수정") VALUES (?,?,'','','{}','{}','',?)`).bind(a['접수번호'], a['가게이름'], now()).run();
 export async function up(db, a, d, { env, now, throttle, taskAdd }) {
@@ -113,9 +115,9 @@ export async function up(db, a, d, { env, now, throttle, taskAdd }) {
   await later(db, 'text', { root: 'HOME', id, store: a['가게이름'], name: '고객 답변.txt', text: at + ' 받음\n\n' + text });
   const mine = () => db.prepare(`SELECT "작업번호","메모" FROM tasks WHERE "접수번호" = ? AND "종류" = '홈페이지 업그레이드' ORDER BY seq DESC LIMIT 1`).bind(id).first();
   let t = await mine();
-  if (!t) { await taskAdd(db, { items: [{ 접수번호: id, 가게이름: a['가게이름'], 종류: '홈페이지 업그레이드', 단계: '할 일', 마감일: new Date(Date.now() + (14 * 24 + 9) * 36e5).toISOString().slice(0, 10) }] }); t = await mine(); }
-  const memo = String(t['메모'] || '').split(' / ').filter(m => m && !m.includes('고객 양식 받음')).concat('고객 양식 받음 ' + at.slice(0, 10)).join(' / ');
+  if (!t) { await taskAdd(db, { items: [{ 접수번호: id, 가게이름: a['가게이름'], 종류: '홈페이지 업그레이드', 단계: '할 일', 마감일: new Date(Date.now() + (24 + 9) * 36e5).toISOString().slice(0, 10) }] }); t = await mine(); }
+  const memo = String(t['메모'] || '').split(' / ').filter(m => m && !m.includes('고객 양식 받음')).concat('고객 양식 받음 ' + at.slice(0, 10) + (d.fee ? ' (요금 안내 확인)' : '')).join(' / ');
   await db.prepare('UPDATE tasks SET "메모" = ?, "최근수정" = ? WHERE "작업번호" = ?').bind(memo, at, t['작업번호']).run();
-  await later(db, 'mail', { subject: '업그레이드 양식 ' + (again ? '고침' : '도착') + ': ' + a['가게이름'], body: id + '\n\n' + text + (x['폴더'] ? '\n\n사진 폴더: ' + x['폴더'] : '') });
-  return { ok: true };
+  await later(db, 'mail', { subject: '홈페이지 신청 ' + (again ? '고침' : '도착') + ': ' + a['가게이름'], body: id + '\n\n' + text + (x['폴더'] ? '\n\n사진 폴더: ' + x['폴더'] : '') });
+  return { ok: true, sentAt: at };
 }

@@ -1,5 +1,5 @@
 // 가게나와 신청·관리 서버 (Cloudflare Workers + D1)
-// 구글 Apps Script Code.gs 버전 16과 같은 요청·응답 형식. 사진·메일·시트 백업은 files.js, 지도등록·업그레이드 양식은 maps.js.
+// 구글 Apps Script Code.gs 버전 17과 같은 요청·응답 형식. 사진·메일·시트 백업은 files.js, 지도등록·업그레이드 양식은 maps.js.
 // 설정: ADMIN_KEY(비밀값), FILES_URL(Apps Script 주소), HOST(가게 홈페이지 주소)
 import { makePage, homeUpdate, page, openPages } from './pages.js';
 import { gas, later, flush, backup, importAll, compare } from './files.js';
@@ -47,7 +47,7 @@ async function byKey(db, k) {
 }
 function starter(id, store, addons) {
   const L = [['기본 홈페이지', day(), ''], ['지도 3곳 맞추기', day(7), '']];
-  if (/내 도메인|업그레이드/.test(addons)) L.push(['홈페이지 업그레이드', day(14), '']);
+  if (/내 도메인|업그레이드/.test(addons)) L.push(['홈페이지 업그레이드', day(1), '']);
   if (/쇼츠/.test(addons)) L.push(['쇼츠', day(4), '1편'], ['쇼츠', day(7), '2편']);
   return L.map(l => ({ 접수번호: id, 가게이름: store, 종류: l[0], 제목: l[2], 단계: '할 일', 마감일: l[1] }));
 }

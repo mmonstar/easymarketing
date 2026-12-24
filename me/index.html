@@ -140,10 +140,11 @@ function todo(r){const L=[];
  if(!(r.notes||[]).some(n=>n.사진수))L.push(['가게·상품 사진 보내기','req']);
  if(!L.length)return '';
  return `<div class="card"><h2>천천히 채워 주세요 ${L.length}개</h2><p class="muted" style="margin:0 0 6px">채워 주실수록 AI 검색에 더 잘 나와요. 시간 날 때 하나씩 해 주시면 돼요.</p>${L.map(x=>`<button type="button" class="btn" data-go="${x[1]}" style="width:100%;justify-content:space-between;margin-top:6px">${x[0]} <span>›</span></button>`).join('')}</div>`}
-// 홈페이지 업그레이드를 신청한 가게에만 보임
-function upCard(r){const u=r.upgrade;if(!u||!u.need||r.상태==='해지')return '';
- return u.sentAt?`<div class="card"><h2>홈페이지 업그레이드</h2><p style="margin:0">${md(u.sentAt.slice(0,10))}에 내용을 잘 받았어요. 먼저 만들어 본 화면을 카톡으로 보여 드릴게요.</p><div class="row"><a class="btn" href="upgrade/">보낸 내용 고치기</a></div></div>`
-  :`<div class="card"><h2>홈페이지 업그레이드</h2><p style="margin:0">새 홈페이지에 넣을 내용을 7가지만 알려 주세요. 대부분 눌러서 고르고, 가게 사진도 바로 올릴 수 있어요.</p><div class="row"><a class="btn p" href="upgrade/">알려 주러 가기</a></div></div>`}
+// 맞춤형 홈페이지: 신청 전에는 소개, 신청한 가게에는 진행 안내
+function upCard(r){const u=r.upgrade;if(!u||r.상태==='해지')return '';
+ if(!u.need&&!u.sentAt)return `<div class="card"><h2>내 가게를 더 잘 알리기</h2><p style="margin:0"><b>맞춤형 내 가게 홈페이지</b><br>사진과 우리 가게 장점을 보내 주시면 가게나와가 만들어 드려요. 월 49,000원이에요.</p><div class="row"><a class="btn p" href="upgrade/">샘플 보고 신청하기</a></div></div>`;
+ return u.sentAt?`<div class="card"><h2>맞춤형 내 가게 홈페이지</h2><p style="margin:0">${md(u.sentAt.slice(0,10))}에 내용을 잘 받았어요. 바로 만들고 있어요. 다 되면 카톡으로 알려 드릴게요.</p><div class="row"><a class="btn" href="upgrade/#apply">보낸 내용 고치기</a></div></div>`
+  :`<div class="card"><h2>맞춤형 내 가게 홈페이지</h2><p style="margin:0">새 홈페이지에 넣을 가게 사진과 우리 가게 장점을 알려 주세요. 올려 주신 사진은 가게나와가 예쁘게 보정해 드려요.</p><div class="row"><a class="btn p" href="upgrade/#apply">알려 주러 가기</a></div></div>`}
 function vHome(r){if(NEW)return `<div class="card" style="background:var(--soft)"><h2>신청 고맙습니다!</h2><p style="margin:0">이제 여기서 진행 상황을 보실 수 있어요. 오늘 안에 무료 홈페이지를 만들어 카톡으로 보내 드릴게요. 아래 탭은 천천히 둘러보셔도 돼요.</p></div>`+home(r);return home(r)}
 function home(r){
  const i=ORDER.indexOf(r.상태),n=dd(r.유료전환일),fee=r.월요금||19900;let now='';
