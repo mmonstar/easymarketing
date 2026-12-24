@@ -208,7 +208,7 @@ function demoData(){
   apply.push(a);
   const old=dd(d0),sg=n=>n<-6?'넘김 완료':STAGES[Math.max(0,Math.min(3,R(4)))];
   T(a,'기본 홈페이지',old<-2?'넘김 완료':sg(old),d0);T(a,'지도 3곳 맞추기',old<-9?'넘김 완료':sg(old+7),addD(d0,7));
-  if(has(a,'업그레이드'))T(a,'홈페이지 업그레이드',old<-16?'넘김 완료':STAGES[R(4)],addD(d0,14));
+  if(has(a,'업그레이드'))T(a,'홈페이지 업그레이드',old<-16?'넘김 완료':STAGES[R(4)],addD(d0,1));
   if(has(a,'쇼츠')){T(a,'쇼츠',old<-5?'넘김 완료':STAGES[R(4)],addD(d0,4),'1편');T(a,'쇼츠',old<-8?'넘김 완료':STAGES[R(4)],addD(d0,7),'2편')}
   if(st!=='새 신청')S(a,'접수 확인',a.접수시각,tmpl(a)['접수 확인']);
   if(st==='유료'){
