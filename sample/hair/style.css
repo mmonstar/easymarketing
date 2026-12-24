@@ -38,12 +38,11 @@ nav a:hover{color:var(--wine);text-decoration:underline;text-underline-offset:6p
 
 /* 첫 화면 */
 .hero{position:relative;overflow:hidden;padding:0 40px;background:var(--sky)}
-.hero::before{content:"";position:absolute;left:0;right:0;bottom:-80px;height:440px;background:url(img/strands.svg) 50% 0/cover no-repeat}
-.hero .wrap{position:relative;display:flex;gap:48px;padding:56px 0}
-.copy{flex:1;padding-top:8px}
+.art{position:absolute;top:0;left:calc(50% - 1300px);width:2600px;max-width:none;height:auto;border-radius:0}
+.hero .wrap{position:relative;min-height:688px;padding:56px 0}
+.copy{padding-top:8px}
 .copy p{margin:20px 0}
 .btns{display:flex;gap:12px}
-.hero img{flex:none;width:440px;height:576px;object-position:50% 70%}
 
 /* 가격 */
 .price .wrap{display:flex;gap:80px}
@@ -108,8 +107,8 @@ dialog .btn{width:100%}
 @media (max-width:1199.98px){
   h1{font-size:46px}
   h2{font-size:38px}
-  .hero::before{height:300px;bottom:-20px}
-  .hero img{width:300px;height:480px}
+  .art{left:calc(50% - 1110px);width:2080px}
+  .hero .wrap{min-height:592px}
   .price .wrap,.first .wrap,.visit .wrap{gap:40px}
   .intro{width:240px}
   .intro img{height:340px}
@@ -130,10 +129,9 @@ dialog .btn{width:100%}
   nav{order:3;width:100%;gap:0;justify-content:space-between;padding:6px 0 0}
   nav a{padding:6px 0}
   .hero{padding:0 20px}
-  .hero::before{bottom:0}
-  .hero .wrap{flex-direction:column;gap:32px;padding:32px 0 40px}
+  .art{top:auto;bottom:-43px;left:auto;right:-414px;width:1560px}
+  .hero .wrap{min-height:703px;padding:32px 0 0}
   .copy{padding-top:0}
-  .hero img{width:270px;height:360px;align-self:flex-end}
   .price .wrap{flex-direction:column}
   .intro{width:100%}
   .intro img{height:300px}
