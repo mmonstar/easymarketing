@@ -310,7 +310,7 @@ const secured = {
   reportList: (db, d) => reportList(db, d, { day }),
   reportMake: (db, d, env) => reportMake(db, d, { now, day, host: env.HOST }),
   reportSave: (db, d, env) => reportSave(db, d, { now, host: env.HOST }),
-  reportSend: (db, d) => reportSend(db, d, { now, insertSent: f => insert(db, 'sent', '번호', 'S-', 5, { 보낸시각: now(), ...f }) }),
+  reportSend: (db, d, env) => reportSend(db, d, { now, env, insertSent: f => insert(db, 'sent', '번호', 'S-', 5, { 보낸시각: now(), ...f }) }),
   async list(db, d) {
     // Claude 예약 작업(봇 키)에는 필요한 칸만: 성함·휴대폰·현황키·결제·가입 동의·보낸 카톡·카카오 구분값은 주지 않음 (처리방침 약속)
     const T = d.bot ? BOT_COLS : { apply: '*', notes: '*', tasks: '*', pays: '*', sent: '*', reqs: '*', ups: '*', joins: '*', cards: '*', exposes: '*', consents: '*', plans: '*', reports: '*', changes: '*' };

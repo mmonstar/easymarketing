@@ -83,7 +83,7 @@ const PHOTOS = {
   async del(id) { try { fs.unlinkSync(pf(id)); } catch (e) {} },
   async list() { return fs.readdirSync(PDIR).filter(f => /^L[px][0-9a-f]{32}\.jpg$/.test(f)).map(f => ({ id: f.slice(0, -4), at: fs.statSync(path.join(PDIR, f)).mtimeMs })); }
 };
-const env = { DB, ASSETS, PHOTOS, HOST: process.env.HOST, FILES_URL: process.env.FILES_URL, ADMIN_KEY: secret('ADMIN_KEY'), TMAP_KEY: secret('TMAP_KEY'), BOT_KEY: secret('BOT_KEY'), CLAUDE_FIRE_URL: secret('CLAUDE_FIRE_URL'), CLAUDE_FIRE_TOKEN: secret('CLAUDE_FIRE_TOKEN') };
+const env = { DB, ASSETS, PHOTOS, HOST: process.env.HOST, FILES_URL: process.env.FILES_URL, ADMIN_KEY: secret('ADMIN_KEY'), TMAP_KEY: secret('TMAP_KEY'), BOT_KEY: secret('BOT_KEY'), CLAUDE_FIRE_URL: secret('CLAUDE_FIRE_URL'), CLAUDE_FIRE_TOKEN: secret('CLAUDE_FIRE_TOKEN'), SOLAPI_KEY: secret('SOLAPI_KEY'), SOLAPI_SECRET: secret('SOLAPI_SECRET'), KAKAO_PFID: secret('KAKAO_PFID'), SMS_FROM: secret('SMS_FROM') };
 const pending = new Set();
 const ctx = { waitUntil(p) { const q = Promise.resolve(p).catch(e => console.error('뒤에서 하는 일', e)).finally(() => pending.delete(q)); pending.add(q); } };
 

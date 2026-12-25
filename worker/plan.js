@@ -1,3 +1,4 @@
+import { alimOn, alimSend, weeklyVars } from './alimtalk.js';
 import { isTest } from './pages.js';
 // 고객관리 플랜 (대표 확정 2026-12-25): 4주 계획, 주간 리포트, 바꿀 문장 전과 후, 카드 확인·검색 공개 동의
 // 리포트는 서버가 초안을 채우고 사람이 관리페이지에서 읽고 보냄. 숫자가 없으면 0이 아니라 '아직 세기 전'·'확인 중'.
@@ -210,15 +211,24 @@ export async function reportSave(db, d, { now, host }) {
   return { ok: true, body: b, state: need(b) };
 }
 // 관리자: 읽고 보내기. 숫자가 빈 리포트는 force 없이 멈춤. 보내면 '내 가게'에 보이고 보낸 내역에 남음
-export async function reportSend(db, d, { now, insertSent }) {
+export async function reportSend(db, d, { now, insertSent, env }) {
   const r = await db.prepare('SELECT * FROM reports WHERE "번호" = ?').bind(String(d.id)).first();
   if (!r) return err('그 리포트가 없어요');
   if (r['상태'] === '보냈어요') return err('이미 보냈어요');
   const b = J(r['내용'], {});
   if (need(b) === '확인 필요' && !d.force) return { ok: false, need: true, error: !b.ai ? '이번 주 AI 확인 결과가 없어요' : '방문 숫자가 비어 있어요. 숫자를 넣거나 \'확인 중\'으로 보내기를 눌러 주세요' };
+  // 알림톡이 켜져 있으면(심사·충전·대표 확인 뒤) 관리자가 읽고 누른 이때 자동으로 보냄. 꺼져 있거나 d.copy면 예전처럼 복사
+  let alim = false;
+  if (env && !d.copy && await alimOn(env, 'weekly')) {
+    const a = await db.prepare('SELECT * FROM apply WHERE "접수번호" = ?').bind(r['접수번호']).first();
+    const v = weeklyVars(a, b); if (b.test) v.가게이름 = '(시험) ' + v.가게이름;
+    const s = await alimSend(env, { kind: 'weekly', a, vars: v, ref: r['번호'], insertSent });
+    if (!s.ok) return { ok: false, alimFail: true, error: s.error + '. 카톡 글을 복사해서 보낼 수도 있어요' };
+    alim = true;
+  }
   await db.prepare(`UPDATE reports SET "상태" = '보냈어요', "보낸시각" = ?, "최근수정" = ? WHERE "번호" = ?`).bind(now(), now(), r['번호']).run();
-  await insertSent({ 접수번호: r['접수번호'], 가게이름: r['가게이름'], 종류: '주간 리포트 카톡', 내용: r['카톡'] });
-  return { ok: true, kakao: r['카톡'] };
+  if (!alim) await insertSent({ 접수번호: r['접수번호'], 가게이름: r['가게이름'], 종류: '주간 리포트 카톡', 내용: r['카톡'] });
+  return { ok: true, kakao: r['카톡'], alim };
 }
 // 관리자: 이번 주 월요일 리포트 목록 (무료 중이거나 이용 중인 가게)
 export async function reportList(db, d, { day }) {

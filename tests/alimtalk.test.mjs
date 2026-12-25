@@ -1,0 +1,62 @@
+// 알림톡 연결 시험 (밖으로 실제 요청은 보내지 않음). 실행: node tests/alimtalk.test.mjs
+import fs from 'node:fs';
+import assert from 'node:assert/strict';
+import { DatabaseSync } from 'node:sqlite';
+import { api } from '../worker/api.js';
+import { fill, KINDS, alimOn } from '../worker/alimtalk.js';
+const sql = new DatabaseSync(':memory:');
+sql.exec(fs.readFileSync(new URL('../worker/schema.sql', import.meta.url), 'utf8'));
+class St { constructor(q, a = []) { this.q = q; this.a = a; } bind(...a) { return new St(this.q, a.map(v => v === undefined ? null : typeof v === 'boolean' ? +v : v)); }
+  x() { const s = sql.prepare(this.q); if (s.columns().length) return { results: s.all(...this.a).map(r => ({ ...r })), meta: { changes: 0 } }; return { results: [], meta: { changes: Number(s.run(...this.a).changes) } }; }
+  async all() { return this.x(); } async run() { return this.x(); } async first() { return this.x().results[0] ?? null; } }
+const DB = { prepare: q => new St(q), async batch(L) { sql.exec('BEGIN'); try { const r = L.map(s => s.x()); sql.exec('COMMIT'); return r; } catch (e) { sql.exec('ROLLBACK'); throw e; } } };
+const env = { DB, ADMIN_KEY: 'admin-test' }, ctx = { waitUntil() {} };
+const call = d => api(JSON.stringify(d), env, ctx);
+let sent = []; globalThis.fetch = async (u, o) => { sent.push({ u, o }); return new Response(JSON.stringify(mode === 'fail' ? { failedMessageList: [{ statusCode: '3104', statusMessage: '템플릿 불일치' }], groupInfo: {} } : { failedMessageList: [], groupInfo: { groupId: 'G1' } }), { status: 200 }); };
+let mode = 'ok';
+sql.exec(`INSERT INTO meta(k,v) VALUES('live','1');
+INSERT INTO apply("접수번호","가게이름","동네","업종","사장님성함","휴대폰","상태","체험시작일","유료전환일","현황키") VALUES('GN-T-1','두번째방앗간판교본점참기름전문','판교동','방앗간','홍길동','01011112222','체험 중','2026-12-01','2027-01-01','aaaaaaaaaaaa');
+INSERT INTO reports("번호","접수번호","가게이름","주차","월요일","상태","내용","카톡") VALUES('RP-0001','GN-T-1','두번째방앗간',2,'2027-01-11','보낼 준비 됨','{"week":2,"monday":"2027-01-11","from":"2027-01-04","to":"2027-01-10","done":[{"t":"네이버·구글·카카오맵·티맵 영업시간을 모두 같은 시간으로 고쳤어요"}],"ai":{"hit":1,"of":5},"visits":{"state":"pending","view":18},"owner":{"t":"사진 보내기"}}','[가게나와] 글'),
+('RP-0002','GN-T-1','두번째방앗간',3,'2027-01-18','보낼 준비 됨','{"week":3,"monday":"2027-01-18","ai":{"hit":1,"of":5},"visits":{"state":"pending","view":3}}','[가게나와] 글3');`);
+
+// 글자 제한: 강조 내용 13자, 항목 23자, 헤더(#{주차}주차 결과예요) 16자
+const f = fill('weekly', { 주차: 2, 가게이름: '두번째방앗간판교본점참기름전문', 한일: 'x'.repeat(40), 나온수: 1, 방문: '18명', 다음할일: 'a', 기간: '1월 4일~1월 10일' }, 'aaaaaaaaaaaa');
+assert.equal([...f.variables['#{가게이름}']].length, 13); assert.equal([...f.variables['#{한일}']].length, 23); assert.ok(f.variables['#{한일}'].endsWith('…'));
+assert.equal(KINDS.weekly.vars.주차, 9); assert.equal(KINDS.weekly.vars.나온수, 9);
+assert.deepEqual(fill('ask', { 가게이름: 'a', 할일: '', 기한: 'b' }, 'aaaaaaaaaaaa').empty, ['할일']);
+
+// 1) 꺼져 있으면 예전처럼 복사 (밖으로 아무것도 안 나감)
+let r = await call({ action: 'reportSend', key: 'admin-test', id: 'RP-0001' });
+assert.ok(r.ok && !r.alim && r.kakao); assert.equal(sent.length, 0);
+// 2) 스위치만 켜고 열쇠가 없으면 여전히 꺼짐
+sql.exec(`UPDATE reports SET "상태" = '보낼 준비 됨' WHERE "번호" = 'RP-0001'; INSERT INTO meta(k,v) VALUES('alimtalk','1'), ('at_tpl','{"weekly":"KA01TPWEEKLY01"}')`);
+assert.equal(await alimOn(env, 'weekly'), null);
+// 3) 열쇠까지 있으면 읽고 누를 때 알림톡으로 (문자 대체 끔, 휴대폰 번호는 보낸 내역에 없음)
+Object.assign(env, { SOLAPI_KEY: 'k', SOLAPI_SECRET: 's', KAKAO_PFID: 'PF1' });
+r = await call({ action: 'reportSend', key: 'admin-test', id: 'RP-0001' });
+assert.ok(r.ok && r.alim, JSON.stringify(r)); assert.equal(sent.length, 1);
+const body = JSON.parse(sent[0].o.body).messages[0];
+assert.equal(sent[0].u, 'https://api.solapi.com/messages/v4/send-many/detail');
+assert.equal(body.kakaoOptions.disableSms, true); assert.equal(body.kakaoOptions.templateId, 'KA01TPWEEKLY01'); assert.equal(body.kakaoOptions.variables['#{키}'], 'aaaaaaaaaaaa');
+assert.match(sent[0].o.headers.Authorization, /^HMAC-SHA256 apiKey=k, date=\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ, salt=[0-9a-f]{32}, signature=[0-9a-f]{64}$/);
+const log = sql.prepare("SELECT * FROM sent").all();
+assert.ok(log.some(x => x['종류'] === '알림톡: 주간 결과')); assert.ok(!JSON.stringify(log).includes('01011112222'));
+// 4) 같은 안내는 두 번 안 나감
+sql.exec(`UPDATE reports SET "상태" = '보낼 준비 됨' WHERE "번호" = 'RP-0001'`);
+r = await call({ action: 'reportSend', key: 'admin-test', id: 'RP-0001' });
+assert.ok(!r.ok); assert.equal(sent.length, 1);
+// 5) 빈 칸(다음 할 일 없음)이면 보내지 않고 보낸 내역에 '보류'
+r = await call({ action: 'reportSend', key: 'admin-test', id: 'RP-0002' });
+assert.ok(!r.ok && r.alimFail); assert.equal(sent.length, 1);
+assert.ok(sql.prepare("SELECT * FROM sent").all().some(x => x['종류'] === '알림톡 보류: 주간 결과'));
+// 복사해서 보내기로 바꿀 수 있음
+r = await call({ action: 'reportSend', key: 'admin-test', id: 'RP-0002', copy: true });
+assert.ok(r.ok && !r.alim);
+// 6) 실패하면 '알림톡 실패'를 남기고 다시 보낼 수 있음
+sql.exec(`INSERT INTO reports("번호","접수번호","가게이름","주차","월요일","상태","내용","카톡") VALUES('RP-0003','GN-T-1','두번째방앗간',4,'2027-01-25','보낼 준비 됨','{"week":4,"monday":"2027-01-25","done":[{"t":"카드 소개를 고쳤어요"}],"ai":{"hit":2},"visits":{"view":5},"owner":{"t":"답 주기"}}','글4')`);
+mode = 'fail'; r = await call({ action: 'reportSend', key: 'admin-test', id: 'RP-0003' });
+assert.ok(!r.ok && /템플릿 불일치/.test(r.error));
+assert.equal(sql.prepare("SELECT \"상태\" AS s FROM reports WHERE \"번호\" = 'RP-0003'").get().s, '보낼 준비 됨');
+mode = 'ok'; r = await call({ action: 'reportSend', key: 'admin-test', id: 'RP-0003' });
+assert.ok(r.ok && r.alim);
+console.log('모두 통과');

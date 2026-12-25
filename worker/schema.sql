@@ -38,3 +38,6 @@ CREATE TABLE IF NOT EXISTS codes (seq INTEGER PRIMARY KEY AUTOINCREMENT, "접수
 
 -- 서버에 먼저 둔 사진(Lp/Lx 번호)과 드라이브로 옮긴 뒤의 번호 짝. 옛 링크(메일 등)가 드라이브 사진으로 이어지게 남김
 CREATE TABLE IF NOT EXISTS photos ("번호" TEXT PRIMARY KEY, "드라이브" TEXT, "주소" TEXT DEFAULT '', "옮긴시각" TEXT DEFAULT '');
+
+-- 알림톡 보낸 기록 (같은 안내가 두 번 나가지 않게, 키 = 종류:접수번호:리포트번호 등). 휴대폰 번호는 적지 않음
+CREATE TABLE IF NOT EXISTS alimtalk ("키" TEXT PRIMARY KEY, "접수번호" TEXT, "종류" TEXT, "상태" TEXT, "결과" TEXT DEFAULT '', "시각" TEXT);

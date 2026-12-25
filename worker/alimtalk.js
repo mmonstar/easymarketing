@@ -1,0 +1,86 @@
+// 카카오 알림톡 자동 발송 (솔라피). 기본은 꺼짐 (대표 12-25 "카톡 유료 서비스 승인되면 바로 자동으로 할거야").
+// 켜는 조건이 모두 맞아야 보냄: meta alimtalk='1', 서버 비밀값 SOLAPI_KEY·SOLAPI_SECRET·KAKAO_PFID(대표가 직접 넣음),
+// meta at_tpl에 심사 통과한 템플릿 번호({"weekly":"KA01TP..."}). 하나라도 없으면 지금처럼 복사해서 보냄.
+// 문구 원본: /mnt/project-files/customer-plan/20261225_알림톡_템플릿/알림톡_문구.md (아이템리스트형, 버튼 주소 /me/?k=#{키}, 문자 대체 발송 끔)
+// 무료 종료 안내는 알림톡으로 보내지 않음(카카오 심사 안내가 금지 예로 듦) → 여기에 없음.
+
+// 칸마다 글자 제한 (헤더 16, 강조 내용 13, 항목 내용 23). 앞뒤 고정 글자를 뺀 만큼만 넣고 넘치면 자름
+const H = 16, HL = 13, IT = 23, BODY = 40;
+const fit = (tpl, v) => tpl.length - ('#{' + v + '}').length; // 그 칸의 고정 글자 수
+export const KINDS = {
+  join: { name: '가입 완료', vars: { 가게이름: HL, 완료예정: IT - fit('#{완료예정}까지', '완료예정') } },
+  first: { name: '첫 점검 결과', vars: { 가게이름: HL, 나온수: IT - fit('질문 5개 중 #{나온수}개에 나와요', '나온수'), 맞는수: IT - fit('4곳 중 #{맞는수}곳이 맞아요', '맞는수'), 다음할일: IT } },
+  card: { name: '카드 확인 부탁', vars: { 가게이름: HL, 영업시간: IT, 전화: IT, 대표상품: IT } },
+  weekly: { name: '주간 결과', vars: { 주차: H - fit('#{주차}주차 결과예요', '주차'), 가게이름: HL, 한일: IT, 나온수: IT - fit('질문 5개 중 #{나온수}개에 나와요', '나온수'), 방문: IT, 다음할일: IT, 기간: BODY } },
+  ask: { name: '사장님 확인 필요', vars: { 가게이름: HL, 할일: IT, 기한: IT } },
+  done: { name: '답변 처리 완료', vars: { 가게이름: HL, 요청내용: IT, 처리결과: IT } },
+  apply: { name: '신청 접수', vars: { 가게이름: HL, 서비스: IT, 다음안내: IT } },
+  made: { name: '신청하신 일 완성', vars: { 가게이름: HL, 서비스: IT, 완성일: IT } },
+};
+const cut = (v, n) => { const s = String(v == null ? '' : v).replace(/\s+/g, ' ').trim(); return [...s].length <= n ? s : [...s].slice(0, n - 1).join('') + '…'; };
+
+// 켜져 있는지와 그 종류의 템플릿 번호 (켜져 있지 않으면 null)
+export async function alimOn(env, kind) {
+  if (!env.SOLAPI_KEY || !env.SOLAPI_SECRET || !env.KAKAO_PFID || !KINDS[kind]) return null;
+  const m = Object.fromEntries((await env.DB.prepare("SELECT k, v FROM meta WHERE k IN ('alimtalk', 'at_tpl')").all()).results.map(x => [x.k, x.v]));
+  if (m.alimtalk !== '1') return null;
+  let t = {}; try { t = JSON.parse(m.at_tpl || '{}'); } catch (e) {}
+  return /^[\w-]{6,40}$/.test(t[kind] || '') ? t[kind] : null;
+}
+
+// 변수 채우기: 빈 칸이 있으면 보내지 않고 이유를 돌려줌
+export function fill(kind, vars, key) {
+  const K = KINDS[kind], out = {}, empty = [];
+  for (const [v, n] of Object.entries(K.vars)) { const x = cut(vars[v], n); if (!x) empty.push(v); out['#{' + v + '}'] = x; }
+  if (!/^[\w-]{8,64}$/.test(String(key || ''))) empty.push('키');
+  out['#{키}'] = String(key || '');
+  return { variables: out, empty };
+}
+
+async function sign(env) {
+  const date = new Date().toISOString().replace(/\.\d{3}Z$/, 'Z'), salt = [...crypto.getRandomValues(new Uint8Array(16))].map(b => b.toString(16).padStart(2, '0')).join('');
+  const k = await crypto.subtle.importKey('raw', new TextEncoder().encode(env.SOLAPI_SECRET), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+  const s = [...new Uint8Array(await crypto.subtle.sign('HMAC', k, new TextEncoder().encode(date + salt)))].map(b => b.toString(16).padStart(2, '0')).join('');
+  return `HMAC-SHA256 apiKey=${env.SOLAPI_KEY}, date=${date}, salt=${salt}, signature=${s}`;
+}
+
+// 보내기. ref는 같은 안내가 두 번 나가지 않게 하는 이름(예: 리포트 번호). 결과는 '보낸 내역'에 남김(휴대폰 번호는 적지 않음)
+// 돌려주는 값: {ok:true} 보냄 / {off:true} 꺼져 있음(복사해서 보내기) / {held:true} 빈 칸 / {dup:true} 이미 보냄 / {ok:false} 실패
+export async function alimSend(env, { kind, a, vars, ref, insertSent }) {
+  const db = env.DB, tpl = await alimOn(env, kind);
+  if (!tpl) return { ok: false, off: true };
+  const K = KINDS[kind], { variables, empty } = fill(kind, vars, a['현황키']), log = (종류, 내용) => insertSent({ 접수번호: a['접수번호'], 가게이름: a['가게이름'], 종류, 내용 });
+  if (empty.length) { await log('알림톡 보류: ' + K.name, '빈 칸이 있어 보내지 않았어요: ' + empty.join(', ')); return { ok: false, held: true, error: '빈 칸이 있어 보내지 않았어요: ' + empty.join(', ') }; }
+  const to = String(a['휴대폰'] || '').replace(/\D/g, '');
+  if (!/^01\d{8,9}$/.test(to)) { await log('알림톡 보류: ' + K.name, '휴대폰 번호가 맞지 않아요'); return { ok: false, held: true, error: '휴대폰 번호가 맞지 않아요' }; }
+  const key = kind + ':' + a['접수번호'] + ':' + String(ref || '');
+  const got = await db.prepare('INSERT OR IGNORE INTO alimtalk ("키","접수번호","종류","상태","시각") VALUES (?,?,?,?,?)').bind(key, a['접수번호'], kind, '보내는 중', new Date().toISOString()).run();
+  if (!got.meta.changes) return { ok: false, dup: true, error: '이미 보낸 안내예요' };
+  const shown = Object.entries(variables).filter(([k]) => k !== '#{키}').map(([k, v]) => k.slice(2, -1) + ': ' + v).join('\n');
+  let res, why = '';
+  try {
+    const r = await fetch('https://api.solapi.com/messages/v4/send-many/detail', { method: 'POST', headers: { Authorization: await sign(env), 'Content-Type': 'application/json' },
+      body: JSON.stringify({ messages: [{ to, ...(env.SMS_FROM ? { from: env.SMS_FROM } : {}), kakaoOptions: { pfId: env.KAKAO_PFID, templateId: tpl, variables, disableSms: true } }] }), signal: AbortSignal.timeout(15000) });
+    res = await r.json().catch(() => ({}));
+    if (!r.ok) why = res.errorMessage || res.errorCode || 'HTTP ' + r.status;
+    else if ((res.failedMessageList || []).length) why = res.failedMessageList.map(f => f.statusMessage || f.statusCode).join(', ');
+  } catch (e) { why = String(e.message || e).slice(0, 120); }
+  if (why) {
+    // 실패하면 다시 보낼 수 있게 이름을 바꿔 둠
+    await db.prepare('UPDATE alimtalk SET "키" = ?, "상태" = ?, "결과" = ? WHERE "키" = ?').bind(key + ':실패:' + Date.now(), '실패', why, key).run();
+    await log('알림톡 실패: ' + K.name, why + '\n' + shown);
+    return { ok: false, error: '알림톡을 못 보냈어요: ' + why };
+  }
+  await db.prepare('UPDATE alimtalk SET "상태" = ?, "결과" = ? WHERE "키" = ?').bind('접수됨', (res.groupInfo && res.groupInfo.groupId) || '', key).run();
+  await log('알림톡: ' + K.name, shown);
+  return { ok: true };
+}
+
+// 주간 리포트 내용 → 4번(주간 결과) 변수
+export function weeklyVars(a, b) {
+  const md = v => v ? +v.slice(5, 7) + '월 ' + +v.slice(8) + '일' : '';
+  const v = b.visits || {};
+  return { 주차: b.week, 가게이름: a['가게이름'], 한일: (b.done && b.done[0] && b.done[0].t) || '', 나온수: b.ai && b.ai.hit != null ? b.ai.hit : '',
+    방문: v.state === 'before' ? '1월 2일부터 세기 시작해요' : v.view != null ? v.view + '명이 카드를 봤어요' : '확인 중이에요',
+    다음할일: (b.owner && b.owner.t) || (Array.isArray(b.next) && b.next[0] && (b.next[0].t || b.next[0])) || '', 기간: b.from && b.to ? md(b.from) + '~' + md(b.to) : md(b.monday) };
+}
