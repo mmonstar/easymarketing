@@ -63,7 +63,7 @@ function cardBody(o, map) {
   const ph = o.photos || [], tel = o.tel ? o.tel.replace(/[^\d+]/g, '') : '';
   const pics = ph.length ? `<div class="ph n${Math.min(ph.length, 3)}">${ph.map((u, i) => `<img src="${esc(u)}" alt="${esc(o.n)} 사진 ${i + 1}" ${i ? 'loading="lazy"' : ''} referrerpolicy="no-referrer">`).join('')}</div>` : hero(o);
   const row = (ic, h) => h ? `<div class="ir"><i aria-hidden="true">${ic}</i><div>${h}</div></div>` : '';
-  const act = [tel && `<a href="tel:${esc(tel)}" data-ev="store_call"><i aria-hidden="true">📞</i>전화</a>`, `<a href="${esc(map)}" data-ev="store_map"><i aria-hidden="true">🧭</i>길찾기</a>`, o.shop && /^https:\/\//.test(o.shop) ? `<a href="${esc(o.shop)}" data-ev="store_order"><i aria-hidden="true">🛒</i>주문</a>` : '', `<a href="#" data-share><i aria-hidden="true">↗</i>공유</a>`].filter(Boolean).join('');
+  const act = [tel && `<a href="tel:${esc(tel)}" data-ev="store_call"><i aria-hidden="true">📞</i>전화</a>`, `<a href="${esc(map)}" data-ev="store_map"><i aria-hidden="true">🧭</i>길찾기</a>`, o.shop && /^https:\/\//.test(o.shop) ? (isOrder(o.shop) ? `<a href="${esc(o.shop)}" data-ev="store_order"><i aria-hidden="true">🛒</i>주문</a>` : `<a href="${esc(o.shop)}" data-ev="store_site"><i aria-hidden="true">🏠</i>홈페이지</a>`) : '', `<a href="#" data-share><i aria-hidden="true">↗</i>공유</a>`].filter(Boolean).join('');
   const mi = x => `<div class="mi"><span>${esc(x[0])}</span>${x[2] ? `<b>${esc(x[2])}</b>` : ''}</div>`, L = o.it || [];
   const it = L.length ? `<section class="mn"><h2>대표 상품</h2>${L.slice(0, 5).map(mi).join('')}${L.length > 5 ? `<details><summary>상품 ${L.length - 5}개 더 보기</summary>${L.slice(5).map(mi).join('')}</details>` : ''}</section>` : '';
   const fq = (o.fq || []).length ? `<section class="fq"><h2>손님이 자주 묻는 질문</h2>${o.fq.map((f, i) => `<details${i ? '' : ' open'}><summary>${esc(f[0])}</summary><p>${esc(f[1])}</p></details>`).join('')}</section>` : '';
@@ -88,12 +88,15 @@ const CARD_CSS = `body{margin:0;background:#f2f2f2;font:16px/1.6 "Noto Sans KR",
 
 // o: 가게 내용, k: 디자인(t1~t4, card), ok: 승인이 끝나 '확인 전' 띠를 없애고 검색에 나오게 할지, url: 이 페이지 주소
 // 방문 세기(고객관리 플랜 3번): 검색에 공개한 카드에서만, 2027-01-02 00:10(한국)부터 (처리방침 '7일 전' 안내에 맞춤). 광고 기능 끔.
-// 사장님 본인(내 가게에 저장된 키가 있거나 ?me)은 세지 않음. 전화·길찾기·주문 누름은 call·route·store_order
+// 사장님 본인(내 가게에 저장된 키가 있거나 ?me)은 세지 않음. 전화·길찾기·주문·홈페이지 누름은 store_call·store_map·store_order·store_site
 // 카드 방문 측정 시작일 (한국 시각 0시). 바꿀 때는 여기만 고침 (plan.js가 가져다 씀)
 export const MEASURE_DAY = '2027-01-02', START_AT = Date.parse(MEASURE_DAY + 'T00:10:00+09:00'); // 측정·가게나와 AI 켜는 시각
 export const GA_ID = 'G-ZJSXFFFZJG', GA_FROM = START_AT;
 export const gaTag = (now = Date.now()) => now < GA_FROM ? '' : `<script>(function(){try{if(localStorage.getItem('gn_me')||/[?&]me\\b/.test(location.search))return}catch(e){}var s=document.createElement('script');s.async=1;s.src='https://www.googletagmanager.com/gtag/js?id=${GA_ID}';document.head.appendChild(s);window.dataLayer=window.dataLayer||[];function g(){dataLayer.push(arguments)}window.gtag=g;g('js',new Date());g('config','${GA_ID}',{allow_google_signals:false,allow_ad_personalization_signals:false,store:location.pathname});document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('[data-ev]');if(a)g('event',a.getAttribute('data-ev'),{store:location.pathname,transport_type:'beacon'})})})()</script>`;
 // 화면과 AI가 읽는 정보(JSON-LD)의 질문은 같은 목록 (최대 6개). 가격은 '37,800원'처럼 숫자일 때만 price로
+// 주문을 받는 주소일 때만 '주문'(store_order), 그 밖의 가게 홈페이지는 '홈페이지'(store_site). 숫자가 부풀지 않게
+const ORDER_HOSTS = /(^|\.)(smartstore\.naver\.com|brand\.naver\.com|shopping\.naver\.com|baemin\.(com|me)|coupangeats\.com|yogiyo\.co\.kr|gift\.kakao\.com|store\.kakao\.com|order\.kakao\.com|shopping\.kakao\.com|11st\.co\.kr|gmarket\.co\.kr|coupang\.com|idus\.com|kurly\.com)$/i;
+export const isOrder = u => { try { return ORDER_HOSTS.test(new URL(u).hostname); } catch (e) { return false; } };
 const FQ_MAX = 6;
 const won = v => { const m = /^([\d,]+)\s*원$/.exec(String(v || '').trim()); return m ? { price: m[1].replace(/,/g, ''), priceCurrency: 'KRW' } : {}; };
 export function storePage(o, k, ok, url, test) {
