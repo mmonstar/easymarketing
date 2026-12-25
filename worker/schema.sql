@@ -33,3 +33,5 @@ CREATE TABLE IF NOT EXISTS plans (seq INTEGER PRIMARY KEY AUTOINCREMENT, "접수
 CREATE TABLE IF NOT EXISTS reports (seq INTEGER PRIMARY KEY AUTOINCREMENT, "번호" TEXT UNIQUE, "접수번호" TEXT, "가게이름" TEXT DEFAULT '', "주차" INTEGER, "월요일" TEXT, "상태" TEXT DEFAULT '초안', "내용" TEXT DEFAULT '{}', "카톡" TEXT DEFAULT '', "만든시각" TEXT DEFAULT '', "보낸시각" TEXT DEFAULT '', "최근수정" TEXT DEFAULT '', UNIQUE("접수번호","월요일"));
 CREATE TABLE IF NOT EXISTS changes (seq INTEGER PRIMARY KEY AUTOINCREMENT, "번호" TEXT UNIQUE, "접수번호" TEXT, "가게이름" TEXT DEFAULT '', "칸" TEXT, "지금" TEXT DEFAULT '', "바꿀문장" TEXT DEFAULT '', "이유" TEXT DEFAULT '', "사실" TEXT DEFAULT '', "사장님확인" TEXT DEFAULT '', "상태" TEXT DEFAULT '제안', "제안일" TEXT DEFAULT '', "바꾼날" TEXT DEFAULT '', "최근수정" TEXT DEFAULT '');
 CREATE INDEX IF NOT EXISTS changes_store ON changes("접수번호");
+-- 휴대폰 인증번호: 몇 분만 두고, 관리페이지에서 한 번 꺼내면 지움 (대표 '시간 맞춰 번호 받기' 2026-12-25)
+CREATE TABLE IF NOT EXISTS codes (seq INTEGER PRIMARY KEY AUTOINCREMENT, "접수번호" TEXT, "작업번호" TEXT, "번호" TEXT, exp INTEGER);
