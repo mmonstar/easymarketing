@@ -73,4 +73,11 @@ assert.match(sql.prepare('SELECT "사진" AS p FROM notes').get().p, /^https:\/\
 await flush(env);
 assert.equal(sql.prepare('SELECT "사진" AS p FROM notes').get().p, 'https://example.com/trial-photo');
 assert.equal(files.size, 0);
+// 8) 드라이브로 보내는 도중에 지운 사진은 드라이브에서도 지움
+const r4 = await call({ action: 'cardPhoto', k: 'aaaaaaaaaaaa', b: B }), get0 = PHOTOS.get;
+PHOTOS.get = async id => { const b = files.get(id); await call({ action: 'cardDrop', k: 'aaaaaaaaaaaa', id }); return b; };
+await sendPhoto(env, { id: r4.id, t: 'cards', key: 'GN-T-1', args: {}, from: r4.url }); PHOTOS.get = get0;
+const drive4 = sql.prepare('SELECT "드라이브" AS d FROM photos WHERE "번호" = ?').get(r4.id).d;
+assert.ok(outbox('trash').some(o => JSON.parse(o.d).id === drive4), '드라이브에 지운 사진이 남음');
+assert.ok(!files.has(r4.id));
 console.log('모두 통과');

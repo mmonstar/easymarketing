@@ -52,6 +52,8 @@ export async function sendPhoto(env, d) {
   const from = d.t === 'notes' ? d.from : d.id, val = to === 'id' ? f.id : f.url;
   await db.prepare(`UPDATE ${d.t} SET "${c}" = replace("${c}", ?1, ?2) WHERE "${k}" = ?3 AND instr("${c}", ?4) > 0`).bind(from, val, String(d.key), d.id).run();
   await env.PHOTOS.del(d.id);
+  // 드라이브로 보내는 사이에 지운 사진(또는 새로 바꾼 등록증)은 드라이브에도 남기지 않음
+  if (!await db.prepare(`SELECT 1 AS x FROM ${d.t} WHERE "${k}" = ? AND instr("${c}", ?) > 0`).bind(String(d.key), val).first()) await later(db, 'trash', { id: f.id });
 }
 
 // outbox의 'trash': 서버에만 있는 사진은 서버에서 지움, 이미 옮긴 사진은 드라이브 번호로 바꿔 지움
