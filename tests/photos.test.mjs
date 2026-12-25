@@ -80,4 +80,11 @@ sql.exec(`UPDATE outbox SET tries = 5000, lock = 0, at = ${Date.now() - 2 * 36e5
 await flush(env);
 assert.ok(files.has(r8.id)); assert.equal(sql.prepare("SELECT tries FROM outbox WHERE op = 'photo'").get().tries, 5001);
 assert.equal((await call({ action: 'list', key: 'admin-test' })).photoWait.n, 1);
+// 9) 어디에도 없는 하루 넘은 파일만 정리 (보낼 목록에 있는 사진은 남김)
+const { sweep } = await import('../worker/photos.js');
+PHOTOS.list = async () => [...files.keys()].map(id => ({ id, at: 0 }));
+files.set('Lx' + 'a'.repeat(32), B);
+sql.exec("DELETE FROM meta WHERE k = 'photoSweep'");
+assert.equal(await sweep(env), 1);
+assert.ok(files.has(r8.id) && !files.has('Lx' + 'a'.repeat(32)));
 console.log('모두 통과');
