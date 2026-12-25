@@ -73,7 +73,7 @@ const ASSETS = {
   }
 };
 
-const env = { DB, ASSETS, HOST: process.env.HOST, FILES_URL: process.env.FILES_URL, ADMIN_KEY: secret('ADMIN_KEY'), TMAP_KEY: secret('TMAP_KEY') };
+const env = { DB, ASSETS, HOST: process.env.HOST, FILES_URL: process.env.FILES_URL, ADMIN_KEY: secret('ADMIN_KEY'), TMAP_KEY: secret('TMAP_KEY'), BOT_KEY: secret('BOT_KEY'), CLAUDE_FIRE_URL: secret('CLAUDE_FIRE_URL'), CLAUDE_FIRE_TOKEN: secret('CLAUDE_FIRE_TOKEN') };
 const pending = new Set();
 const ctx = { waitUntil(p) { const q = Promise.resolve(p).catch(e => console.error('뒤에서 하는 일', e)).finally(() => pending.delete(q)); pending.add(q); } };
 

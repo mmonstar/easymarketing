@@ -7,6 +7,7 @@ import { login, pinSet, pinPut, loginWays, kakaoLogin, smsSend, smsCheck, loginO
 import { foundOut, foundOk, foundSet, foundFromKakao } from './found.js';
 import { card, cardOut, exposeOut, exposeAdd } from './cards.js';
 import { mapGet, mapSave, mapUpdate, upGet, up, upOf } from './maps.js';
+import { firstMonday, planOut, consentOut, changesOut, weeklyOut, consent, changeAnswer, planSet, changeAdd, changeUpdate, reportMake, reportSave, reportSend, reportList } from './plan.js';
 const STATES = ['새 신청', '연락 완료', '체험 중', '유료', '보류', '해지'];
 const CARD = '내 가게 카드', KINDS = [CARD, '기본 홈페이지', '지도 3곳 맞추기', '주간 리포트', '홈페이지 업그레이드', '쇼츠', '블로그', '기타'];
 const STAGES = ['할 일', '자료 받는 중', '만드는 중', '사장님 확인', '넘김 완료'];
@@ -57,7 +58,10 @@ async function passSet(db, d) {
   await db.prepare("INSERT INTO meta (k, v) VALUES ('admin_pass', ?1) ON CONFLICT(k) DO UPDATE SET v = ?1").bind(salt + ':' + await passHash(p, salt)).run();
   return { ok: true };
 }
-async function admin(env, key) {
+// Claude 예약 작업 전용 열쇠(BOT_KEY): 읽기와 작업·요청 기록만. 결제·상태·비밀번호·옮기기는 못 함
+const BOT_OK = ['list', 'taskUpdate', 'reqUpdate', 'changeAdd', 'reportList', 'reportMake'];
+async function admin(env, key, action) {
+  if (env.BOT_KEY && key === env.BOT_KEY) return BOT_OK.includes(action);
   if (await count(env.DB, 'adminbad') >= 20) return false;
   if (key && env.ADMIN_KEY && (key === env.ADMIN_KEY || await passOk(env.DB, key))) return true;
   await throttle(env.DB, 'adminbad', 20);
@@ -144,6 +148,8 @@ const open = {
     const id = a['접수번호'], by = (t, w = '"접수번호"', v = id) => db.prepare(`SELECT * FROM ${t} WHERE ${w} = ? ORDER BY seq`).bind(v);
     const [all, notes, sent, tasks, reqs, pays, joins] = (await db.batch([by('apply', '"휴대폰"', a['휴대폰']), by('notes', '"휴대폰"', a['휴대폰']), by('sent'), by('tasks'), by('reqs'), by('pays'), by('joins')])).map(rows);
     const u = await upOf(db, id);
+    // 고객관리 화면(진행·계획·리포트·카드 확인)은 대표 승인 뒤 meta 'planui'='1'로 켬
+    const pui = !!(await db.prepare("SELECT 1 AS x FROM meta WHERE k = 'planui' AND v = '1'").first());
     const pick = (o, ks) => Object.fromEntries(ks.map(k => [k, o[k]])), j = joins.pop();
     return { ok: true, ...pick(a, ['접수번호', '접수시각', '가게이름', '동네', '주소', '업종', '대표상품', '홈페이지디자인', '상태', '체험시작일', '유료전환일']),
       부가서비스: all.map(r => r['부가서비스']).filter(Boolean),
@@ -154,6 +160,11 @@ const open = {
       reqs: reqs.map(r => pick(r, ['받은시각', '경로', '내용', '상태', '처리메모'])), pays: pays.map(r => pick(r, ['결제예정일', '합계', '상태'])),
       upgrade: { need: all.some(r => /내 도메인|업그레이드/.test(r['부가서비스'])) || tasks.some(t => t['종류'] === '홈페이지 업그레이드'), sentAt: u ? u['보낸시각'] : '' },
       card: await cardOut(db, id), found: await foundOut(db, id), expose: await exposeOut(db, id),
+      asks: asksOf(tasks, reqs, pui ? await planOut(db, a, day()) : null), planUi: pui,
+      plan: await planOut(db, a, day()), firstReport: a['체험시작일'] ? firstMonday(a['체험시작일']) : '',
+      // 이번 주(지난 7일)에 끝낸 일과 하고 있는 일. 가게나와 안의 일 이름만
+      week: tasks.filter(t => t['완료일'] >= day(-7) || (!t['완료일'] && ['만드는 중', '자료 받는 중', '사장님 확인'].includes(t['단계']))).slice(-5)
+        .map(t => ({ t: t['제목'] || t['종류'], done: t['완료일'] || '', sub: t['완료일'] ? '' : { '만드는 중': '하고 있어요', '자료 받는 중': '자료를 기다리고 있어요', '사장님 확인': '사장님 확인을 기다리고 있어요' }[t['단계']] })), consent: await consentOut(db, id), changes: await changesOut(db, id), weekly: await weeklyOut(db, id), today: day(),
       가입: j ? { 방법: j['방법'], agent: j['대행위임'] === '동의', agentAt: j['대행위임'] === '동의' ? j['가입시각'] : '', 시각: j['가입시각'] } : null, ...await loginOf(db, id) };
   },
   async join(db, d) {
@@ -179,6 +190,32 @@ const open = {
     if (st.length) await later(db, 'mail', { subject: '내 가게 링크 다시 보내기 요청: ' + st.map(a => a['가게이름']).join(', '), body: st.map(a => a['접수번호'] + ' ' + a['가게이름']).join('\n') });
     return { ok: true };
   },
+  async consent(db, d) { const a = await byKey(db, d.k); return a ? consent(db, a, d, { now, throttle, later }) : err(LINK); },
+  // 카드 확인 마지막 질문 '카드에 더 넣고 싶은 내용' (문구 틀 v3 1-6): 다듬은 뒤 공개 전에 다시 보여 드림. 요청 탭에 '카드 확인'으로
+  async cardMore(db, d) {
+    const a = await byKey(db, d.k); if (!a) return err(LINK);
+    const text = s(d.text, 1000); if (!text) return { ok: true, none: true };
+    if (!await throttle(db, 'cm' + a['접수번호'], 10)) return err('잠시 뒤 다시 시도해 주세요');
+    await insert(db, 'reqs', '번호', 'R-', 4, { 받은시각: now(), 접수번호: a['접수번호'], 가게이름: a['가게이름'], 경로: '카드 확인', 내용: text, 상태: '새 요청', 최근수정: now() });
+    await later(db, 'mail', { subject: '카드에 더 넣고 싶은 내용: ' + a['가게이름'], body: a['접수번호'] + '\n' + text + '\n\n다듬어서 공개 전에 사장님께 다시 보여 드려요.' });
+    return { ok: true };
+  },
+  // '사장님 답변' 떠 있는 버튼 (대표 2026-12-25): 할 일은 카톡으로 알리고, 답은 여기서 '했어요'나 짧은 글로. 요청 탭과 그 작업 메모에 바로 붙고 대표 메일로 알림
+  async ownerReply(db, d, env) {
+    const a = await byKey(db, d.k); if (!a) return err(LINK);
+    const id = a['접수번호'], text = s(d.text, 500), ref = s(d.ref, 12);
+    if (!d.done && !text) return err('했어요를 누르거나 짧게 적어 주세요');
+    if (!await throttle(db, 'or' + id, 20)) return err('잠시 뒤 다시 시도해 주세요');
+    const tk = /^T-\d+$/.test(ref) ? await db.prepare('SELECT * FROM tasks WHERE "작업번호" = ? AND "접수번호" = ?').bind(ref, id).first() : null;
+    const label = tk ? (tk['제목'] || tk['종류']) : s(d.title, 60);
+    const body = '[' + (ref || '답변') + (label ? ' ' + label : '') + '] ' + [d.done ? '했어요' : '', text].filter(Boolean).join(' · ');
+    await insert(db, 'reqs', '번호', 'R-', 4, { 받은시각: now(), 접수번호: id, 가게이름: a['가게이름'], 경로: '사장님 답변', 내용: body, 상태: '새 요청', 최근수정: now() });
+    if (tk) await db.prepare(`UPDATE tasks SET "메모" = CASE WHEN COALESCE("메모", '') = '' THEN ?1 ELSE "메모" || char(10) || ?1 END, "최근수정" = ?2 WHERE "작업번호" = ?3`).bind('사장님 ' + now() + ': ' + body.replace(/^\[[^\]]*\]\s*/, ''), now(), ref).run();
+    await later(db, 'mail', { subject: '사장님 답변: ' + a['가게이름'] + (label ? ' · ' + label : ''), body: id + '\n' + body + '\n\n관리페이지 요청 탭에서 이어서 처리해 주세요.' });
+    await wakeClaude(env, { 접수번호: id, 가게이름: a['가게이름'], 작업: ref, 할일: label, 답변: body, 받은시각: now() });
+    return { ok: true, next: NEXT_SAY };
+  },
+  async changeAnswer(db, d) { const a = await byKey(db, d.k); return a ? changeAnswer(db, a, d, { now, throttle, later }) : err(LINK); },
   async foundOk(db, d) { const a = await byKey(db, d.k); return a ? foundOk(db, a, d, throttle) : err(LINK); },
   loginWays, kakaoLogin, smsSend,
   smsCheck: (db, d) => smsCheck(db, d, { throttle }),
@@ -188,6 +225,23 @@ const open = {
 async function cardAny(db, d, env) { const a = await byKey(db, d.k); return a ? card(db, a, d, { env, now, throttle }) : err(LINK); }
 async function upAny(db, d, env) { const a = await byKey(db, d.k); return a ? up(db, a, d, { env, now, throttle, taskAdd }) : err(LINK); }
 
+// 사장님께 여쭌 일: '사장님 확인' 단계 작업 + 이번 주 사장님 할 일. 답을 보낸 것은 replied
+function asksOf(tasks, reqs, plan) {
+  const done = ref => reqs.find(r => r['경로'] === '사장님 답변' && (String(r['내용']).startsWith('[' + ref + ' ') || String(r['내용']).startsWith('[' + ref + ']')));
+  const L = tasks.filter(t => !t['완료일'] && t['단계'] === '사장님 확인').map(t => ({ ref: t['작업번호'], t: t['제목'] || t['종류'], sub: '가게나와가 여쭌 일' })); // 작업 메모는 안쪽 기록이라 보이지 않음
+  if (plan && plan.now && plan.now.owner) L.push({ ref: 'W' + plan.now.n, t: plan.now.owner, sub: plan.now.n + '주차 사장님 할 일' });
+  return L.map(x => { const r = done(x.ref); return { ...x, replied: r ? r['받은시각'] : '' }; });
+}
+// 답이 오면 Claude 예약 작업을 바로 시작 (대표 '반영해' 2026-12-25). CLAUDE_FIRE_URL·CLAUDE_FIRE_TOKEN(서버 비밀값)이 있을 때만.
+// 성함·휴대폰 번호는 보내지 않음. 실패해도 답 저장은 그대로(대표 메일이 함께 감)
+const NEXT_SAY = '받았어요. 가게나와가 이어서 처리하고, 끝나면 카톡으로 알려 드릴게요.';
+async function wakeClaude(env, o) {
+  if (!env.CLAUDE_FIRE_URL || !env.CLAUDE_FIRE_TOKEN || !/^https:\/\/api\.anthropic\.com\//.test(env.CLAUDE_FIRE_URL)) return;
+  try {
+    await fetch(env.CLAUDE_FIRE_URL, { method: 'POST', signal: AbortSignal.timeout(5000), headers: { Authorization: 'Bearer ' + env.CLAUDE_FIRE_TOKEN, 'anthropic-version': '2023-06-01', 'anthropic-beta': 'experimental-cc-routine-2026-04-01', 'Content-Type': 'application/json' },
+      body: JSON.stringify({ text: '가게나와 사장님 답변\n' + Object.entries(o).map(([k, v]) => k + ': ' + String(v || '').slice(0, 600)).join('\n') }) });
+  } catch (e) { console.error('wake', e && e.message); }
+}
 async function taskAdd(db, d) {
   const items = d.items;
   if (!Array.isArray(items) || !items.length || items.length > 200) return err('작업 목록 오류');
@@ -215,8 +269,16 @@ const secured = {
   homeUpdate,
   foundSet: (db, d) => foundSet(db, d.fields || {}, now()),
   exposeAdd: (db, d) => exposeAdd(db, d.fields || {}, { now, day, date }),
+  // 고객관리 플랜: 계획·바꿀 문장·월요일 리포트 (보내기는 카톡 복사, 자동 발송 없음)
+  planSet: (db, d) => planSet(db, d, now),
+  changeAdd: (db, d) => changeAdd(db, d, now),
+  changeUpdate: (db, d) => changeUpdate(db, d, now),
+  reportList: (db, d) => reportList(db, d, { day }),
+  reportMake: (db, d, env) => reportMake(db, d, { now, day, host: env.HOST }),
+  reportSave: (db, d, env) => reportSave(db, d, { now, host: env.HOST }),
+  reportSend: (db, d) => reportSend(db, d, { now, insertSent: f => insert(db, 'sent', '번호', 'S-', 5, { 보낸시각: now(), ...f }) }),
   async list(db) {
-    const T = ['apply', 'notes', 'tasks', 'pays', 'sent', 'reqs', 'ups', 'joins', 'cards', 'exposes'];
+    const T = ['apply', 'notes', 'tasks', 'pays', 'sent', 'reqs', 'ups', 'joins', 'cards', 'exposes', 'consents', 'plans', 'reports', 'changes'];
     const r = await db.batch(T.map(t => db.prepare(`SELECT * FROM ${t} ORDER BY seq`)));
     return { ok: true, states: STATES, ...Object.fromEntries(T.map((t, i) => [t, rows(r[i])])) };
   },
@@ -276,7 +338,7 @@ const secured = {
 };
 const setLive = (db, v) => db.prepare("INSERT INTO meta (k, v) VALUES ('live', ?1) ON CONFLICT(k) DO UPDATE SET v = ?1").bind(v).run();
 const MOVE = { moveIn: 1, moveBack: 1, compare: 1 };
-const READ = ['passSet', 'loginWays', 'cardGet', 'page', 'pages', 'status', 'list', 'mapGet', 'mapList', 'upGet', 'compare', 'moveIn', 'moveBack'];
+const READ = ['reportList', 'passSet', 'loginWays', 'cardGet', 'page', 'pages', 'status', 'list', 'mapGet', 'mapList', 'upGet', 'compare', 'moveIn', 'moveBack'];
 // 저장한 뒤 메일·파일 보내기는 뒤에서 하고, 시트 백업이 필요하다고 표시
 async function after(env, ctx, action, r) {
   if (!r.ok || READ.includes(action)) return r;
@@ -299,7 +361,7 @@ export async function scheduled(env) { if (await isLive(env)) { await flush(env)
 async function handle(d, env, ctx) {
   try {
     if (Object.hasOwn(open, d.action)) return await after(env, ctx, d.action, await open[d.action](env.DB, d, env));
-    if (Object.hasOwn(secured, d.action)) return await admin(env, d.key) ? await after(env, ctx, d.action, await secured[d.action](env.DB, d, env)) : err('관리자 키가 맞지 않아요');
+    if (Object.hasOwn(secured, d.action)) return await admin(env, d.key, d.action) ? await after(env, ctx, d.action, await secured[d.action](env.DB, d, env)) : err('관리자 키가 맞지 않아요');
     return err('알 수 없는 요청');
   } catch (e) { console.error(d.action, e); return err('서버 오류'); }
 }

@@ -138,8 +138,9 @@ dialog a.btn{display:inline-flex;align-items:center;color:inherit;text-decoratio
 <div class="sbar hide" id="sbar" role="status" aria-live="polite"></div><div class="toast" id="toast" role="status"></div>
 
 <script src="../assets/gn-api.js"></script>
-<script src="../assets/map-core.js?v=7"></script>
-<script src="map.js?v=5"></script>
+<script src="../assets/map-core.js?v=9"></script>
+<script src="map.js?v=7"></script>
+<script src="monday.js?v=1"></script>
 <script>
 (function(){
 const $=i=>document.getElementById(i);
@@ -319,13 +320,13 @@ function todos(){
 }
 
 // ── 그리기
-const TABS=[['today','할 일'],['tasks','작업'],['reqs','요청'],['sent','보낸 내역'],['money','결제·수익'],['stores','고객'],['maps','지도등록']];
+const TABS=[['today','할 일'],['tasks','작업'],['reqs','요청'],['monday','월요일 확인'],['sent','보낸 내역'],['money','결제·수익'],['stores','고객'],['maps','지도등록']];
 function draw(){
  const td=todos(),urgent=td.filter(x=>x.g==='늦음'||x.g==='오늘').length,nr=D.reqs.filter(x=>x.상태==='새 요청').length+D.notes.filter(n=>!n.처리).length;
  $('tabs').innerHTML=TABS.map(x=>`<button type="button" role="tab" data-tab="${x[0]}" aria-selected="${view===x[0]}">${x[1]}${x[0]==='today'&&urgent?'<i>'+urgent+'</i>':''}${x[0]==='reqs'&&nr?'<i>'+nr+'</i>':''}</button>`).join('');
  $('storelist').innerHTML=D.apply.map(a=>`<option value="${esc(a.가게이름+' · '+a.접수번호)}">`).join('');
  summary(td);
- ({today:vToday,tasks:vTasks,reqs:vReqs,sent:vSent,money:vMoney,stores:vStores,maps:vMaps})[view](td);
+ ({today:vToday,tasks:vTasks,reqs:vReqs,monday:vMonday,sent:vSent,money:vMoney,stores:vStores,maps:vMaps})[view](td);
  if(sel)panel();
 }
 function summary(td){
@@ -431,7 +432,9 @@ function vMoney(){
   <table><tbody>${[['기본',D.apply.filter(a=>a.상태==='유료').length,PRICE.기본],['업그레이드',D.apply.filter(a=>a.상태==='유료'&&has(a,'내 도메인|업그레이드')).length,PRICE.업그레이드],['쇼츠',D.apply.filter(a=>a.상태==='유료'&&has(a,'쇼츠')).length,PRICE.쇼츠]].map(r=>`<tr><td>${r[0]}</td><td class="n">${r[1]}곳</td><td class="n">${won(r[1]*r[2])}원</td></tr>`).join('')}</tbody></table></div></div>`;
  $('view')._S=S;
 }
-function vMaps(){GNMapAdmin.draw({el:$('view'),apply:D.apply,tasks:D.tasks,joins:D.joins,demo:DEMO,key:KEY,call,bg,toast,today:today(),live:()=>view==='maps'})}
+// 월요일 확인: 주간 리포트 초안 읽고 보내기 (monday.js)
+function vMonday(){GNMonday.draw({el:$('view'),call,toast,demo:DEMO,today:today()})}
+function vMaps(){GNMapAdmin.draw({el:$('view'),apply:D.apply,tasks:D.tasks,joins:D.joins,reqs:D.reqs,demo:DEMO,key:KEY,call,bg,toast,today:today(),live:()=>view==='maps'})}
 const meLink=a=>location.origin+'/me/?k='+encodeURIComponent(a.현황키||'');
 function vStores(){
  const f=F.stores,G=['진행 중','정보 덜 받음','새 신청','연락 완료','체험 중','유료','보류','무료 해지','유료 해지','전체'];
