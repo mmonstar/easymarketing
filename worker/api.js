@@ -71,7 +71,8 @@ const BOT_COLS = {
   exposes: ['접수번호', '확인일', 'AI', '질문', '카카오맵', '네이버', '구글', '티맵', '메모'],
   changes: ['번호', '접수번호', '가게이름', '칸', '지금', '바꿀문장', '이유', '사실', '사장님확인', '상태', '제안일', '바꾼날'],
   plans: ['접수번호', '주차', '제목', '설명', '사장님할일'],
-  reports: ['번호', '접수번호', '가게이름', '주차', '월요일', '상태', '내용']
+  reports: ['번호', '접수번호', '가게이름', '주차', '월요일', '상태', '내용'],
+  opslog: ['시각', '일', '접수번호', '내용'] // 대표가 수동으로 처리한 기록
 };
 const BOT_OK = ['list', 'taskUpdate', 'reqUpdate', 'changeAdd', 'reportList', 'reportMake'];
 async function admin(env, key, action) {
@@ -256,13 +257,14 @@ function asksOf(tasks, reqs, plan, maps = []) {
 // 답이 오면 Claude 예약 작업을 바로 시작 (대표 '반영해' 2026-12-25). CLAUDE_FIRE_URL·CLAUDE_FIRE_TOKEN(서버 비밀값)이 있을 때만.
 // 성함·휴대폰 번호는 보내지 않음. 실패해도 답 저장은 그대로(대표 메일이 함께 감)
 const NEXT_SAY = '받았어요. 가게나와가 이어서 처리하고, 끝나면 카톡으로 알려 드릴게요.';
-async function wakeClaude(env, o) {
+async function wakeClaude(env, o, head = '가게나와 사장님 답변') {
   // 처리방침 안내 뒤 2027-01-02 00:10(한국)부터만 (대표 '1월 2일부터' 2026-12-25). 고객 화면에는 '가게나와 AI'로만 씀
   if (Date.now() < START_AT) return;
+  if (await env.DB.prepare("SELECT 1 AS x FROM meta WHERE k = 'ai_manual' AND v = '1'").first()) return; // 대표가 수동으로 바꾸면 AI를 깨우지 않음(두 번 처리 막기)
   if (!env.CLAUDE_FIRE_URL || !env.CLAUDE_FIRE_TOKEN || !/^https:\/\/api\.anthropic\.com\//.test(env.CLAUDE_FIRE_URL)) return;
   try {
     await fetch(env.CLAUDE_FIRE_URL, { method: 'POST', signal: AbortSignal.timeout(5000), headers: { Authorization: 'Bearer ' + env.CLAUDE_FIRE_TOKEN, 'anthropic-version': '2023-06-01', 'anthropic-beta': 'experimental-cc-routine-2026-04-01', 'Content-Type': 'application/json' },
-      body: JSON.stringify({ text: '가게나와 사장님 답변\n' + Object.entries(o).map(([k, v]) => k + ': ' + String(v || '').slice(0, 600)).join('\n') }) });
+      body: JSON.stringify({ text: head + '\n' + Object.entries(o).map(([k, v]) => k + ': ' + String(v || '').slice(0, 600)).join('\n') }) });
   } catch (e) { console.error('wake', e && e.message); }
 }
 async function taskAdd(db, d) {
@@ -287,7 +289,42 @@ async function rowUpdate(db, t, idCol, allowed, enums, d, missing = '그 번호�
   const r = await db.prepare(`UPDATE ${t} SET ${k.map(x => q(x) + ' = ?')} WHERE ${q(idCol)} = ?`).bind(...k.map(x => f[x]), String(d.id)).run();
   return r.meta.changes ? { ok: true } : err(missing);
 }
+// 대표가 수동으로 한 일 남기기 + 서비스팀(예약 작업) 깨우기. 접수번호와 일 이름만
+const AUTO_JOBS = { backup: '시트 백업', mail: '메일·파일 보내기', photo: '사진 드라이브로 옮기기', ai: '가게나와 AI 답변 읽기', alim: '알림톡 보내기' };
+async function opsLog(db, env, job, store, text) {
+  await db.prepare('INSERT INTO opslog ("시각","일","접수번호","내용") VALUES (?,?,?,?)').bind(now(), AUTO_JOBS[job] || s(job, 30), s(store, 30), s(text, 200)).run();
+  await wakeClaude(env, { 일: AUTO_JOBS[job] || job, 접수번호: store || '', 내용: text || '' }, '가게나와 관리페이지 수동 처리');
+}
 const secured = {
+  // 자동 일을 지금 한 번 직접 돌림 (안 될 때 대표가 누름)
+  async runNow(db, d, env) {
+    if (!['backup', 'mail', 'photo'].includes(d.job)) return err('그 일은 여기서 돌릴 수 없어요');
+    if (d.job === 'backup') { await flush(env); const r = await backup(env).catch(e => ({ error: String(e.message || e) })); if (r && r.error) return err('백업이 안 됐어요: ' + r.error); }
+    else await flush(env);
+    await opsLog(db, env, d.job, '', '지금 하기를 눌렀어요');
+    return { ok: true, auto: await autoStatus(db, env) };
+  },
+  // 자동·수동 바꾸기: ai(사장님 답변을 AI가 먼저 읽기), alim(알림톡). 알림톡 켜기는 열쇠와 템플릿 번호가 있어야 함
+  async autoSet(db, d, env) {
+    const on = !!d.on, k = d.job === 'ai' ? 'ai_manual' : d.job === 'alim' ? 'alimtalk' : '';
+    if (!k) return err('그 일은 바꿀 수 없어요');
+    if (d.job === 'alim' && on && (!env.SOLAPI_KEY || !env.SOLAPI_SECRET || !env.KAKAO_PFID)) return err('알림톡 열쇠가 서버에 아직 없어요');
+    const v = d.job === 'ai' ? (on ? '0' : '1') : (on ? '1' : '0');
+    await db.prepare('INSERT INTO meta (k, v) VALUES (?1, ?2) ON CONFLICT(k) DO UPDATE SET v = ?2').bind(k, v).run();
+    await opsLog(db, env, d.job, '', on ? '자동으로 바꿨어요' : '수동으로 바꿨어요');
+    return { ok: true, auto: await autoStatus(db, env) };
+  },
+  // 자동이 못 한 일을 대표가 직접 처리했다고 표시 (예: 못 간 알림톡을 복사해서 보냄)
+  async opsDone(db, d, env) {
+    if (d.job === 'alim') {
+      const r = await db.prepare(`UPDATE alimtalk SET "상태" = '직접 보냄' WHERE "키" = ? AND "상태" IN ('도착 못 함', '확인 안 됨', '실패')`).bind(String(d.id)).run();
+      if (!r.meta.changes) return err('그 알림톡이 없어요');
+      const x = await db.prepare('SELECT "접수번호","종류" FROM alimtalk WHERE "키" = ?').bind(String(d.id)).first();
+      await opsLog(db, env, 'alim', x['접수번호'], (KINDS_AT[x['종류']] || x['종류']) + ' 알림톡을 직접 보냈어요');
+      return { ok: true };
+    }
+    return err('그 일은 여기서 표시할 수 없어요');
+  },
   passSet,
   // 드라이브로 옮기기 전의 사진(사업자등록증 포함)을 관리페이지에서 봄
   photoGet: (db, d, env) => photoGet(env, d),
@@ -312,13 +349,15 @@ const secured = {
   reportMake: (db, d, env) => reportMake(db, d, { now, day, host: env.HOST }),
   reportSave: (db, d, env) => reportSave(db, d, { now, host: env.HOST }),
   reportSend: (db, d, env) => reportSend(db, d, { now, env, insertSent: f => insert(db, 'sent', '번호', 'S-', 5, { 보낸시각: now(), ...f }) }),
-  async list(db, d) {
+  async list(db, d, env) {
     // Claude 예약 작업(봇 키)에는 필요한 칸만: 성함·휴대폰·현황키·결제·가입 동의·보낸 카톡·카카오 구분값은 주지 않음 (처리방침 약속)
     const T = d.bot ? BOT_COLS : { apply: '*', notes: '*', tasks: '*', pays: '*', sent: '*', reqs: '*', ups: '*', joins: '*', cards: '*', exposes: '*', consents: '*', plans: '*', reports: '*', changes: '*' };
     const K = Object.keys(T), r = await db.batch(K.map(t => db.prepare(`SELECT ${T[t] === '*' ? '*' : 'seq, ' + T[t].map(q).join(', ')} FROM ${t} ORDER BY seq`)));
     const stuck = d.bot ? null : await db.prepare("SELECT count(*) AS n, min(at) AS at FROM outbox WHERE op = 'photo' AND at < ?").bind(Date.now() - 36e5).first();
     const alimBad = d.bot ? [] : await alimProblems(db);
-    return { ok: true, states: STATES, ...(alimBad.length ? { alimBad } : {}), ...(stuck && stuck.n ? { photoWait: { n: stuck.n, since: new Date(stuck.at + 9 * 36e5).toISOString().slice(0, 16).replace('T', ' ') } } : {}), ...Object.fromEntries(K.map((t, i) => [t, rows(r[i])])) };
+    // 관리페이지 '자동으로 하는 일': 실제로 켜져 있는 것만 자동으로 표시 (대표 12-25 "자동처리는 자동으로 표기하고, 내가 할일만 따로")
+    const auto = d.bot ? null : await autoStatus(db, env);
+    return { ok: true, states: STATES, ...(auto ? { auto } : {}), ...(alimBad.length ? { alimBad } : {}), ...(stuck && stuck.n ? { photoWait: { n: stuck.n, since: new Date(stuck.at + 9 * 36e5).toISOString().slice(0, 16).replace('T', ' ') } } : {}), ...Object.fromEntries(K.map((t, i) => [t, rows(r[i])])) };
   },
   async update(db, d) {
     const f = { ...(d.fields || {}) }, month1 = v => { const [y, m, n] = v.split('-').map(Number); return new Date(Date.UTC(y, m, n)).toISOString().slice(0, 10); } /* 한 달 뒤 같은 날 (대표 12-24: 한 달 무료) */;
@@ -378,6 +417,17 @@ const setLive = (db, v) => db.prepare("INSERT INTO meta (k, v) VALUES ('live', ?
 const MOVE = { moveIn: 1, moveBack: 1, compare: 1 };
 const READ = ['photoGet', 'codeTake', 'reportList', 'passSet', 'loginWays', 'cardGet', 'page', 'pages', 'status', 'list', 'mapGet', 'mapList', 'upGet', 'compare', 'moveIn', 'moveBack'];
 // 저장한 뒤 메일·파일 보내기는 뒤에서 하고, 시트 백업이 필요하다고 표시
+const KINDS_AT = { join: '가입 완료', first: '첫 점검 결과', card: '카드 확인 부탁', weekly: '주간 결과', ask: '사장님 확인 필요', done: '답변 처리 완료', apply: '신청 접수', made: '신청하신 일 완성' };
+async function autoStatus(db, env) {
+  const m = Object.fromEntries((await db.prepare("SELECT k, v FROM meta WHERE k IN ('backup', 'dirty', 'photoSweep', 'alimtalk') UNION ALL SELECT k, v FROM meta WHERE k = 'ai_manual' AND v = '1'").all()).results.map(x => [x.k, x.v]));
+  const t = v => { const n = parseInt(String(v || ''), 10); return n ? new Date(n + 9 * 36e5).toISOString().slice(0, 16).replace('T', ' ') : ''; };
+  const wait = (await db.prepare("SELECT count(*) AS n FROM outbox WHERE op IN ('mail', 'text', 'trash')").first()).n;
+  const alim = []; for (const k of ['join', 'first', 'card', 'weekly', 'ask', 'done', 'apply', 'made']) if (await alimOn(env, k)) alim.push(k);
+  return { backupAt: t(m.backup), backupBehind: !!m.dirty && m.dirty !== m.backup, mailWait: wait, sheet: !!env.FILES_URL,
+    ai: Date.now() >= START_AT && !!env.CLAUDE_FIRE_URL && !!env.CLAUDE_FIRE_TOKEN && !m.ai_manual, aiManual: !!m.ai_manual, aiKeys: !!env.CLAUDE_FIRE_URL && !!env.CLAUDE_FIRE_TOKEN, aiFrom: '1월 2일 0시 10분',
+    alim, alimKeys: !!env.SOLAPI_KEY && !!env.SOLAPI_SECRET && !!env.KAKAO_PFID, alimSwitch: m.alimtalk === '1',
+    log: rows(await db.prepare('SELECT * FROM opslog ORDER BY seq DESC LIMIT 10').all()) };
+}
 // 알림톡 자동 발송 자리 (대표 12-25 문구 8종 '이대로 심사 준비'). 스위치·열쇠·템플릿 번호가 없으면 아무것도 안 함(alimOn).
 // 같은 안내는 alimtalk 표의 키로 한 번만. 시험 가게에는 5번(확인 필요)을 보내지 않음. 3번(카드 확인)과 겹치는 카드 작업은 5번에서 뺌
 const md = v => { const m = /^(\d{4})-(\d\d)-(\d\d)/.exec(String(v || '')); return m ? +m[2] + '월 ' + +m[3] + '일' : ''; };

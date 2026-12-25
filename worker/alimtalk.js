@@ -108,7 +108,7 @@ export async function alimCheck(env, now = Date.now()) {
 }
 // 관리페이지 '할 일'에 띄울 것: 최근 14일 안에 못 갔거나 모르는 알림톡
 export async function alimProblems(db, now = Date.now()) {
-  return (await db.prepare(`SELECT l."접수번호", a."가게이름", l."종류", l."상태", l."결과", l."시각" FROM alimtalk l LEFT JOIN apply a ON a."접수번호" = l."접수번호"
+  return (await db.prepare(`SELECT l."키", l."접수번호", a."가게이름", l."종류", l."상태", l."결과", l."시각" FROM alimtalk l LEFT JOIN apply a ON a."접수번호" = l."접수번호"
     WHERE l."상태" IN ('도착 못 함', '확인 안 됨', '실패') AND l."시각" > ? ORDER BY l."시각" DESC LIMIT 30`).bind(new Date(now - 14 * 864e5).toISOString()).all()).results
     .map(x => ({ ...x, 종류: (KINDS[x['종류']] || {}).name || x['종류'], 시각: new Date(Date.parse(x['시각']) + 9 * 36e5).toISOString().slice(0, 16).replace('T', ' ') })); // 한국 시각
 }

@@ -47,6 +47,9 @@ tfoot td{font-weight:700;background:var(--head);position:sticky;bottom:0}
 a.l{color:#0b57d0;text-decoration:none;cursor:pointer}a.l:hover{text-decoration:underline}
 .late{color:var(--warn);font-weight:700}.soon{color:var(--soon);font-weight:700}.done{color:var(--ok)}
 .tag{display:inline-block;border-radius:4px;padding:0 6px;font-size:12px;font-weight:600;background:#eef0f4}
+.tag.auto{background:#e7f6ec;color:#16794a}.tag.hand{background:#fff1e6;color:#b45309}.bad{color:#e0245e}
+.autobox{margin-bottom:14px}.autobox>summary{cursor:pointer;list-style:none}.autobox>summary::-webkit-details-marker{display:none}.autobox>summary:before{content:'▸ ';color:#5f6672}.autobox[open]>summary:before{content:'▾ '}.autobox table{margin-top:10px}
+h3.mine{margin:4px 0 10px;font-size:18px}h3.mine .small{font-weight:400;margin-left:6px}
 .tag[data-s="새 신청"],.tag[data-s="새 요청"]{background:var(--acc);color:#fff}.tag[data-s="연락 완료"],.tag[data-s="처리 중"]{background:#dde8ff}.tag[data-s="체험 중"]{background:#ffe8a3}
 .tag[data-s="유료"],.tag[data-s="입금 확인"],.tag[data-s="넘김 완료"],.tag[data-s="완료"]{background:#d5f2e3;color:var(--ok)}
 .tag[data-s="보류"],.tag[data-s="해지"]{background:#eee;color:#777}
@@ -141,6 +144,7 @@ dialog a.btn{display:inline-flex;align-items:center;color:inherit;text-decoratio
 <script src="../assets/map-core.js?v=10"></script>
 <script src="map.js?v=9"></script>
 <script src="monday.js?v=1"></script>
+<script src="manual.js?v=2"></script>
 <script>
 (function(){
 const $=i=>document.getElementById(i);
@@ -241,11 +245,11 @@ async function call(body){
  return r.json();
 }
 async function load(quiet){
- if(DEMO){if(!quiet)D=demoData();return draw()}
+ if(DEMO){if(!quiet){D=demoData();D.auto={sheet:true,backupAt:today()+' 11:40',backupBehind:false,mailWait:0,ai:false,aiManual:false,aiKeys:false,aiFrom:'1월 2일 0시 10분',alim:[],alimKeys:false,alimSwitch:false,log:[{시각:today()+' 11:20',일:'시트 백업',접수번호:'',내용:'지금 하기를 눌렀어요'}]};D.alimBad=[{키:'weekly:GN-1224-011:RP-0001',접수번호:D.apply[0].접수번호,가게이름:D.apply[0].가게이름,종류:'주간 결과',상태:'도착 못 함',시각:today()+' 10:02',결과:'G1 · 카카오톡 미사용자'}]}return draw()}
  if(quiet&&pend)return;
  if(quiet&&/INPUT|TEXTAREA|SELECT/.test((document.activeElement||{}).tagName||'')){clearTimeout(syncT);syncT=setTimeout(()=>load(true),4000);return}
  $('refresh').disabled=true;
- try{const r=await call({action:'list'});if(!r.ok)throw new Error(r.error);D={photoWait:r.photoWait||null,alimBad:r.alimBad||[],apply:r.apply||[],notes:r.notes||[],tasks:r.tasks||[],pays:r.pays||[],sent:r.sent||[],reqs:r.reqs||[],ups:r.ups||[],joins:r.joins||[],cards:r.cards||[],exposes:r.exposes||[]};draw()}
+ try{const r=await call({action:'list'});if(!r.ok)throw new Error(r.error);D={auto:r.auto||null,photoWait:r.photoWait||null,alimBad:r.alimBad||[],apply:r.apply||[],notes:r.notes||[],tasks:r.tasks||[],pays:r.pays||[],sent:r.sent||[],reqs:r.reqs||[],ups:r.ups||[],joins:r.joins||[],cards:r.cards||[],exposes:r.exposes||[]};draw()}
  catch(e){if(quiet){fails.push('새로 불러오기: '+e.message);sbar()}else toast('불러오지 못했어요: '+e.message)}
  $('refresh').disabled=false;
 }
@@ -311,7 +315,12 @@ function todos(){
    if(n>=1&&n<=3)L.push({k:'계속 여부',a,t:'무료 종료 '+md(a.유료전환일)+' · 계속 쓰실지 묻기 (동의 시 월 '+won(monthly(a)*(1+VAT))+'원)',due:addD(a.유료전환일,-3),act:'copy'});
    if(n<=0)L.push({k:'무료 종료',a,t:'무료 끝남 · 동의했으면 유료, 답 없으면 보류',due:a.유료전환일,act:'end'})}
  });
- D.reqs.forEach(x=>{if(x.상태==='완료'||off(x.접수번호))return;L.push({k:'요청',a:store(x.접수번호)||{접수번호:'',가게이름:x.가게이름},t:x.경로+' · '+x.내용+(x.처리메모?' · '+x.처리메모:''),due:x.받은시각.slice(0,10),req:x})});
+ // 자동이 못 한 일은 대표님 할 일로 (대표 12-25 "자동은 확인만, 안 될 경우 수동으로")
+ (D.alimBad||[]).filter(x=>x.상태!=='직접 보냄').forEach(x=>L.push({k:'알림톡 못 감',a:store(x.접수번호)||{접수번호:x.접수번호,가게이름:x.가게이름||''},t:x.종류+' · '+x.상태+' · 카톡 글을 복사해서 직접 보내 주세요',due:String(x.시각||'').slice(0,10),alim:x}));
+ if(D.photoWait)L.push({k:'사진 못 옮김',a:{접수번호:'',가게이름:'-'},t:'드라이브로 못 옮긴 사진 '+D.photoWait.n+'장 ('+D.photoWait.since+'부터) · 구글 연결 확인 뒤 지금 옮기기',due:today(),run:'photo'});
+ if(D.auto&&D.auto.backupBehind&&D.auto.backupAt&&D.auto.backupAt<nowT().slice(0,10))L.push({k:'백업 밀림',a:{접수번호:'',가게이름:'-'},t:'시트 백업이 '+D.auto.backupAt+' 뒤로 멈췄어요 · 지금 백업',due:today(),run:'backup'});
+ {const w=new Date(Date.now()+9*36e5).getUTCDay();if(w===1||w===2)L.push({k:'월요일 확인',a:{접수번호:'',가게이름:'-'},t:'이번 주 리포트를 읽고 보내기 (10시까지)',due:today(),go:'monday'})}
+ D.reqs.forEach(x=>{if(x.상태==='완료'||off(x.접수번호))return;L.push({k:x.경로==='사장님 답변'?'사장님 답변':'요청',a:store(x.접수번호)||{접수번호:'',가게이름:x.가게이름},t:x.경로+' · '+x.내용+(x.처리메모?' · '+x.처리메모:''),due:x.받은시각.slice(0,10),req:x})});
  D.notes.forEach(n=>{if(n.처리)return;const a=D.apply.find(y=>y.휴대폰===n.휴대폰)||{접수번호:'',가게이름:n.가게이름};L.push({k:'사진·문구',a,t:'사장님 페이지·채팅 · '+n.문구,due:n.받은시각.slice(0,10),note:n})});
  D.tasks.forEach(x=>{if(x.단계==='넘김 완료'||off(x.접수번호))return;L.push({k:x.종류,a:store(x.접수번호)||{접수번호:x.접수번호,가게이름:x.가게이름},t:(x.제목?x.제목+' · ':'')+x.단계+(x.메모?' · '+x.메모:''),due:x.마감일,task:x})});
  const m=ym(today());[addM(m,-1),m,addM(m,1)].forEach(mm=>schedule(mm).forEach(o=>{if(o.maybe||o.st==='입금 확인'||dd(o.d)>2)return;L.push({k:'입금',a:o.a,t:'입금 확인 '+won(o.amt*(1+VAT))+'원 ('+o.d+' 결제분)',due:o.d,pay:o})}));
@@ -347,15 +356,34 @@ const handBtn=x=>(HAND[x.종류]&&x.단계!=='넘김 완료'?` <button class="bt
 const UPK='업그레이드 양식',upOf=id=>(D.ups||[]).find(u=>u.접수번호===id&&u.보낸시각);
 const upBtn=x=>x.종류!=='홈페이지 업그레이드'||x.단계==='넘김 완료'?'':upOf(x.접수번호)?` <button class="btn" type="button" data-open="${esc(x.접수번호)}">양식 받음 · 보기</button>`:(store(x.접수번호)||{}).현황키?` <button class="btn a" type="button" data-upform="${esc(x.작업번호)}">양식 카톡 복사</button>`:'';
 
+// 자동으로 하는 일: 보기만 하는 곳. 안 되면 '지금 하기', 바꿀 수 있는 일은 자동·수동 단추 (바꾼 기록은 서비스팀에 전달)
+function autoBox(){
+ const A=D.auto;if(!A)return '';
+ const AL=A.alim||[],row=(name,on,state,info,btn)=>`<tr><td><b>${name}</b></td><td><span class="tag ${on?'auto':'hand'}">${on?'자동':'대표님이 해요'}</span></td><td>${state}</td><td class="w small">${info}</td><td>${btn||''}</td></tr>`;
+ const R=[
+  row('시트 백업',A.sheet,A.backupBehind?'백업 기다리는 중':'✓ 최신',(A.backupAt?'마지막 '+esc(A.backupAt)+' · ':'')+'5분마다 구글 시트에 덮어써요','<button class="btn" type="button" data-run="backup">지금 하기</button>'),
+  row('메일·파일 보내기',A.sheet,A.mailWait?'보낼 것 '+A.mailWait+'건':'✓ 다 보냄','알림 메일, 사장님 글 파일을 구글로 보내요','<button class="btn" type="button" data-run="mail">지금 하기</button>'),
+  row('사진 드라이브로 옮기기',true,D.photoWait?'<b class="bad">못 옮김 '+D.photoWait.n+'장</b>':'✓','사진은 서버에 먼저 저장하고 드라이브로 옮겨요','<button class="btn" type="button" data-run="photo">지금 하기</button>'),
+  row('가게나와 AI 답변 읽기',A.ai,A.aiManual?'수동으로 바꿈':A.ai?'✓ 켜짐':'꺼짐',A.aiManual?'사장님 답변을 대표님이 처리해요':!A.aiKeys?'열쇠를 넣으면 '+esc(A.aiFrom)+'부터 먼저 읽어요. 그 전에는 요청 탭에서 대표님이 처리해요':esc(A.aiFrom)+'부터 사장님 답변을 먼저 읽고 이어서 처리해요',
+   A.aiKeys?`<button class="btn" type="button" data-autoset="ai|${A.aiManual?1:0}">${A.aiManual?'자동으로':'수동으로'}</button>`:''),
+  row('알림톡 보내기',AL.length>0,A.alimSwitch?(AL.length?'✓ '+AL.length+'종 켜짐':'템플릿 번호 기다림'):'꺼짐',!A.alimKeys?'심사·충전 뒤 열쇠를 넣으면 켤 수 있어요. 지금은 카톡을 복사해서 보내요':A.alimSwitch?'켜진 종류는 저절로 나가요':'꺼 두었어요. 카톡을 복사해서 보내요',
+   A.alimKeys?`<button class="btn" type="button" data-autoset="alim|${A.alimSwitch?0:1}">${A.alimSwitch?'수동으로':'자동으로'}</button>`:''),
+ ];
+ const log=(A.log||[]).slice(0,5);
+ return `<details class="box autobox"><summary><b>자동으로 하는 일</b> <span class="small">보기만 하면 돼요. 안 될 때만 '지금 하기'를 눌러요</span></summary><div class="wrap"><table><thead><tr><th>일</th><th>누가</th><th>상태</th><th>설명</th><th></th></tr></thead><tbody>${R.join('')}</tbody></table></div>${log.length?`<p class="small" style="margin:8px 0 0">대표님이 직접 한 기록 (서비스팀에 전달돼요): ${log.map(x=>esc(x.시각+' '+x.일+(x.접수번호?' '+x.접수번호:'')+' '+x.내용)).join(' · ')}</p>`:''}</details>`;
+}
 function vToday(td){
  const G=['급한 일','늦음','오늘','이번 주','전체'],f=F.today;
  let L=td.filter(x=>x.g!=='나중');
  const cnt=g=>g==='전체'?L.length:g==='급한 일'?L.filter(x=>x.g==='늦음'||x.g==='오늘').length:L.filter(x=>x.g===g).length;
  if(f.g==='급한 일')L=L.filter(x=>x.g==='늦음'||x.g==='오늘');else if(f.g!=='전체')L=L.filter(x=>x.g===f.g);
  if(f.q)L=L.filter(x=>(x.a.가게이름+x.k+x.t).includes(f.q));
- $('view').innerHTML=(D.alimBad&&D.alimBad.length?`<div class="box" style="border-color:#e0245e"><b>사장님께 가지 못한 알림톡 ${D.alimBad.length}건</b> (문자 대체 발송을 꺼 두어 여기서만 알 수 있어요. 카톡 글을 복사해서 직접 보내 주세요)<ul>${D.alimBad.map(x=>`<li>${esc(x.가게이름||x.접수번호)} · ${esc(x.종류)} · ${esc(x.상태)} · ${esc(String(x.시각||'').slice(0,16).replace('T',' '))} <span class="small">${esc(String(x.결과||'').split(' · ').slice(1).join(' · '))}</span></li>`).join('')}</ul></div>`:'')+(D.photoWait?`<div class="box" style="border-color:#b45309"><b>드라이브로 못 옮긴 사진 ${D.photoWait.n}장</b> (${esc(D.photoWait.since)}부터). 서버에 그대로 두고 5분마다 다시 보내고 있어요. 구글 연결(FILES_URL)을 확인해 주세요. 저절로 지우지 않아요.</div>`:'')+`<div class="tool">${G.map(g=>`<button type="button" class="btn ${f.g===g?'p':''}" data-tg="${g}">${g} ${cnt(g)}</button>`).join('')}<input type="search" id="tq" placeholder="가게·내용 찾기" value="${esc(f.q)}"><span class="n">${L.length}건</span></div>
+ $('view').innerHTML=autoBox()+`<h3 class="mine">내가 할 일 <span class="small">자동으로 되지 않는 일만 모았어요</span></h3>`+`<div class="tool">${G.map(g=>`<button type="button" class="btn ${f.g===g?'p':''}" data-tg="${g}">${g} ${cnt(g)}</button>`).join('')}<input type="search" id="tq" placeholder="가게·내용 찾기" value="${esc(f.q)}"><span class="n">${L.length}건</span></div>
  <div class="wrap"><table><thead><tr><th>기한</th><th>구분</th><th>가게</th><th>할 일</th><th>처리</th></tr></thead><tbody>${L.map(x=>`<tr><td class="${dcls(x.due)}">${md(x.due)} ${wd(x.due)} · ${dlabel(x.due)}</td><td><span class="tag">${esc(x.k)}</span></td><td>${sl(x.a.접수번호,x.a.가게이름)}</td><td class="w">${esc(x.t)}</td><td>${
   x.task?(x.task.종류==='주간 리포트'?`<button class="btn a" type="button" data-report="${esc(x.task.접수번호)}">리포트 쓰기</button> `:'')+stageSel(x.task)+handBtn(x.task):
+  x.alim?`<button class="btn p" type="button" data-opsdone="${esc(x.alim.키||'')}">직접 보냈어요</button>`:
+  x.run?`<button class="btn p" type="button" data-run="${x.run}">지금 하기</button>`:
+  x.go?`<button class="btn p" type="button" data-tab="${x.go}">열기</button>`:
   x.pay?`<button class="btn a" type="button" data-paid="${esc(x.pay.id)}">입금 확인</button>`:
   x.req?`<button class="btn" type="button" data-rst="${esc(x.req.번호)}|처리 중">처리 중</button> <button class="btn p" type="button" data-rst="${esc(x.req.번호)}|완료">완료</button>`:
   x.note?`<button class="btn p" type="button" data-nd="${esc(x.note.번호)}" data-v="1">반영함</button>`:
@@ -567,6 +595,12 @@ document.addEventListener('click',async e=>{
  if(b=g('[data-sg]')){F.stores.st=b.dataset.sg;return draw()}
  if(b=g('[data-rq]')){F.reqs.st=b.dataset.rq;return draw()}
  if(b=g('[data-mm]')){F.money.m=addM(F.money.m,+b.dataset.mm);F.money.chk.clear();return draw()}
+ if(b=g('[data-run]')){if(DEMO)return toast('예시 화면이에요');b.disabled=true;const r=await call({action:'runNow',job:b.dataset.run});b.disabled=false;if(!r.ok)return toast(r.error||'안 됐어요');D.auto=r.auto;toast('했어요. 서비스팀에도 남겼어요');return draw()}
+ if(b=g('[data-autoset]')){const [job,v]=b.dataset.autoset.split('|');if(DEMO)return toast('예시 화면이에요');
+  if(job==='alim'&&v==='1'&&!confirm('알림톡을 자동으로 바꾸면 사장님께 카톡이 저절로 나가고 건당 비용(약 14원)이 들어요. 바꿀까요?'))return;
+  if(job==='ai'&&v==='1'&&!confirm('사장님 답변을 가게나와 AI가 먼저 읽고 처리하게 바꿀까요?'))return;
+  const r=await call({action:'autoSet',job,on:v==='1'});if(!r.ok)return toast(r.error||'안 됐어요');D.auto=r.auto;toast((v==='1'?'자동':'수동')+'으로 바꿨어요. 서비스팀에도 남겼어요');return draw()}
+ if(b=g('[data-opsdone]')){if(DEMO)return toast('예시 화면이에요');const r=await call({action:'opsDone',job:'alim',id:b.dataset.opsdone});if(!r.ok)return toast(r.error||'안 됐어요');const x=(D.alimBad||[]).find(y=>y.키===b.dataset.opsdone);if(x)x.상태='직접 보냄';toast('표시했어요. 서비스팀에도 남겼어요');return draw()}
  if(b=g('[data-paid]'))return setPays([findPay(b.dataset.paid)],'입금 확인');
  if(b=g('[data-unpaid]'))return setPays([findPay(b.dataset.unpaid)],'예정');
  if(b=g('[data-setst]')){const [id,s]=b.dataset.setst.split('|');return update(id,{상태:s},store(id).가게이름+' → '+s)}
