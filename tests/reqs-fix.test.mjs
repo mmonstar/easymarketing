@@ -34,6 +34,8 @@ assert.equal(row('R-0001')['상태'], '완료'); assert.match(row('R-0001')['처
 r = await own({ action: 'reqFix', ref: 'R-0002', kind: '바꾸기', text: '새 번호는 031-111-2222' }); assert.equal(r.mode, 'after');
 assert.equal(row('R-0002')['내용'], '전화번호 바꿔 주세요');
 assert.equal(sql.prepare(`SELECT "내용" FROM reqs WHERE "경로" = '수정 요청'`).get()['내용'], '[R-0002] 새 번호는 031-111-2222');
+// 접수 상태의 수정 요청을 다시 고쳐도 원래 요청과 이어짐
+{ const f = sql.prepare(`SELECT "번호" FROM reqs WHERE "경로" = '수정 요청'`).get()['번호']; r = await own({ action: 'reqFix', ref: f, kind: '바꾸기', text: '새 번호는 031-111-3333' }); assert.equal(r.mode, 'now'); assert.match(row(f)['내용'], /^\[R-0002\] 새 번호는 031-111-3333 \(사장님 수정 /); }
 // 남의 요청은 못 고침, 빈 글은 안 됨
 r = await own({ action: 'reqFix', ref: 'R-0003', kind: '바꾸기', text: '바꿔 줘' }); assert.ok(!r.ok);
 r = await own({ action: 'reqFix', ref: 'R-0002', kind: '바꾸기', text: '' }); assert.ok(!r.ok);

@@ -265,15 +265,16 @@ const open = {
     if (!cancel && text.length < 2) return err('고칠 내용을 적어 주세요');
     if (!await throttle(db, 'rf' + a['접수번호'], 10)) return err('잠시 뒤 다시 보내 주세요');
     // 상태 기준 (대표 2026-12-25 "접수중일 때는 바로 수정으로 넘기고 … 처리중부터는 완료 후 수정이 진행"): 접수면 원래 요청을 바로 고치고, 처리 중·완료면 새 수정 요청으로 이어 받음
-    const r = /^R-\d+$/.test(ref) ? await db.prepare('SELECT "상태","내용" FROM reqs WHERE "번호" = ? AND "접수번호" = ?').bind(ref, a['접수번호']).first() : null;
+    const r = /^R-\d+$/.test(ref) ? await db.prepare('SELECT "상태","내용","경로" FROM reqs WHERE "번호" = ? AND "접수번호" = ?').bind(ref, a['접수번호']).first() : null;
     const n = /^N-\d+$/.test(ref) ? await db.prepare('SELECT "처리","문구" FROM notes WHERE "번호" = ? AND "휴대폰" = ?').bind(ref, a['휴대폰']).first() : null;
     const ok = r || n || (/^CQ-\d+$/.test(ref) ? await db.prepare('SELECT 1 FROM checks WHERE "번호" = ? AND "접수번호" = ?').bind(ref, a['접수번호']).first()
       : /^[A-Za-z0-9-]{2,30}$/.test(ref) && !/^[RN]-\d+$/.test(ref)); // 그 밖은 가게나와가 여쭌 일(작업·계획·지도 번호): 이 가게 링크로만 들어오므로 번호 모양만 봄
     if (!ok) return err('그 요청을 찾지 못했어요');
     const mail = (t, b) => later(db, 'mail', { subject: t + ': ' + a['가게이름'] + ' (' + ref + ')', body: b });
     if (r && r['상태'] === '새 요청') {
+      const pre = r['경로'] === '수정 요청' ? (/^\[[A-Za-z0-9-]{2,30}\] ?/.exec(r['내용']) || [''])[0] : ''; // 어느 요청에 딸린 수정인지 잇는 번호는 남김
       if (cancel) await db.prepare('UPDATE reqs SET "상태" = \'완료\', "처리메모" = ?, "최근수정" = ? WHERE "번호" = ?').bind('사장님이 취소했어요' + (text ? ' · ' + text : ''), at, ref).run();
-      else await db.prepare('UPDATE reqs SET "내용" = ?, "최근수정" = ? WHERE "번호" = ?').bind(text + ' (사장님 수정 ' + at.slice(5, 16) + ')', at, ref).run();
+      else await db.prepare('UPDATE reqs SET "내용" = ?, "최근수정" = ? WHERE "번호" = ?').bind(pre + text + ' (사장님 수정 ' + at.slice(5, 16) + ')', at, ref).run();
       await mail(cancel ? '요청 취소' : '요청 바뀜', cancel ? text || '취소' : '전: ' + r['내용'] + '\n후: ' + text);
       return { ok: true, mode: 'now' };
     }
