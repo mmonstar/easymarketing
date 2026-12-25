@@ -40,7 +40,7 @@ export function fromApply(a, m, i, c, f) {
     const o = fromApply(a, m, i);
     const it = (c.items || []).filter(x => x && x.n).map(x => [x.n, '', x.p ? (/^\d+$/.test(x.p) ? Number(x.p).toLocaleString('ko-KR') + '원' : x.p) : '']);
     return Object.assign(o, { cat: c.cat || o.cat, it: it.length ? it : o.it, hr: c.hours || o.hr, ld: c.hours ? hoursLd(c.hours) : o.ld, off: c.closed || o.off,
-      tel: c.tel || o.tel, story: c.intro || o.story, park: c.parking || o.park, photos: (c.photos || []).filter(u => /^https:\/\/drive\.google\.com\/thumbnail\?id=[\w-]+&sz=w\d+$/.test(u)).slice(0, 3) });
+      tel: c.tel || o.tel, story: c.intro || o.story, park: c.parking || o.park, photos: (c.photos || []).filter(u => (/^https:\/\/drive\.google\.com\/thumbnail\?id=[\w-]+&sz=w\d+$/.test(u) || /^\/photo\/Lp[0-9a-f]{32}\.jpg$/.test(u))).slice(0, 3) });
   }
   const h = hoursText(m.hours), items = (m.items || []).map(x => [x.n, '', x.p ? Number(x.p).toLocaleString('ko-KR') + '원' : '']);
   return { n: a['가게이름'], dong: a['동네'], cat: String(a['업종'] || '').split('+')[0], ad: [m.addr || a['주소'], m.addr2].filter(Boolean).join(' '),

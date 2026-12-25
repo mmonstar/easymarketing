@@ -139,7 +139,7 @@ dialog a.btn{display:inline-flex;align-items:center;color:inherit;text-decoratio
 
 <script src="../assets/gn-api.js"></script>
 <script src="../assets/map-core.js?v=10"></script>
-<script src="map.js?v=8"></script>
+<script src="map.js?v=9"></script>
 <script src="monday.js?v=1"></script>
 <script>
 (function(){
@@ -456,7 +456,7 @@ const EXS=['나와요','정보 다름','안 나와요','확인 중'];
 const exOf=id=>(D.exposes||[]).filter(x=>x.접수번호===id).slice(-1)[0];
 const cardOf=id=>(D.cards||[]).find(x=>x.접수번호===id&&x.등록시각);
 function cardBox(a){const c=cardOf(a.접수번호),ex=exOf(a.접수번호);let it=[];try{it=JSON.parse(c&&c.상품||'[]')}catch(e){}
- return `<h4>내 가게 카드 ${c?'· '+esc(c.등록시각)+' 등록':'· 아직 등록 전'}</h4>${c?`<dl><dt>업종</dt><dd>${esc(c.업종)||'-'}</dd><dt>상품</dt><dd>${it.map(x=>esc(x.n)+(x.p?' '+esc(x.p):'')).join(', ')}</dd><dt>영업시간</dt><dd>${esc(c.영업시간)} ${esc(c.쉬는날)}</dd><dt>전화·주차</dt><dd>${esc(c.전화)||'-'} · ${esc(c.주차)||'-'}</dd><dt>소개</dt><dd>${esc(c.소개)||'-'}</dd><dt>사진</dt><dd>${(()=>{try{return JSON.parse(c.사진||'[]').map((id,i)=>`<a class="l" href="https://drive.google.com/file/d/${encodeURIComponent(id)}/view" target="_blank" rel="noopener">사진 ${i+1}</a>`).join(' ')||'없음'}catch(e){return '없음'}})()}</dd></dl>`:''}
+ return `<h4>내 가게 카드 ${c?'· '+esc(c.등록시각)+' 등록':'· 아직 등록 전'}</h4>${c?`<dl><dt>업종</dt><dd>${esc(c.업종)||'-'}</dd><dt>상품</dt><dd>${it.map(x=>esc(x.n)+(x.p?' '+esc(x.p):'')).join(', ')}</dd><dt>영업시간</dt><dd>${esc(c.영업시간)} ${esc(c.쉬는날)}</dd><dt>전화·주차</dt><dd>${esc(c.전화)||'-'} · ${esc(c.주차)||'-'}</dd><dt>소개</dt><dd>${esc(c.소개)||'-'}</dd><dt>사진</dt><dd>${(()=>{try{return JSON.parse(c.사진||'[]').map((id,i)=>`<a class="l" href="${/^Lp[0-9a-f]{32}$/.test(id)?'/photo/'+id+'.jpg':'https://drive.google.com/file/d/'+encodeURIComponent(id)+'/view'}" target="_blank" rel="noopener">사진 ${i+1}</a>`).join(' ')||'없음'}catch(e){return '없음'}})()}</dd></dl>`:''}
  <h4>노출 점검 ${ex?'· 마지막 '+esc(ex.확인일)+' (AI '+(ex.AI===''?'-':esc(ex.AI)+'/5')+')':'· 아직 없음 (고객 화면에 \'수집 중\', '+md(addD(String(a.접수시각).slice(0,10),1))+' 오후 6시까지 약속)'}</h4>
  <div style="display:flex;gap:4px;flex-wrap:wrap;align-items:center"><label class="small">AI <select id="exai">${['','0','1','2','3','4','5'].map(v=>`<option value="${v}">${v===''?'모름':v+'/5'}</option>`).join('')}</select></label>
  ${[['카카오맵','exk'],['네이버','exn'],['구글','exg'],['티맵','ext']].map(m=>`<label class="small">${m[0]} <select id="${m[1]}">${EXS.map(v=>`<option ${ex&&ex[m[0]]===v?'selected':''}>${v}</option>`).join('')}</select></label>`).join('')}

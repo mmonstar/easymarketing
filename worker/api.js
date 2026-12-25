@@ -1,4 +1,5 @@
 import { START_AT } from './store-page.js';
+import { stash, queue, photoGet } from './photos.js';
 // 가게나와 신청·관리 서버 (Cloudflare Workers + D1)
 // 구글 Apps Script Code.gs 버전 24와 같은 요청·응답 형식. 사진·메일·시트 백업은 files.js, 지도등록·업그레이드 양식은 maps.js.
 // 설정: ADMIN_KEY(비밀값), FILES_URL(Apps Script 주소), HOST(가게 홈페이지 주소)
@@ -134,14 +135,16 @@ const open = {
     if (who) { phone = who['휴대폰']; store = store || who['가게이름']; }
     if (!/^01[016789]\d{7,8}$/.test(phone)) return err('휴대폰 번호를 확인해 주세요');
     if (!await throttle(db, 'nt' + phone, 20)) return err('잠시 뒤 다시 시도해 주세요');
-    const photos = (Array.isArray(d.photos) ? d.photos : []).slice(0, 3).map(String).filter(b => b && b.length <= 2500000); let links = [];
+    const photos = (Array.isArray(d.photos) ? d.photos : []).slice(0, 3).map(String).filter(b => b && b.length <= 2500000); let links = [], puts = [], got = [];
     if (photos.length) {
       const all = (await db.prepare('SELECT * FROM apply WHERE "휴대폰" = ? ORDER BY seq').bind(phone).all()).results; who = who || all.at(-1);
       const shorts = /쇼츠|숏츠|릴스|유튜브|영상/.test(d.text || ''), at = now().replace(':', '');
-      links = (await Promise.all(photos.map((b, i) => gas(env, 'put', { root: shorts ? 'SHORTS' : 'HOME', id: who ? who['접수번호'] : '신청 전', store: who ? who['가게이름'] : store || '이름 모름',
-        name: '요청사진_' + at + '_' + (i + 1) + '.jpg', b, also: !shorts && all.some(r => /쇼츠/.test(r['부가서비스'])) })))).map(r => r.url);
+      puts = photos.map((b, i) => ({ root: shorts ? 'SHORTS' : 'HOME', id: who ? who['접수번호'] : '신청 전', store: who ? who['가게이름'] : store || '이름 모름',
+        name: '요청사진_' + at + '_' + (i + 1) + '.jpg', b, also: !shorts && all.some(r => /쇼츠/.test(r['부가서비스'])) }));
+      got = await Promise.all(puts.map(p => stash(env, p, true))); links = got.map(r => r.url); // 서버에 먼저 두고 바로 답함
     }
     const id = await insert(db, 'notes', '번호', 'N-', 4, { 받은시각: now(), 휴대폰: phone, 가게이름: store, 문구: s(d.text, 1000), 사진: links.join('\n') });
+    for (let i = 0; i < got.length; i++) await queue(db, got[i], puts[i], 'notes', id);
     await later(db, 'mail', { subject: '사장님 요청: ' + store, body: s(d.text, 1000) + (links.length ? '\n사진 ' + links.length + '장\n' + links.join('\n') : '') });
     return { ok: true, id };
   },
@@ -285,6 +288,8 @@ async function rowUpdate(db, t, idCol, allowed, enums, d, missing = '그 번호�
 }
 const secured = {
   passSet,
+  // 드라이브로 옮기기 전의 사진(사업자등록증 포함)을 관리페이지에서 봄
+  photoGet: (db, d, env) => photoGet(env, d),
   homeUpdate,
   // 인증번호 꺼내기: 한 번 보면 지움
   async codeTake(db, d) {
@@ -368,7 +373,7 @@ const secured = {
 };
 const setLive = (db, v) => db.prepare("INSERT INTO meta (k, v) VALUES ('live', ?1) ON CONFLICT(k) DO UPDATE SET v = ?1").bind(v).run();
 const MOVE = { moveIn: 1, moveBack: 1, compare: 1 };
-const READ = ['codeTake', 'reportList', 'passSet', 'loginWays', 'cardGet', 'page', 'pages', 'status', 'list', 'mapGet', 'mapList', 'upGet', 'compare', 'moveIn', 'moveBack'];
+const READ = ['photoGet', 'codeTake', 'reportList', 'passSet', 'loginWays', 'cardGet', 'page', 'pages', 'status', 'list', 'mapGet', 'mapList', 'upGet', 'compare', 'moveIn', 'moveBack'];
 // 저장한 뒤 메일·파일 보내기는 뒤에서 하고, 시트 백업이 필요하다고 표시
 async function after(env, ctx, action, r) {
   if (!r.ok || READ.includes(action)) return r;

@@ -1,3 +1,4 @@
+import { photoRoute } from './photos.js';
 // 가게나와 사이트 워커: 정적 파일은 그대로 내보내고, /api(접수·관리), /store/가게이름(내 가게 카드), /kakao, /api/tmap 을 처리합니다.
 // /kakao = 카카오톡 채널 챗봇(챗봇 관리자센터) 스킬 주소.
 // 사장님이 채널에 보낸 말·사진을 '요청'에 저장하고 대표에게 알림 메일을 보냅니다.
@@ -148,7 +149,7 @@ async function backend(request, env, ctx, url) {
     return new Response('잠깐 연결이 안 돼요. 잠시 뒤 다시 열어 주세요', { status: 503, headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store', 'Retry-After': '60' } });
   }
 }
-const FAR = p => /^\/(api|api\/tmap|kakao)$/.test(p);
+const FAR = p => /^\/(api|api\/tmap|kakao|photo\/L[px][0-9a-f]{32}\.jpg)$/.test(p); // 서버에 먼저 둔 사진도 서버가 내보냄
 
 export default {
   // 5분마다: 못 보낸 메일·파일을 다시 보내고 시트에 백업. 하루 한 번(밤 10시): 새로 공개한 홈페이지를 검색 사이트에 알림
@@ -159,6 +160,7 @@ export default {
     if (url.pathname.startsWith('/assets/video/')) return video(request, env);
     if (env.BACKEND && url.pathname === '/sitemap.xml') return edgeSitemap(env);
     if (env.BACKEND && FAR(url.pathname)) return backend(request, env, ctx, url);
+    if (url.pathname.startsWith('/photo/')) return photoRoute(url, env);
     if (url.pathname === '/api/tmap') return tmap(request, env, ctx);
     if (url.pathname === '/api') return json(request.method === 'POST' ? await api(await request.text(), env, ctx) : { ok: true, service: '가게나와 접수' });
     if (url.pathname === '/sitemap.xml') return sitemap(env, ctx);
