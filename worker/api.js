@@ -1,3 +1,4 @@
+import { START_AT } from './store-page.js';
 // 가게나와 신청·관리 서버 (Cloudflare Workers + D1)
 // 구글 Apps Script Code.gs 버전 24와 같은 요청·응답 형식. 사진·메일·시트 백업은 files.js, 지도등록·업그레이드 양식은 maps.js.
 // 설정: ADMIN_KEY(비밀값), FILES_URL(Apps Script 주소), HOST(가게 홈페이지 주소)
@@ -252,8 +253,8 @@ function asksOf(tasks, reqs, plan, maps = []) {
 // 성함·휴대폰 번호는 보내지 않음. 실패해도 답 저장은 그대로(대표 메일이 함께 감)
 const NEXT_SAY = '받았어요. 가게나와가 이어서 처리하고, 끝나면 카톡으로 알려 드릴게요.';
 async function wakeClaude(env, o) {
-  // 처리방침 안내 뒤 2027-01-02 00:00(한국)부터만 (대표 '1월 2일부터' 2026-12-25). 고객 화면에는 '가게나와 AI'로만 씀
-  if (Date.now() < Date.parse('2027-01-02T00:00:00+09:00')) return;
+  // 처리방침 안내 뒤 2027-01-02 00:10(한국)부터만 (대표 '1월 2일부터' 2026-12-25). 고객 화면에는 '가게나와 AI'로만 씀
+  if (Date.now() < START_AT) return;
   if (!env.CLAUDE_FIRE_URL || !env.CLAUDE_FIRE_TOKEN || !/^https:\/\/api\.anthropic\.com\//.test(env.CLAUDE_FIRE_URL)) return;
   try {
     await fetch(env.CLAUDE_FIRE_URL, { method: 'POST', signal: AbortSignal.timeout(5000), headers: { Authorization: 'Bearer ' + env.CLAUDE_FIRE_TOKEN, 'anthropic-version': '2023-06-01', 'anthropic-beta': 'experimental-cc-routine-2026-04-01', 'Content-Type': 'application/json' },
