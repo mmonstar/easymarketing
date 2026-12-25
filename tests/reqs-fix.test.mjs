@@ -57,4 +57,13 @@ r = await own({ action: 'reqFix', ref: 'R-0201', kind: '취소' }); assert.ok(!r
 r = await own({ action: 'reqFix', ref: 'R-0103', kind: '취소' }); assert.ok(!r.ok);
 r = await call({ action: 'reqUpdate', id: 'R-0201', fields: { 상태: '답변 대기' } }); assert.ok(r.ok);
 r = await own({ action: 'reqFix', ref: 'R-0201', kind: '취소' }); assert.equal(r.mode, 'now'); assert.equal(row('R-0201')['상태'], '완료');
+// 가게 잇기만으로는 처리 중이 안 됨, 사장님 글(N-)도 처리 중이면 원래 글 그대로 + 취소 안 됨
+sql.exec(`INSERT INTO reqs("번호","받은시각","접수번호","가게이름","경로","내용","상태") VALUES('R-0301','2026-12-25 10:00','','','카톡','D','새 요청');
+INSERT INTO notes("번호","받은시각","휴대폰","가게이름","문구","처리") VALUES('N-0301','2026-12-25 10:00','01012345678','시험떡집','사진 바꿔 주세요','')`);
+r = await call({ action: 'reqUpdate', id: 'R-0301', fields: { 접수번호: 'GN-T-1', 가게이름: '시험떡집' } }); assert.ok(r.ok); assert.equal(row('R-0301')['상태'], '새 요청');
+r = await call({ action: 'reqStart', id: 'N-0301' }); assert.ok(r.started);
+const note = () => sql.prepare('SELECT * FROM notes WHERE "번호" = ?').get('N-0301');
+assert.match(note()['처리'], /^처리 중 /);
+r = await own({ action: 'reqFix', ref: 'N-0301', kind: '취소' }); assert.ok(!r.ok);
+sql.exec('DELETE FROM throttle'); r = await own({ action: 'reqFix', ref: 'N-0301', kind: '바꾸기', text: '사진 2장 더' }); assert.equal(r.mode, 'after', JSON.stringify(r)); assert.equal(note()['문구'], '사진 바꿔 주세요');
 await settle(); console.log('모두 통과');
