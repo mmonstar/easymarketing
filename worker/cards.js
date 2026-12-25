@@ -1,11 +1,12 @@
 // '내 가게 카드'(사장님이 직접 등록하는 가게 정보)와 노출점검 결과 (Apps Script 버전 24와 같은 요청·응답)
 import { gas, later } from './files.js';
+import { stash, queue, isLocal, localPath, resolveId } from './photos.js';
 import { foundOut } from './found.js';
 const STATES = ['나와요', '정보 다름', '안 나와요', '확인 중'];
 const s = (v, n = 200) => String(v == null ? '' : v).trim().slice(0, n);
 const err = error => ({ ok: false, error });
 const arr = v => { try { const x = JSON.parse(v || '[]'); return Array.isArray(x) ? x : []; } catch (e) { return []; } };
-const photoUrl = id => 'https://drive.google.com/thumbnail?id=' + encodeURIComponent(id) + '&sz=w1000';
+const photoUrl = id => isLocal(id) ? localPath(id) : 'https://drive.google.com/thumbnail?id=' + encodeURIComponent(id) + '&sz=w1000';
 const rowOf = (db, id) => db.prepare('SELECT * FROM cards WHERE "접수번호" = ?').bind(id).first();
 
 // pub: 공개 화면용(등록했거나 사진이 있을 때만, 사진은 주소로)
@@ -25,14 +26,16 @@ export async function card(db, a, d, { env, now, throttle }) {
     if (b.length > 2500000) return err('사진이 너무 커요');
     await make();
     if (arr((await rowOf(db, id))['사진']).length >= 3) return full;
-    const f = await gas(env, 'put', { root: 'HOME', id, store: a['가게이름'], name: '내가게카드_' + Date.now() + '.jpg', b, open: true }); // open: 공개 카드에 보이게
+    const put = { root: 'HOME', id, store: a['가게이름'], name: '내가게카드_' + Date.now() + '.jpg', b, open: true }; // open: 공개 카드에 보이게
+    const f = await stash(env, put, true); // 서버에 먼저 두고 바로 답함, 드라이브는 뒤에서
     // 여러 장이 동시에 와도 3장을 넘거나 빠지지 않게 데이터베이스 안에서 바로 덧붙임
     const r = await db.prepare(`UPDATE cards SET "사진" = json_insert("사진", '$[#]', ?1), "최근수정" = ?2 WHERE "접수번호" = ?3 AND json_array_length("사진") < 3`).bind(f.id, now(), id).run();
     if (!r.meta.changes) { await later(db, 'trash', { id: f.id }); return full; }
+    await queue(db, f, put, 'cards', id);
     return { ok: true, id: f.id, url: photoUrl(f.id) };
   }
   if (d.action === 'cardDrop') {
-    const pid = String(d.id), r = await db.prepare(`UPDATE cards SET "사진" = (SELECT json_group_array(value) FROM json_each(cards."사진") WHERE value <> ?1), "최근수정" = ?2 WHERE "접수번호" = ?3 AND EXISTS (SELECT 1 FROM json_each(cards."사진") WHERE value = ?1)`).bind(pid, now(), id).run();
+    const pid = await resolveId(db, String(d.id)), r = await db.prepare(`UPDATE cards SET "사진" = (SELECT json_group_array(value) FROM json_each(cards."사진") WHERE value <> ?1), "최근수정" = ?2 WHERE "접수번호" = ?3 AND EXISTS (SELECT 1 FROM json_each(cards."사진") WHERE value = ?1)`).bind(pid, now(), id).run();
     if (r.meta.changes) await later(db, 'trash', { id: pid });
     return { ok: true };
   }

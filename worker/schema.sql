@@ -35,3 +35,6 @@ CREATE TABLE IF NOT EXISTS changes (seq INTEGER PRIMARY KEY AUTOINCREMENT, "번�
 CREATE INDEX IF NOT EXISTS changes_store ON changes("접수번호");
 -- 휴대폰 인증번호: 몇 분만 두고, 관리페이지에서 한 번 꺼내면 지움 (대표 '시간 맞춰 번호 받기' 2026-12-25)
 CREATE TABLE IF NOT EXISTS codes (seq INTEGER PRIMARY KEY AUTOINCREMENT, "접수번호" TEXT, "작업번호" TEXT, "번호" TEXT, exp INTEGER);
+
+-- 서버에 먼저 둔 사진(Lp/Lx 번호)과 드라이브로 옮긴 뒤의 번호 짝. 옛 링크(메일 등)가 드라이브 사진으로 이어지게 남김
+CREATE TABLE IF NOT EXISTS photos ("번호" TEXT PRIMARY KEY, "드라이브" TEXT, "주소" TEXT DEFAULT '', "옮긴시각" TEXT DEFAULT '');

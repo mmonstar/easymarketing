@@ -55,7 +55,7 @@ function body(s,x,F){const p=(s.prog||{})[cm]||{},mi=G.missing(s,cm),C=x.copy?F.
  return `<ul>${x.do.map(d=>`<li>${esc(d)}</li>`).join('')}</ul>
  ${x.id==='find'?found(s):x.id==='data'&&cm!=='tmap'?found(s,1):''}
  ${x.id==='data'?`<div class="wn">아직 없는 것: <b>${esc(mi.join(', '))}</b></div>`:''}
- ${x.link||(x.cert&&/^https:/.test(s.cert))?`<div class="row">${x.link?`<a class="btn" href="${esc(x.link[1])}" target="_blank" rel="noopener">${esc(x.link[0])}</a>`:''}${x.cert&&/^https:/.test(s.cert)?`<a class="btn" href="${esc(s.cert)}" target="_blank" rel="noopener">사업자등록증 보기</a>`:''}</div>`:''}
+ ${x.link||(x.cert&&/^(https:|L[px])/.test(s.cert))?`<div class="row">${x.link?`<a class="btn" href="${esc(x.link[1])}" target="_blank" rel="noopener">${esc(x.link[0])}</a>`:''}${x.cert&&/^https:/.test(s.cert)?`<a class="btn" href="${esc(s.cert)}" target="_blank" rel="noopener">사업자등록증 보기</a>`:''}${x.cert&&/^L[px][0-9a-f]{32}$/.test(s.cert)?`<button class="btn" data-xcert="${esc(s.cert)}">사업자등록증 보기</button>`:''}</div>`:''}
  ${C.length?`<div style="margin:6px 0">${C.map(y=>fd(...y)).join('')}</div>`:''}
  ${who?`<label class="ours">우리 ${who==='naver'?'네이버 아이디':'구글 이메일'} <input data-xu="${who}" value="${esc((s.ours||{})[who])}" autocomplete="off"><small>카톡 문구에 들어가요. 이 컴퓨터에만 저장돼요.</small></label>`:''}
  ${x.msg?msg(s,x.msg):''}${askOn&&x.id==='ask'||askOn&&['req','invite'].includes(x.id)?'<p class="small">보낸 뒤 바로 ‘안내를 보냈어요’를 눌러 주세요. 그때부터 사장님 화면에 할 일이 보여요.</p>':''}
@@ -109,6 +109,9 @@ document.addEventListener('change',e=>{const t=e.target;
  if(t.id==='xdue'&&/^\d{4}-\d\d-\d\d$/.test(t.value)){const s=clone(cur());s.prog._={req:G.dates(s,T).req,due:t.value};put(s,s.prog,{due:t.value})}
  else if(t.dataset&&t.dataset.xu){try{localStorage.setItem('gn_map_ours',JSON.stringify(Object.assign(ours(),{[t.dataset.xu]:t.value.trim()})))}catch(x){}S=stores(RAW);panel()}});
 document.addEventListener('click',e=>{
+ const ce=e.target.closest('[data-xcert]');if(ce){/* 드라이브로 옮기기 전(5분 안쪽)에는 서버에서 바로 받아 봄. 공개 주소는 없음 */
+  const w=window.open('','_blank');X.call({action:'photoGet',id:ce.dataset.xcert}).then(r=>{if(!r.ok){w&&w.close();return say(r.error||'사진을 못 열었어요')}
+   if(r.url){w.location=r.url;return}const i=w.document.createElement('img');i.src='data:image/jpeg;base64,'+r.b;i.style.maxWidth='100%';w.document.body.appendChild(i)});return}
  const mb=e.target.closest('[data-xman]');if(mb)return manual(mb.dataset.xman);
  if(e.target===man||e.target.closest('[data-xmc]'))return man.close();
  const o=e.target.closest('[data-xo],[data-xf]');

@@ -1,5 +1,6 @@
 // 드라이브 저장·알림 메일·구글 시트 백업은 기존 Apps Script의 'helper' 요청으로 맡김.
 // FILES_URL이 없으면(시험판) 실제로 보내지 않고 성공한 것처럼 답함
+import { sendPhoto, trashId, isLocal } from './photos.js';
 export async function gas(env, op, d) {
   if (!env.FILES_URL) return { ok: true, id: 'trial-' + crypto.randomUUID(), url: 'https://example.com/trial-photo', folder: 'https://example.com/trial-folder' };
   const r = await fetch(env.FILES_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ ...d, action: 'helper', op, key: env.ADMIN_KEY }) });
@@ -16,7 +17,10 @@ export async function flush(env) {
     const got = await env.DB.prepare('UPDATE outbox SET lock = ?1, tries = tries + 1 WHERE seq = ?2 AND lock < ?3').bind(Date.now() + 6e4, o.seq, Date.now()).run();
     if (!got.meta.changes) continue;
     try {
-      const d = JSON.parse(o.d), r = await gas(env, o.op, d);
+      const d = JSON.parse(o.d);
+      if (o.op === 'photo') { await sendPhoto(env, d); await env.DB.prepare('DELETE FROM outbox WHERE seq = ?').bind(o.seq).run(); continue; }
+      if (o.op === 'trash' && isLocal(d.id)) { d.id = await trashId(env, d.id); if (!d.id) { await env.DB.prepare('DELETE FROM outbox WHERE seq = ?').bind(o.seq).run(); continue; } }
+      const r = await gas(env, o.op, d);
       if (o.op === 'text' && r.folder) await env.DB.prepare(`UPDATE ups SET "폴더" = ? WHERE "접수번호" = ? AND "폴더" = ''`).bind(r.folder, d.id).run();
       await env.DB.prepare('DELETE FROM outbox WHERE seq = ?').bind(o.seq).run();
     } catch (e) { console.error('outbox', o.op, String(e)); }

@@ -73,7 +73,16 @@ const ASSETS = {
   }
 };
 
-const env = { DB, ASSETS, HOST: process.env.HOST, FILES_URL: process.env.FILES_URL, ADMIN_KEY: secret('ADMIN_KEY'), TMAP_KEY: secret('TMAP_KEY'), BOT_KEY: secret('BOT_KEY'), CLAUDE_FIRE_URL: secret('CLAUDE_FIRE_URL'), CLAUDE_FIRE_TOKEN: secret('CLAUDE_FIRE_TOKEN') };
+// 사진을 드라이브로 옮기기 전까지 두는 곳 (자료 폴더 안, 서버만 읽음). 번호 모양이 맞는 것만 다룸
+const PDIR = path.join(DATA, 'photos'); fs.mkdirSync(PDIR, { recursive: true, mode: 0o700 });
+const pf = id => { if (!/^L[px][0-9a-f]{32}$/.test(String(id))) throw new Error('사진 번호 오류'); return path.join(PDIR, id + '.jpg'); };
+const PHOTOS = {
+  async put(id, b64) { fs.writeFileSync(pf(id), Buffer.from(String(b64), 'base64'), { mode: 0o600 }); },
+  async raw(id) { try { return fs.readFileSync(pf(id)); } catch (e) { return null; } },
+  async get(id) { const b = await PHOTOS.raw(id); return b && b.toString('base64'); },
+  async del(id) { try { fs.unlinkSync(pf(id)); } catch (e) {} }
+};
+const env = { DB, ASSETS, PHOTOS, HOST: process.env.HOST, FILES_URL: process.env.FILES_URL, ADMIN_KEY: secret('ADMIN_KEY'), TMAP_KEY: secret('TMAP_KEY'), BOT_KEY: secret('BOT_KEY'), CLAUDE_FIRE_URL: secret('CLAUDE_FIRE_URL'), CLAUDE_FIRE_TOKEN: secret('CLAUDE_FIRE_TOKEN') };
 const pending = new Set();
 const ctx = { waitUntil(p) { const q = Promise.resolve(p).catch(e => console.error('뒤에서 하는 일', e)).finally(() => pending.delete(q)); pending.add(q); } };
 
@@ -106,7 +115,11 @@ async function serve(q, r) {
   }
   if (out) h['content-length'] = out.length;
   r.writeHead(res.status, h); r.end(out);
-  const ms = Date.now() - t0; if (ms > 2000 || res.status >= 500) console.log(res.status, ms + 'ms', q.method, raw.split('?')[0]); // 주소 뒤 값(현황키)은 기록하지 않음
+  const ms = Date.now() - t0;
+  if (ms > 2000 || res.status >= 500) { // 주소 뒤 값(현황키)과 손님 정보는 기록하지 않고 요청 이름(action)만
+    let act = ''; if (body && raw.startsWith('/api')) { const m = /"action"\s*:\s*"(\w{1,30})"/.exec(body.subarray(0, 4000).toString()); act = m ? m[1] : ''; }
+    console.log(res.status, ms + 'ms', q.method, raw.split('?')[0].replace(/^\/photo\/.*/, '/photo/…'), act);
+  }
 }
 const srv = http.createServer((q, r) => serve(q, r).catch(e => { console.error(e); if (!r.headersSent) r.writeHead(500); r.end(); }));
 srv.requestTimeout = 60000; srv.listen(+process.env.PORT || 8080, () => console.log('가게나와 시작, 파일', files.size));

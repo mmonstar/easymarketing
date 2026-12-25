@@ -40,7 +40,7 @@ export function fromApply(a, m, i, c, f) {
     const o = fromApply(a, m, i);
     const it = (c.items || []).filter(x => x && x.n).map(x => [x.n, '', x.p ? (/^\d+$/.test(x.p) ? Number(x.p).toLocaleString('ko-KR') + '원' : x.p) : '']);
     return Object.assign(o, { cat: c.cat || o.cat, it: it.length ? it : o.it, hr: c.hours || o.hr, ld: c.hours ? hoursLd(c.hours) : o.ld, off: c.closed || o.off,
-      tel: c.tel || o.tel, story: c.intro || o.story, park: c.parking || o.park, photos: (c.photos || []).filter(u => /^https:\/\/drive\.google\.com\/thumbnail\?id=[\w-]+&sz=w\d+$/.test(u)).slice(0, 3) });
+      tel: c.tel || o.tel, story: c.intro || o.story, park: c.parking || o.park, photos: (c.photos || []).filter(u => (/^https:\/\/drive\.google\.com\/thumbnail\?id=[\w-]+&sz=w\d+$/.test(u) || /^\/photo\/Lp[0-9a-f]{32}\.jpg$/.test(u))).slice(0, 3) });
   }
   const h = hoursText(m.hours), items = (m.items || []).map(x => [x.n, '', x.p ? Number(x.p).toLocaleString('ko-KR') + '원' : '']);
   return { n: a['가게이름'], dong: a['동네'], cat: String(a['업종'] || '').split('+')[0], ad: [m.addr || a['주소'], m.addr2].filter(Boolean).join(' '),
@@ -87,11 +87,11 @@ const CARD_CSS = `body{margin:0;background:#f2f2f2;font:16px/1.6 "Noto Sans KR",
 .chk{background:#141414;color:#FFD43B;text-align:center;font:600 14px sans-serif;padding:8px 12px}`;
 
 // o: 가게 내용, k: 디자인(t1~t4, card), ok: 승인이 끝나 '확인 전' 띠를 없애고 검색에 나오게 할지, url: 이 페이지 주소
-// 방문 세기(고객관리 플랜 3번): 검색에 공개한 카드에서만, 2027-01-02 00:00(한국)부터. 광고 기능 끔.
+// 방문 세기(고객관리 플랜 3번): 검색에 공개한 카드에서만, 2027-01-02 00:10(한국)부터 (처리방침 '7일 전' 안내에 맞춤). 광고 기능 끔.
 // 사장님 본인(내 가게에 저장된 키가 있거나 ?me)은 세지 않음. 전화·길찾기·주문 누름은 call·route·store_order
 // 카드 방문 측정 시작일 (한국 시각 0시). 바꿀 때는 여기만 고침 (plan.js가 가져다 씀)
-export const MEASURE_DAY = '2027-01-02';
-export const GA_ID = 'G-ZJSXFFFZJG', GA_FROM = Date.parse(MEASURE_DAY + 'T00:00:00+09:00');
+export const MEASURE_DAY = '2027-01-02', START_AT = Date.parse(MEASURE_DAY + 'T00:10:00+09:00'); // 측정·가게나와 AI 켜는 시각
+export const GA_ID = 'G-ZJSXFFFZJG', GA_FROM = START_AT;
 export const gaTag = (now = Date.now()) => now < GA_FROM ? '' : `<script>(function(){try{if(localStorage.getItem('gn_me')||/[?&]me\\b/.test(location.search))return}catch(e){}var s=document.createElement('script');s.async=1;s.src='https://www.googletagmanager.com/gtag/js?id=${GA_ID}';document.head.appendChild(s);window.dataLayer=window.dataLayer||[];function g(){dataLayer.push(arguments)}window.gtag=g;g('js',new Date());g('config','${GA_ID}',{allow_google_signals:false,allow_ad_personalization_signals:false,store:location.pathname});document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('[data-ev]');if(a)g('event',a.getAttribute('data-ev'),{store:location.pathname,transport_type:'beacon'})})})()</script>`;
 // 화면과 AI가 읽는 정보(JSON-LD)의 질문은 같은 목록 (최대 6개). 가격은 '37,800원'처럼 숫자일 때만 price로
 const FQ_MAX = 6;

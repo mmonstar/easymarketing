@@ -1,5 +1,6 @@
 // 지도등록과 홈페이지 업그레이드 양식 (Apps Script 버전 17과 같은 요청·응답)
 import { gas, later } from './files.js';
+import { stash, queue, resolveId } from './photos.js';
 const MAP_KEYS = ['naver', 'kakao', 'google', 'tmap'];
 const MAP_STATES = ['', '심사 중', '인증 대기', '보류', '마무리', '완료'];
 const MAP_DUE = 7;
@@ -41,14 +42,15 @@ export async function mapSave(db, a, d, { env, now, throttle }) {
   const old = await mapOf(db, id); let cert = old ? old['등록증'] : '';
   if (d.cert) {
     if (String(d.cert).length > 2500000) return err('사진이 너무 커요. 다시 찍어 주세요');
-    const r = await gas(env, 'put', { root: 'CERT', name: id + '_등록증.jpg', b: String(d.cert) });
+    var certPut = { root: 'CERT', name: id + '_등록증.jpg', b: String(d.cert) }, certF = await stash(env, certPut, false); // 등록증: 공개 주소로 열리지 않음
     if (cert && !cert.startsWith('삭제')) await later(db, 'trash', { id: cert });
-    cert = r.url;
+    cert = certF.url;
   }
   const at = now(), g = old ? json(old['진행']) : {}, dates = mapReq(old && old['동의시각'] ? old : { 동의시각: at }, g);
   g._ = { req: dates.req, due: dates.due };
   await db.prepare('INSERT INTO maps ("접수번호","가게이름","동의시각","자료","진행","등록증","최근수정") VALUES (?1,?2,?3,?4,?5,?6,?3) ON CONFLICT("접수번호") DO UPDATE SET "가게이름"=?2,"동의시각"=?3,"자료"=?4,"진행"=?5,"등록증"=?6,"최근수정"=?3')
     .bind(id, a['가게이름'], at, JSON.stringify(o), JSON.stringify(g), cert).run();
+  if (certF) await queue(db, certF, certPut, 'maps', id);
   await later(db, 'mail', { subject: '지도등록 자료: ' + a['가게이름'], body: id + ' · ' + a['가게이름'] + ' 사장님이 지도등록 자료를 ' + (old ? '고쳐' : '') + ' 보냈어요. 처리 예정일은 ' + dates.due + '예요.' });
   return { ok: true, dates };
 }
@@ -100,14 +102,15 @@ export async function up(db, a, d, { env, now, throttle, taskAdd }) {
     if (b.length > 2500000) return err('사진이 너무 커요');
     await upMake(db, a, now);
     if ((json((await upOf(db, id))['사진'])[d.kind] || []).length >= K[1]) return full;
-    const f = await gas(env, 'put', { root: 'HOME', id, store: a['가게이름'], name: K[0] + '_' + Date.now() + '.jpg', b }), p = '$.' + d.kind;
+    const put = { root: 'HOME', id, store: a['가게이름'], name: K[0] + '_' + Date.now() + '.jpg', b }, f = await stash(env, put, true), p = '$.' + d.kind;
     // 사진 여러 장이 동시에 와도 하나도 빠지지 않게 데이터베이스 안에서 바로 덧붙임
     const r = await db.prepare(`UPDATE ups SET "사진" = json_set("사진", ?1, json_insert(json(coalesce(json_extract("사진", ?1), '[]')), '$[#]', ?2)), "폴더" = ?3, "최근수정" = ?4 WHERE "접수번호" = ?5 AND coalesce(json_array_length("사진", ?1), 0) < ?6`).bind(p, f.id, f.folder, now(), id, K[1]).run();
     if (!r.meta.changes) { await later(db, 'trash', { id: f.id }); return full; }
+    await queue(db, f, put, 'ups', id);
     return { ok: true, id: f.id };
   }
   if (d.action === 'upDrop') {
-    const kind = Object.hasOwn(UP_KINDS, d.kind) ? d.kind : '', pid = String(d.id);
+    const kind = Object.hasOwn(UP_KINDS, d.kind) ? d.kind : '', pid = await resolveId(db, String(d.id));
     const r = kind && await db.prepare(`UPDATE ups SET "사진" = json_set("사진", ?1, json((SELECT json_group_array(value) FROM json_each("사진", ?1) WHERE value <> ?2))), "최근수정" = ?3 WHERE "접수번호" = ?4 AND EXISTS (SELECT 1 FROM json_each("사진", ?1) WHERE value = ?2)`).bind('$.' + kind, pid, now(), id).run();
     if (r && r.meta.changes) await later(db, 'trash', { id: pid });
     return { ok: true };
