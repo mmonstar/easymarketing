@@ -22,20 +22,20 @@ function found(s,wait){if(!AUTO.includes(cm))return'';const r=SEEN[s.id+cm],n=cm
  if(!r)return`<div class="wn">${n}에 나오는지 찾아보는 중이에요…</div>`;
  if(r.err)return`<div class="wn">자동 확인: ${esc(r.err)} ${B}</div>`;
  return`<div class="wn"><b>자동 확인: ${n}에 ${{맞음:'나와요. '+(s.tel?'이름, 주소, 전화가 모두 같아요':'이름과 주소가 같아요. 전화는 자료를 받은 뒤 비교해요'),다름:'나오는데 다른 곳이 있어요',비슷:'이름이 비슷한 곳이 있어요. 우리 가게인지 봐 주세요',없음:'안 나와요'}[r.v]}.</b>${r.list.map(x=>`<div>${esc(x.n)} · ${esc(x.a)} · ${esc(x.t||'전화 없음')}${x.diff.length?` <span class="late">다른 곳: ${x.diff.join(', ')}</span>`:''}</div>`).join('')}<div class="row" style="margin-top:4px">${B}<span class="small">${wait?'자료를 받으면 이어서 처리해요.':'맞는 답을 아래에서 눌러 주세요.'}</span></div></div>`}
-let X=null,S=[],RAW=null,src=null,flt='',find='',cid='',cm='naver',T='',open='',Q=Promise.resolve(),save=['',''];const busy={};
+let askOn=false,X=null,S=[],RAW=null,src=null,flt='',find='',cid='',cm='naver',T='',open='',Q=Promise.resolve(),save=['',''];const busy={};
 const json=v=>{try{return JSON.parse(v||'{}')}catch(e){return{}}},cur=()=>S.find(s=>s.id===cid);
 const ours=()=>{try{return json(localStorage.getItem('gn_map_ours'))}catch(e){return{}}};
 const md=d=>d?+d.slice(5,7)+'/'+ +d.slice(8,10):'';
 function stores(maps){const by=Object.fromEntries(maps.map(m=>[m.접수번호,m]));
  return X.apply.filter(a=>a.상태!=='해지').map(a=>{const m=by[a.접수번호]||{},d=json(m.자료),site=X.tasks.find(t=>t.접수번호===a.접수번호&&(t.종류==='내 가게 카드'||t.종류==='기본 홈페이지')&&t.결과물링크);
-  return Object.assign({addr:a.주소,cat:a.업종},d,{id:a.접수번호,name:d.shop||a.가게이름,consentAt:m.동의시각||'',agreedAt:(X.joins||[]).filter(j=>j.접수번호===a.접수번호&&j.대행위임==='동의').map(j=>j.가입시각).pop()||'',cert:m.등록증||'',prog:json(m.진행),ours:ours(),site:d.site||(site?site.결과물링크:''),link:a.현황키?location.origin+'/me/map/?k='+a.현황키:''})})}
+  return Object.assign({addr:a.주소,cat:a.업종},d,{askOn,id:a.접수번호,name:d.shop||a.가게이름,consentAt:m.동의시각||'',agreedAt:(X.joins||[]).filter(j=>j.접수번호===a.접수번호&&j.대행위임==='동의').map(j=>j.가입시각).pop()||'',cert:m.등록증||'',prog:json(m.진행),ours:ours(),site:d.site||(site?site.결과물링크:''),link:a.현황키?location.origin+'/me/map/?k='+a.현황키:''})})}
 function demo(){return X.apply.slice(-12).map((a,i)=>({접수번호:a.접수번호,동의시각:i%4?G.addDays(T,-i)+' 10:00':'',등록증:i%4?'https://drive.google.com/':'',자료:i%4?JSON.stringify({addr:'경기 성남시 분당구 예시로 '+(i+1),cat:a.업종,tel:i%2?'0311234567':'01012345678',hours:Object.fromEntries(G.DAYS.map((d,j)=>[d[0],j===6?null:['09:00','19:00']])),items:[{n:'대표 상품',p:'5000'}],naverId:'sample',gmail:'sample@example.com',slot:'평일 오후'}):'{}',진행:JSON.stringify(i%3===2?Object.fromEntries(G.MAPS.map(m=>[m.k,{st:i%2?'완료':'심사 중',at:G.addDays(T,-1),next:i%2?'':G.addDays(T,i-7)}])):{})}))}
 /* ctx = {el, apply, tasks, joins, reqs, demo, call, bg, toast, today, live} */
 window.GNMapAdmin={async draw(ctx){X=ctx;T=ctx.today;
  if(src!==ctx.apply){if(!RAW)ctx.el.innerHTML='<p class="small">불러오는 중이에요…</p>';
   try{const r=ctx.demo?{ok:true,maps:demo()}:await ctx.call({action:'mapList'});if(!r.ok)throw new Error(r.error);
    for(const m of r.maps){const o=busy[m.접수번호]&&RAW&&RAW.find(x=>x.접수번호===m.접수번호);if(o)m.진행=o.진행} // 아직 저장 중인 가게는 화면 내용을 지킴
-   RAW=r.maps;src=ctx.apply}
+   RAW=r.maps;askOn=!!r.ask;src=ctx.apply}
   catch(e){if(ctx.live())ctx.el.innerHTML='<p class="err">지도등록 자료를 불러오지 못했어요. 위 새로고침을 눌러 주세요. ('+esc(e.message)+')</p>';return}}
  S=stores(RAW);if(ctx.live()){table();scan()}if(dlg.open&&!typing())panel()}};
 function table(){const N=S.map(s=>[s,G.next(s,T),G.dates(s,T)]),c=k=>k==='늦음'?N.filter(x=>x[2].late).length:k?N.filter(x=>x[1].who===k).length:N.length;
@@ -58,8 +58,9 @@ function body(s,x,F){const p=(s.prog||{})[cm]||{},mi=G.missing(s,cm),C=x.copy?F.
  ${x.link||(x.cert&&/^https:/.test(s.cert))?`<div class="row">${x.link?`<a class="btn" href="${esc(x.link[1])}" target="_blank" rel="noopener">${esc(x.link[0])}</a>`:''}${x.cert&&/^https:/.test(s.cert)?`<a class="btn" href="${esc(s.cert)}" target="_blank" rel="noopener">사업자등록증 보기</a>`:''}</div>`:''}
  ${C.length?`<div style="margin:6px 0">${C.map(y=>fd(...y)).join('')}</div>`:''}
  ${who?`<label class="ours">우리 ${who==='naver'?'네이버 아이디':'구글 이메일'} <input data-xu="${who}" value="${esc((s.ours||{})[who])}" autocomplete="off"><small>카톡 문구에 들어가요. 이 컴퓨터에만 저장돼요.</small></label>`:''}
- ${x.msg?msg(s,x.msg):''}
+ ${x.msg?msg(s,x.msg):''}${askOn&&x.id==='ask'||askOn&&['req','invite'].includes(x.id)?'<p class="small">보낸 뒤 바로 ‘안내를 보냈어요’를 눌러 주세요. 그때부터 사장님 화면에 할 일이 보여요.</p>':''}
  ${x.memo?`<label>보류 사유<textarea id="xmemo" maxlength="300">${esc(p.memo)}</textarea></label>`:''}
+ ${askOn&&x.id==='submit'&&cm==='naver'&&G.askOf(s,cm)?`<div class="row"><button class="btn" data-xn="1">인증번호 꺼내기</button><b id="xcode" role="status"></b></div><p class="small">네이버 화면에서 인증번호 전송을 누르고, 사장님이 번호를 보냈다는 메일이 오면 꺼내요. 10분 안에 한 번만 볼 수 있어요.</p>`:''}
  ${x.auto?'':`<div class="row go">${x.pick?x.pick.map(o=>`<button class="btn p" data-xt="${x.id}" data-v="${o[0]}">${o[1]}</button>`).join(''):`<button class="btn p" data-xt="${x.id}">${x.btn||'했어요'}</button>`}</div>`}`}
 // 사장님이 '내 가게'의 '사장님 답변'으로 보낸 말 중 아직 처리하지 않은 것
 const ans=s=>{const L=(X.reqs||[]).filter(q=>q.접수번호===s.id&&q.경로==='사장님 답변'&&q.상태!=='완료');return L.length?`<div class="wn"><b>사장님 답변이 왔어요.</b>${L.slice(-3).map(q=>`<div>${esc(q.받은시각)} · ${esc(q.내용)}</div>`).join('')}</div>`:''};
@@ -100,7 +101,7 @@ function put(s,prog,body){let m=RAW.find(x=>x.접수번호===s.id);if(!m)RAW.pus
   if(!r.ok){note('저장 안 됨. 다시 눌러 주세요','bad');src=null;if(X.live()||dlg.open)GNMapAdmin.draw(X);return}
   if(r.certRemoved){m.등록증='삭제';S=stores(RAW)}
   if(!busy[s.id])note(r.certRemoved?'✓ 저장됨. 네 곳 모두 끝나 사업자등록증 사진을 지웠어요':'✓ 저장됨 '+new Date().toTimeString().slice(0,5),'ok')})}
-function putMap(s){const p=s.prog[cm];put(s,s.prog,{map:cm,st:p.st,at:p.at,next:p.next,memo:p.memo,steps:p.steps||{}})}
+function putMap(s){const p=s.prog[cm];put(s,s.prog,{map:cm,st:p.st,at:p.at,next:p.next,memo:p.memo,steps:p.steps||{},ask:G.askOf(s,cm)})}
 const clone=s=>Object.assign({},s,{prog:JSON.parse(JSON.stringify(s.prog||{}))});
 
 document.addEventListener('input',e=>{if(e.target.id==='xq'){find=e.target.value.trim();rows()}});
@@ -118,6 +119,7 @@ document.addEventListener('click',e=>{
  const b=e.target.closest('#xdlg button');if(!b)return;const d=b.dataset,F=G.fields(cur(),cm);
  if(d.xa==='x')dlg.close();else if(d.xa==='all')copy(F.filter(f=>f[1]&&f[0]!=='사장님 네이버 ID').map(f=>f[0]+': '+f[1]).join('\n'));else if(d.xc)copy(F[d.xc][1]);else if(d.xg)copy(G.message(cur(),d.xg));
  else if(d.xr){const s=cur(),k=cm;delete SEEN[s.id+k];if(k==='tmap')tmapOff='';panel();look(s,k).then(()=>{if(dlg.open)panel();if(X.live())rows()})}
+ else if(d.xn){b.disabled=true;X.call({action:'codeTake',id:'MN-ready',store:cid}).catch(()=>({ok:false})).then(r=>{const e=$('xcode');b.disabled=false;if(e)e.textContent=r.ok?r.code:r.error||'가져오지 못했어요'})}
  else if(d.xm){cm=d.xm;open='';panel();dlg.querySelector(`[data-xm=${cm}]`).focus()}
  else if(d.xv){open=open===d.xv?'':d.xv;panel();dlg.querySelector(`[data-xv=${d.xv}]`).focus()}
  else if(d.xt){const s=clone(cur()),me=$('xmemo');G.tick(s,cm,d.xt,d.v,T);if(me)s.prog[cm].memo=me.value.trim().slice(0,300);putMap(s);const n=dlg.querySelector('.xs .now');if(n)n.scrollIntoView({block:'nearest'})}
