@@ -9,6 +9,7 @@
  */
 (function () {
   const CHANGES = [
+    ['2026-12-25', '매뉴얼 창 위의 \'모두 접기\'·\'닫기\' 단추 글자가 안 보이던 것을 고쳤어요.'],
     ['2026-12-25', '카톡 복사 문구의 주소가 맨 아래에 한 줄 띄워서 따로 나와요. 사장님 카톡에서 주소를 누르면 가게나와 노란 그림이 함께 보여요.'],
     ['2026-12-25', '할 일 탭이 둘로 나뉘었어요. 위 \'자동으로 하는 일\'은 보기만 하고, 아래 \'내가 할 일\'에는 자동으로 안 되는 일만 모여요.'],
     ['2026-12-25', '자동이 멈추면 \'지금 하기\'를 눌러요. 알림톡과 AI는 자동·수동을 바꿀 수 있고, 직접 한 일은 서비스팀에도 남아요.'],
@@ -77,7 +78,8 @@
 #gnm-b i{position:absolute;top:6px;right:8px;width:10px;height:10px;border-radius:50%;background:#e0245e;box-shadow:0 0 0 2px #fff}
 #gnm{position:fixed;top:0;right:0;bottom:0;width:min(440px,100vw);z-index:61;background:#fff;border-left:1px solid #dde1e7;box-shadow:-8px 0 24px rgba(0,0,0,.08);display:flex;flex-direction:column}
 #gnm[hidden]{display:none}#gnm header{display:flex;align-items:center;gap:8px;padding:14px 16px;border-bottom:1px solid #dde1e7}
-#gnm header b{flex:1;font-size:17px}#gnm header button{border:1px solid #dde1e7;background:#fff;border-radius:8px;padding:7px 10px;font:inherit;font-size:13px;cursor:pointer}
+#gnm header b{flex:1;font-size:17px}#gnm header{background:#16181d;color:#fff}
+#gnm header button{border:1px solid #fff;background:#fff;color:#16181d;border-radius:8px;padding:7px 12px;font:inherit;font-size:14px;font-weight:700;cursor:pointer;min-width:0;width:auto;height:auto;line-height:1.3} /* 관리페이지 공통 header 글자색(흰색)을 받아 글자가 안 보이던 것 고침 */
 #gnm .gnm-body{overflow:auto;padding:8px 12px 80px}#gnm details{border-bottom:1px solid #eef0f4}#gnm details>summary{list-style:none;cursor:pointer;padding:13px 6px;font-weight:700;display:flex;align-items:center;gap:8px}
 #gnm details>summary::-webkit-details-marker{display:none}#gnm details>summary:before{content:'▸';color:#5f6672;width:12px}#gnm details[open]>summary:before{content:'▾'}
 #gnm details details>summary{font-weight:600;padding:9px 6px 9px 18px;font-size:14px}#gnm details details[open]>summary{color:#e0245e}
