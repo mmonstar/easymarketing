@@ -340,7 +340,7 @@ function fab(r){const A=(r.asks||[]).filter(x=>!x.replied);if(!r.가입||!(r.ask
  const btn=A.length?`<button type="button" class="fab" id="fab-open" aria-haspopup="dialog">사장님 답변 <b>${A.length}</b></button>`:'';
  if(!SHEET)return btn;
  return btn+`<div class="sheet" role="dialog" aria-modal="true" aria-label="사장님 답변"><div><h2 style="font-size:24px">사장님 답변</h2><p class="muted" style="margin:2px 0 0">카톡으로 알려 드린 일을 하셨으면 ‘했어요’를 눌러 주세요. 바로 가게나와에 전해져서 이어서 마무리해요.</p>
- ${(r.asks||[]).map(x=>`<div class="ask ${x.replied?'done':''}" ${x.ref===ASKF?'style="outline:3px solid var(--pink)"':''}><b>${esc(x.t)}</b><div class="muted" style="font-size:15px">${esc(x.sub||'')}</div>
+ ${[...(r.asks||[])].sort((a,b)=>(b.ref===ASKF)-(a.ref===ASKF)).map(x=>`<div class="ask ${x.replied?'done':''}" ${x.ref===ASKF?'style="outline:3px solid var(--pink)"':''}><b>${esc(x.t)}</b><div class="muted" style="font-size:15px">${esc(x.sub||'')}</div>${x.how&&!x.replied&&x.kind!=='code'?`<p style="white-space:pre-line;margin:8px 0;font-size:17px;overflow-wrap:anywhere">${esc(x.how).replace(/https:\/\/[\w./-]+/g,u=>`<a href="${u}" target="_blank" rel="noopener">${u}</a>`)}</p>`:''}
   ${x.kind==='code'?`<p style="margin:6px 0">가게나와가 등록을 넣을 수 있게, 휴대폰을 옆에 두실 수 있을 때 <b>지금 돼요</b>를 눌러 주세요. 잠시 뒤 문자로 숫자가 오면 아래에 적어 주세요. 숫자는 몇 분 안에 써야 해요.</p>
    <button class="btn p" type="button" data-ans="${esc(x.ref)}" data-now="1" style="width:100%">지금 돼요</button>
    <div class="row" style="margin:8px 0 0"><input class="in" data-code="${esc(x.ref)}" inputmode="numeric" maxlength="8" autocomplete="one-time-code" placeholder="문자로 온 숫자" style="flex:1"><button class="btn" type="button" data-ans="${esc(x.ref)}" data-sendcode="1">숫자 보내기</button></div>
