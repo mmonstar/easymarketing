@@ -30,7 +30,7 @@ function stores(maps){const by=Object.fromEntries(maps.map(m=>[m.접수번호,m]
  return X.apply.filter(a=>a.상태!=='해지').map(a=>{const m=by[a.접수번호]||{},d=json(m.자료),site=X.tasks.find(t=>t.접수번호===a.접수번호&&(t.종류==='내 가게 카드'||t.종류==='기본 홈페이지')&&t.결과물링크);
   return Object.assign({addr:a.주소,cat:a.업종},d,{id:a.접수번호,name:d.shop||a.가게이름,consentAt:m.동의시각||'',agreedAt:(X.joins||[]).filter(j=>j.접수번호===a.접수번호&&j.대행위임==='동의').map(j=>j.가입시각).pop()||'',cert:m.등록증||'',prog:json(m.진행),ours:ours(),site:d.site||(site?site.결과물링크:''),link:a.현황키?location.origin+'/me/map/?k='+a.현황키:''})})}
 function demo(){return X.apply.slice(-12).map((a,i)=>({접수번호:a.접수번호,동의시각:i%4?G.addDays(T,-i)+' 10:00':'',등록증:i%4?'https://drive.google.com/':'',자료:i%4?JSON.stringify({addr:'경기 성남시 분당구 예시로 '+(i+1),cat:a.업종,tel:i%2?'0311234567':'01012345678',hours:Object.fromEntries(G.DAYS.map((d,j)=>[d[0],j===6?null:['09:00','19:00']])),items:[{n:'대표 상품',p:'5000'}],naverId:'sample',gmail:'sample@example.com',slot:'평일 오후'}):'{}',진행:JSON.stringify(i%3===2?Object.fromEntries(G.MAPS.map(m=>[m.k,{st:i%2?'완료':'심사 중',at:G.addDays(T,-1),next:i%2?'':G.addDays(T,i-7)}])):{})}))}
-/* ctx = {el, apply, tasks, demo, call, bg, toast, today, live} */
+/* ctx = {el, apply, tasks, joins, reqs, demo, call, bg, toast, today, live} */
 window.GNMapAdmin={async draw(ctx){X=ctx;T=ctx.today;
  if(src!==ctx.apply){if(!RAW)ctx.el.innerHTML='<p class="small">불러오는 중이에요…</p>';
   try{const r=ctx.demo?{ok:true,maps:demo()}:await ctx.call({action:'mapList'});if(!r.ok)throw new Error(r.error);
@@ -51,7 +51,7 @@ function rows(N){N=N||S.map(s=>[s,G.next(s,T),G.dates(s,T)]);$('xb').innerHTML=N
 const fd=(f,i)=>`<div class="fd"><b>${f[0]}${f[2]?`<small>${esc(f[2])}</small>`:''}</b><div class="${f[1]?'':'no'}">${esc(f[1])||'비어 있음'}</div>${f[1]?`<button class="btn" data-xc="${i}" aria-label="${f[0]} 복사">복사</button>`:'<span></span>'}</div>`;
 const msg=(s,k)=>`<details class="c" open><summary>사장님께 보낼 카톡</summary><div class="msg">${esc(G.message(s,k))}</div><button class="btn" data-xg="${k}">카톡 문구 복사</button></details>`;
 /* 단계 하나의 속: 할 일 → 여는 화면 → 붙여 넣을 내용 → 카톡 → 끝냈다는 버튼 */
-function body(s,x,F){const p=(s.prog||{})[cm]||{},mi=G.missing(s,cm),C=x.copy?F.map((f,i)=>[f,i]).filter(y=>x.copy==='all'?y[0][0]!=='사장님 네이버 ID':x.copy.includes(y[0][0])):[],who=x.msg==='위임'?'naver':x.msg==='구글초대'?'google':'';
+function body(s,x,F){const p=(s.prog||{})[cm]||{},mi=G.missing(s,cm),C=x.copy?F.map((f,i)=>[f,i]).filter(y=>x.copy==='all'?y[0][0]!=='사장님 네이버 ID':x.copy.includes(y[0][0])):[],who=['위임','주인변경'].includes(x.msg)?'naver':x.msg==='구글초대'?'google':'';
  return `<ul>${x.do.map(d=>`<li>${esc(d)}</li>`).join('')}</ul>
  ${x.id==='find'?found(s):x.id==='data'&&cm!=='tmap'?found(s,1):''}
  ${x.id==='data'?`<div class="wn">아직 없는 것: <b>${esc(mi.join(', '))}</b></div>`:''}
@@ -61,14 +61,17 @@ function body(s,x,F){const p=(s.prog||{})[cm]||{},mi=G.missing(s,cm),C=x.copy?F.
  ${x.msg?msg(s,x.msg):''}
  ${x.memo?`<label>보류 사유<textarea id="xmemo" maxlength="300">${esc(p.memo)}</textarea></label>`:''}
  ${x.auto?'':`<div class="row go">${x.pick?x.pick.map(o=>`<button class="btn p" data-xt="${x.id}" data-v="${o[0]}">${o[1]}</button>`).join(''):`<button class="btn p" data-xt="${x.id}">${x.btn||'했어요'}</button>`}</div>`}`}
+// 사장님이 '내 가게'의 '사장님 답변'으로 보낸 말 중 아직 처리하지 않은 것
+const ans=s=>{const L=(X.reqs||[]).filter(q=>q.접수번호===s.id&&q.경로==='사장님 답변'&&q.상태!=='완료');return L.length?`<div class="wn"><b>사장님 답변이 왔어요.</b>${L.slice(-3).map(q=>`<div>${esc(q.받은시각)} · ${esc(q.내용)}</div>`).join('')}</div>`:''};
 function panel(){const s=cur();if(!s)return dlg.close();const m=G.MAPS.find(x=>x.k===cm),F=G.fields(s,cm),w=G.warnings(s),t=G.state(s,cm),p=(s.prog||{})[cm]||{},L=G.steps(s,cm),now=t==='완료'?null:L.find(x=>!x.done),d=G.dates(s,T),top=dlg.scrollTop;
  dlg.innerHTML=`<div class="row" style="justify-content:space-between"><h2 id="dn">${esc(s.name)}</h2><span class="row"><span id="xsv" class="psave ${save[1]}" role="status">${esc(save[0])}</span><button class="btn" data-xman="${cm}">매뉴얼</button><button class="btn" data-xa="x">닫기</button></span></div>
  <div class="xd"><div><small>신청일</small><b>${d.req||'신청 전'}</b></div><div><label for="xdue"><small>처리 예정일 ${left(d)}</small></label>${d.req?`<input type="date" id="xdue" value="${d.due}" ${d.done?'disabled':''}>`:'<b>-</b>'}</div><div><small>완료일</small><b>${d.done||'-'}</b></div></div>
  ${d.req?`<details class="c"><summary>${d.done?'완료 안내':'신청일·예정일 안내'} 카톡 보기</summary><div class="msg">${esc(G.message(s,d.done?'결과':'일정'))}</div><button class="btn" data-xg="${d.done?'결과':'일정'}">카톡 문구 복사</button></details>`:''}
+ ${ans(s)}
  ${w.length?`<div class="wn">${w.map(esc).join('<br>')}</div>`:''}
  <div class="row xt" role="group" aria-label="지도">${G.MAPS.map(x=>`<button class="btn" data-xm="${x.k}" aria-pressed="${x.k===cm}">${x.n}<small>${G.state(s,x.k)}</small></button>`).join('')}</div>
  ${t==='완료'?`<p><b>${m.n} 등록을 끝냈어요.</b> ${p.at||''}</p>`:t==='심사 중'&&p.next?`<p>결과 확인할 날: <b>${p.next}</b>${p.next<=T?' <b class="late">오늘 확인하세요</b>':''}</p>`:''}
- <ol class="xs">${L.map(x=>{const on=now&&x.id===now.id,lab=x.pick&&x.got?(x.pick.find(o=>o[0]===x.got)||[])[1]:'';return`<li class="${x.done?'done':on?'now':''}" ${on?'aria-current="step"':''}><div class="hd"><b>${esc(x.t)}</b>${x.who==='사장님'?'<span class="tag">사장님과 함께</span>':''}${x.done&&!x.auto?`<span class="small">${esc(lab)} ${x.at}</span><button class="btn" data-xz="${x.id}" aria-label="${esc(x.t)} 되돌리기">되돌리기</button>`:x.done?'<span class="small">다 있어요</span>':on?'':`<button class="btn" data-xv="${x.id}" aria-expanded="${open===x.id}">${open===x.id?'접기':'미리 보기'}</button>`}</div>${on?body(s,x,F):open===x.id?`<ul>${x.do.map(y=>`<li>${esc(y)}</li>`).join('')}</ul>`:''}</li>`}).join('')}</ol>
+ <ol class="xs">${L.map(x=>{const on=now&&x.id===now.id,lab=x.pick&&x.got?(x.pick.find(o=>o[0]===x.got)||[])[1]:'';return`<li class="${x.done?'done':on?'now':''}" ${on?'aria-current="step"':''}><div class="hd"><b>${esc(x.t)}</b>${x.who==='사장님'?'<span class="tag">사장님이 하는 일</span>':''}${x.done&&!x.auto?`<span class="small">${esc(lab)} ${x.at}</span><button class="btn" data-xz="${x.id}" aria-label="${esc(x.t)} 되돌리기">되돌리기</button>`:x.done?'<span class="small">다 있어요</span>':on?'':`<button class="btn" data-xv="${x.id}" aria-expanded="${open===x.id}">${open===x.id?'접기':'미리 보기'}</button>`}</div>${on?body(s,x,F):open===x.id?`<ul>${x.do.map(y=>`<li>${esc(y)}</li>`).join('')}</ul>`:''}</li>`}).join('')}</ol>
  <details class="c" ${open==='all'?'open':''}><summary data-xall>${m.n}에 넣을 내용 모두 보기</summary><button class="btn" data-xa="all" style="margin-top:6px">전체 복사</button>${F.map(fd).join('')}</details>
  <details class="c"><summary>단계 없이 상태만 바꾸기</summary><p class="small">이미 등록돼 있거나 다른 곳에서 처리한 지도에 쓰세요.</p><div class="row">${G.STATES.map(x=>`<button class="btn" data-xs="${x}" aria-pressed="${t===x}">${x}</button>`).join('')}<button class="btn" data-xs="">이 지도 처음부터</button></div></details>`;dlg.scrollTop=top}
 
@@ -77,9 +80,9 @@ const VARI=[['naver','지도에 없는 가게',{find:'없음'}],['naver','이미
 function manual(k){const L=(t,a,o)=>`<details class="c" ${o?'open':''}><summary><b>${t}</b></summary>${a}</details>`,ol=a=>`<ol>${a.map(x=>`<li>${x}</li>`).join('')}</ol>`;
  man.innerHTML=`<div class="row" style="justify-content:space-between"><h2 id="mn">지도등록 대행 매뉴얼</h2><button class="btn" data-xmc="1">닫기</button></div>
  <p>자료를 받은 날부터 ${G.DUE}일 안에 네 지도에 등록을 넣어요. 가게를 누르면 아래 순서가 단계로 나와요.</p>
- ${L('요청이 들어온 날',ol(['신청일과 처리 예정일을 보고, 안내 카톡을 복사해 보내요.','빠진 자료가 있으면 자료 안내 카톡을 보내요.','자료가 다 있는 지도부터 바로 넣어요. 하나가 막혀도 나머지는 먼저 해요.','사장님과 통화가 필요하면 네이버와 구글 인증을 한 번에 끝내요.','카카오맵을 먼저 넣고, 티맵은 나오는지 본 뒤 없을 때만 넣어요.']),!k)}
+ ${L('요청이 들어온 날',ol(['신청일과 처리 예정일을 보고, 안내 카톡을 복사해 보내요.','빠진 자료가 있으면 자료 안내 카톡을 보내요.','자료가 다 있는 지도부터 바로 넣어요. 하나가 막혀도 나머지는 먼저 해요.','사장님이 하실 일은 카톡으로 안내를 보내고, 했다는 답이 오면 이어서 마무리해요.','안내하고 3일 동안 답이 없으면 할 일에 다시 나와요. 한 번 더 여쭤봐요.','카카오맵을 먼저 넣고, 티맵은 나오는지 본 뒤 없을 때만 넣어요.']),!k)}
  ${L('지킬 것','<ul><li>네이버, 카카오, 구글 비밀번호는 받지 않아요.</li><li>지도 순위나 AI 노출은 약속하지 않아요. 약속하는 것은 등록을 넣는 날이에요.</li><li>지도 회사 심사에 며칠 더 걸릴 수 있다고 같이 알려요.</li><li>서비스를 그만두시면 7영업일 안에 관리 권한을 돌려드려요.</li></ul>',!k)}
- ${G.MAPS.map(m=>L(m.n,VARI.filter(v=>v[0]===m.k).map(([,t,o])=>{const st=G.steps({name:'가게',tel:'0311234567',prog:{[m.k]:{steps:Object.fromEntries(Object.entries(o).map(([a,b])=>[a,b+' '+T]))}}},m.k).filter(x=>x.id!=='data');return(t?`<h3>${t}</h3>`:'')+`<ol>${st.map(x=>`<li><b>${esc(x.t)}</b>${x.who==='사장님'?' <span class="tag">사장님과 함께</span>':''}<ul>${x.do.map(d=>`<li>${esc(d)}</li>`).join('')}</ul></li>`).join('')}</ol>`}).join(''),k===m.k)).join('')}
+ ${G.MAPS.map(m=>L(m.n,VARI.filter(v=>v[0]===m.k).map(([,t,o])=>{const st=G.steps({name:'가게',tel:'0311234567',prog:{[m.k]:{steps:Object.fromEntries(Object.entries(o).map(([a,b])=>[a,b+' '+T]))}}},m.k).filter(x=>x.id!=='data');return(t?`<h3>${t}</h3>`:'')+`<ol>${st.map(x=>`<li><b>${esc(x.t)}</b>${x.who==='사장님'?' <span class="tag">사장님이 하는 일</span>':''}<ul>${x.do.map(d=>`<li>${esc(d)}</li>`).join('')}</ul></li>`).join('')}</ol>`}).join(''),k===m.k)).join('')}
  ${L('보류됐을 때',ol(['결과 단계에서 ‘보류됐어요’를 눌러요. 사유를 적는 칸이 열려요.','네이버는 내 업체, 카카오는 매장 관리 이력, 구글은 비즈니스 프로필에서 사유를 봐요.','고쳐서 낸 뒤 ‘다시 냈어요’를 눌러요. 확인할 날이 새로 잡혀요.']))}
  ${L('모두 끝나면',ol(['완료일이 저절로 적히고 고객페이지에도 보여요.','완료 안내 카톡을 복사해 보내요.','사업자등록증 사진은 저절로 휴지통으로 가고 30일 뒤 완전히 지워져요.']))}
  <p><a class="l" href="${MANUAL}" target="_blank" rel="noopener">자세한 매뉴얼 문서 열기</a> <span class="small">보류 사유 표, 티맵 키 넣는 법, 참고한 자료</span></p>`;

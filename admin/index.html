@@ -138,8 +138,8 @@ dialog a.btn{display:inline-flex;align-items:center;color:inherit;text-decoratio
 <div class="sbar hide" id="sbar" role="status" aria-live="polite"></div><div class="toast" id="toast" role="status"></div>
 
 <script src="../assets/gn-api.js"></script>
-<script src="../assets/map-core.js?v=7"></script>
-<script src="map.js?v=5"></script>
+<script src="../assets/map-core.js?v=9"></script>
+<script src="map.js?v=7"></script>
 <script src="monday.js?v=1"></script>
 <script>
 (function(){
@@ -434,7 +434,7 @@ function vMoney(){
 }
 // 월요일 확인: 주간 리포트 초안 읽고 보내기 (monday.js)
 function vMonday(){GNMonday.draw({el:$('view'),call,toast,demo:DEMO,today:today()})}
-function vMaps(){GNMapAdmin.draw({el:$('view'),apply:D.apply,tasks:D.tasks,joins:D.joins,demo:DEMO,key:KEY,call,bg,toast,today:today(),live:()=>view==='maps'})}
+function vMaps(){GNMapAdmin.draw({el:$('view'),apply:D.apply,tasks:D.tasks,joins:D.joins,reqs:D.reqs,demo:DEMO,key:KEY,call,bg,toast,today:today(),live:()=>view==='maps'})}
 const meLink=a=>location.origin+'/me/?k='+encodeURIComponent(a.현황키||'');
 function vStores(){
  const f=F.stores,G=['진행 중','정보 덜 받음','새 신청','연락 완료','체험 중','유료','보류','무료 해지','유료 해지','전체'];
