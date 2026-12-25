@@ -49,7 +49,7 @@ a.l{color:#0b57d0;text-decoration:none;cursor:pointer}a.l:hover{text-decoration:
 .tag{display:inline-block;border-radius:4px;padding:0 6px;font-size:12px;font-weight:600;background:#eef0f4}
 .tag.auto{background:#e7f6ec;color:#16794a}.tag.hand{background:#fff1e6;color:#b45309}.bad{color:#e0245e}
 .autobox{margin-bottom:14px}.autobox>summary{cursor:pointer;list-style:none}.autobox>summary::-webkit-details-marker{display:none}.autobox>summary:before{content:'▸ ';color:#5f6672}.autobox[open]>summary:before{content:'▾ '}.autobox table{margin-top:10px}
-h3.mine{margin:4px 0 10px;font-size:18px}h3.mine .small{font-weight:400;margin-left:6px}
+h3.mine{margin:4px 0 10px;font-size:18px}.cqf{display:grid;gap:6px;margin-top:6px}.cqf input:not([type=checkbox]){width:100%}.cqf input[type=checkbox]{width:auto;height:auto;margin:0 4px 0 0;vertical-align:middle}.cqf>.btn{justify-self:start}.cqr{display:flex;gap:6px;flex-wrap:wrap;align-items:center}h3.mine .small{font-weight:400;margin-left:6px}
 .tag[data-s="새 신청"],.tag[data-s="새 요청"]{background:var(--acc);color:#fff}.tag[data-s="연락 완료"],.tag[data-s="처리 중"]{background:#dde8ff}.tag[data-s="체험 중"]{background:#ffe8a3}
 .tag[data-s="유료"],.tag[data-s="입금 확인"],.tag[data-s="넘김 완료"],.tag[data-s="완료"]{background:#d5f2e3;color:var(--ok)}
 .tag[data-s="보류"],.tag[data-s="해지"]{background:#eee;color:#777}
@@ -144,7 +144,7 @@ dialog a.btn{display:inline-flex;align-items:center;color:inherit;text-decoratio
 <script src="../assets/map-core.js?v=10"></script>
 <script src="map.js?v=9"></script>
 <script src="monday.js?v=1"></script>
-<script src="manual.js?v=3"></script>
+<script src="manual.js?v=4"></script>
 <script>
 (function(){
 const $=i=>document.getElementById(i);
@@ -245,11 +245,11 @@ async function call(body){
  return r.json();
 }
 async function load(quiet){
- if(DEMO){if(!quiet){D=demoData();D.auto={sheet:true,backupAt:today()+' 11:40',backupBehind:false,mailWait:0,ai:false,aiManual:false,aiKeys:false,aiFrom:'1월 2일 0시 10분',alim:[],alimKeys:false,alimSwitch:false,log:[{시각:today()+' 11:20',일:'시트 백업',접수번호:'',내용:'지금 하기를 눌렀어요'}]};D.alimBad=[{키:'weekly:GN-1224-011:RP-0001',접수번호:D.apply[0].접수번호,가게이름:D.apply[0].가게이름,종류:'주간 결과',상태:'도착 못 함',시각:today()+' 10:02',결과:'G1 · 카카오톡 미사용자'}]}return draw()}
+ if(DEMO){if(!quiet){D=demoData();D.auto={sheet:true,backupAt:today()+' 11:40',backupBehind:false,mailWait:0,ai:false,aiManual:false,aiKeys:false,aiFrom:'1월 2일 0시 10분',alim:[],alimKeys:false,alimSwitch:false,log:[{시각:today()+' 11:20',일:'시트 백업',접수번호:'',내용:'지금 하기를 눌렀어요'}]};{const A0=D.apply[0].접수번호;D.checks=[{번호:'CQ-0001',접수번호:A0,팀:'지도등록',질문:'전화번호가 어느 것이 맞나요?',방식:'pick',칸:'tel',팀할일:'지도등록',상태:'팀에 넘김',답:'031-000-1111',반영메모:'카드 전화에 넣음 (자동)',답시각:today()+' 10:12'},{번호:'CQ-0002',접수번호:A0,팀:'홈페이지 업그레이드',질문:'일요일에 쉬시나요?',방식:'yesno',칸:'closed',팀할일:'',상태:'반영함',답:'맞아요',반영메모:'맞다고 하셔서 그대로 둠'},{번호:'CQ-0003',접수번호:A0,팀:'서비스 홍보',질문:'대표 사진으로 쓸 사진을 보내 주세요',방식:'photo',칸:'',팀할일:'',상태:'답 옴',답:'사진 1장',답사진:'Lx0',답시각:today()+' 10:13'},{번호:'CQ-0004',접수번호:A0,팀:'가게나와',질문:'주차는 어디에 하면 되나요?',방식:'text',칸:'parking',팀할일:'',상태:'모아 둠',기한:addD(today(),3)}]}D.alimBad=[{키:'weekly:GN-1224-011:RP-0001',접수번호:D.apply[0].접수번호,가게이름:D.apply[0].가게이름,종류:'주간 결과',상태:'도착 못 함',시각:today()+' 10:02',결과:'G1 · 카카오톡 미사용자'}]}return draw()}
  if(quiet&&pend)return;
  if(quiet&&/INPUT|TEXTAREA|SELECT/.test((document.activeElement||{}).tagName||'')){clearTimeout(syncT);syncT=setTimeout(()=>load(true),4000);return}
  $('refresh').disabled=true;
- try{const r=await call({action:'list'});if(!r.ok)throw new Error(r.error);D={auto:r.auto||null,photoWait:r.photoWait||null,alimBad:r.alimBad||[],apply:r.apply||[],notes:r.notes||[],tasks:r.tasks||[],pays:r.pays||[],sent:r.sent||[],reqs:r.reqs||[],ups:r.ups||[],joins:r.joins||[],cards:r.cards||[],exposes:r.exposes||[]};draw()}
+ try{const r=await call({action:'list'});if(!r.ok)throw new Error(r.error);D={checks:r.checks||[],auto:r.auto||null,photoWait:r.photoWait||null,alimBad:r.alimBad||[],apply:r.apply||[],notes:r.notes||[],tasks:r.tasks||[],pays:r.pays||[],sent:r.sent||[],reqs:r.reqs||[],ups:r.ups||[],joins:r.joins||[],cards:r.cards||[],exposes:r.exposes||[]};draw()}
  catch(e){if(quiet){fails.push('새로 불러오기: '+e.message);sbar()}else toast('불러오지 못했어요: '+e.message)}
  $('refresh').disabled=false;
 }
@@ -320,6 +320,12 @@ function todos(){
  if(D.photoWait)L.push({k:'사진 못 옮김',a:{접수번호:'',가게이름:'-'},t:'드라이브로 못 옮긴 사진 '+D.photoWait.n+'장 ('+D.photoWait.since+'부터) · 구글 연결 확인 뒤 지금 옮기기',due:today(),run:'photo'});
  if(D.auto&&D.auto.backupBehind&&D.auto.backupAt&&D.auto.backupAt<nowT().slice(0,10))L.push({k:'백업 밀림',a:{접수번호:'',가게이름:'-'},t:'시트 백업이 '+D.auto.backupAt+' 뒤로 멈췄어요 · 지금 백업',due:today(),run:'backup'});
  {const w=new Date(Date.now()+9*36e5).getUTCDay();if(w===1||w===2)L.push({k:'월요일 확인',a:{접수번호:'',가게이름:'-'},t:'이번 주 리포트를 읽고 보내기 (10시까지)',due:today(),go:'monday'})}
+ {const by={};(D.checks||[]).forEach(c=>{const a=store(c.접수번호);if(!a)return;
+  if(c.상태==='답 옴')L.push({k:'확인 답 옴',a,t:c.질문+' → '+c.답+' · 보고 반영해 주세요',due:String(c.답시각||'').slice(0,10)||today()});
+  else if(c.상태==='팀에 넘김')L.push({k:'팀 반영 확인',a,t:c.팀할일+' 팀: '+c.질문+' → '+c.답,due:String(c.답시각||'').slice(0,10)||today()});
+  else if(c.상태==='보냄'&&c.기한&&c.기한<today())L.push({k:'확인 답 없음',a,t:c.질문+' · 기한이 지났어요. 다시 보내지 않고 여기에만 띄워요',due:c.기한});
+  else if(c.상태==='모아 둠')by[c.접수번호]=(by[c.접수번호]||0)+1});
+  Object.keys(by).forEach(id=>L.push({k:'확인 보내기',a:store(id),t:'사장님께 확인할 것 '+by[id]+'가지 · 가게 창에서 한 번에 보내기',due:today()}))}
  D.reqs.forEach(x=>{if(x.상태==='완료'||off(x.접수번호))return;L.push({k:x.경로==='사장님 답변'?'사장님 답변':'요청',a:store(x.접수번호)||{접수번호:'',가게이름:x.가게이름},t:x.경로+' · '+x.내용+(x.처리메모?' · '+x.처리메모:''),due:x.받은시각.slice(0,10),req:x})});
  D.notes.forEach(n=>{if(n.처리)return;const a=D.apply.find(y=>y.휴대폰===n.휴대폰)||{접수번호:'',가게이름:n.가게이름};L.push({k:'사진·문구',a,t:'사장님 페이지·채팅 · '+n.문구,due:n.받은시각.slice(0,10),note:n})});
  D.tasks.forEach(x=>{if(x.단계==='넘김 완료'||off(x.접수번호))return;L.push({k:x.종류,a:store(x.접수번호)||{접수번호:x.접수번호,가게이름:x.가게이름},t:(x.제목?x.제목+' · ':'')+x.단계+(x.메모?' · '+x.메모:''),due:x.마감일,task:x})});
@@ -371,6 +377,28 @@ function autoBox(){
  ];
  const log=(A.log||[]).slice(0,5);
  return `<details class="box autobox"><summary><b>자동으로 하는 일</b> <span class="small">보기만 하면 돼요. 안 될 때만 '지금 하기'를 눌러요</span></summary><div class="wrap"><table><thead><tr><th>일</th><th>누가</th><th>상태</th><th>설명</th><th></th></tr></thead><tbody>${R.join('')}</tbody></table></div>${log.length?`<p class="small" style="margin:8px 0 0">대표님이 직접 한 기록 (서비스팀에 전달돼요): ${log.map(x=>esc(x.시각+' '+x.일+(x.접수번호?' '+x.접수번호:'')+' '+x.내용)).join(' · ')}</p>`:''}</details>`;
+}
+// 사장님 확인 요청 (대표 12-25): 다른 팀 질문을 모아 가게별로 한 번에 카톡 → 사장님 답 → 반영
+const CQ_HOW={yesno:'맞아요/달라요',pick:'고르기',text:'글로 적기',photo:'사진'},CQ_FIELD={'':'카드 칸 없음',tel:'전화',hours:'영업시간',closed:'쉬는날',parking:'주차',intro:'소개',cat:'업종'},CQ_TEAM=['가게나와','지도등록','홈페이지 업그레이드','서비스 홍보','Google 계정관리','쇼츠'];
+const cqTag={'모아 둠':'','보냄':'hand','답 옴':'hand','팀에 넘김':'hand','반영함':'auto','취소':''};
+function checkBox(a){
+ const L=(D.checks||[]).filter(c=>c.접수번호===a.접수번호&&c.상태!=='취소'),wait=L.filter(c=>c.상태==='모아 둠');
+ const late=c=>c.상태==='보냄'&&c.기한&&c.기한<today();
+ const act=c=>c.상태==='모아 둠'||c.상태==='보냄'?`<button class="btn" type="button" data-cq="${esc(c.번호)}|cancel">취소</button>`
+  :c.상태==='답 옴'?`${c.답사진?`<button class="btn" type="button" data-cqpic="${esc(c.답사진)}">사진 보기</button> `:''}${c.칸&&c.방식!=='photo'?`<button class="btn p" type="button" data-cq="${esc(c.번호)}|apply|card">카드 ${esc(CQ_FIELD[c.칸])}에 넣기</button> `:''}<button class="btn${c.칸&&c.방식!=='photo'?'':' p'}" type="button" data-cq="${esc(c.번호)}|apply">${c.방식==='photo'?'보고 넣었어요':'확인했어요'}</button> <button class="btn" type="button" data-cq="${esc(c.번호)}|again">다시 부탁</button>`
+  :c.상태==='팀에 넘김'?`<button class="btn p" type="button" data-cq="${esc(c.번호)}|teamDone">${esc(c.팀할일)} 반영 확인</button>`:'';
+ return `<h4>사장님께 확인할 것 ${L.filter(c=>c.상태!=='반영함').length}건</h4>
+ ${L.length?`<table><thead><tr><th>질문</th><th>팀</th><th>상태</th><th>답·반영</th></tr></thead><tbody>${L.map(c=>`<tr><td>${esc(c.질문)}<div class="small">${esc(CQ_HOW[c.방식]||c.방식)}${c.칸?' · 카드 '+esc(CQ_FIELD[c.칸]):''}${c.기한?' · '+md(c.기한)+'까지':''}</div></td><td class="small">${esc(c.팀)}${c.팀할일?'<br>→ '+esc(c.팀할일)+' 고침':''}</td><td><span class="tag ${cqTag[c.상태]||''}">${esc(c.상태)}</span>${late(c)?' <b class="bad">기한 지남</b>':''}</td><td>${c.답?'<b>'+esc(c.답)+'</b><br>':''}${c.반영메모?'<span class="small">'+esc(c.반영메모)+'</span><br>':''}${act(c)}</td></tr>`).join('')}</tbody></table>`:'<p class="small">아직 없어요. 다른 팀이 확인할 것을 말하면 여기 모아 두고 한 번에 보내요.</p>'}
+ ${wait.length?`<p style="margin:8px 0"><button class="btn a" type="button" data-cqsend="${esc(a.접수번호)}">${wait.length}가지 한 번에 보내기 (카톡 복사)</button> <span class="small">한 가게에 하루 한 번까지예요. 알림톡이 켜져 있으면 저절로 가요.</span></p>`:''}
+ <details class="c"><summary>새 질문 모아 두기</summary><div class="cqf">
+  <input id="cq-q" maxlength="60" placeholder="물을 내용 (짧고 쉽게, 예: 전화번호가 어느 것이 맞나요?)">
+  <input id="cq-why" maxlength="80" placeholder="왜 묻는지 한 줄 (사장님께 보여요, 비워도 돼요)">
+  <div class="cqr"><select id="cq-how" aria-label="답 받는 방식">${Object.keys(CQ_HOW).map(k=>`<option value="${k}">${CQ_HOW[k]}</option>`).join('')}</select><select id="cq-field" aria-label="반영할 카드 칸">${Object.keys(CQ_FIELD).map(k=>`<option value="${k}">${CQ_FIELD[k]}</option>`).join('')}</select><input type="date" id="cq-due" aria-label="기한"></div>
+  <input id="cq-now" maxlength="80" placeholder="지금 적힌 값 (맞아요/달라요일 때, 예: 매주 일요일 휴무)">
+  <input id="cq-opts" maxlength="200" placeholder="보기 (고르기일 때 / 로 나눠요, 예: 031-000-1111 / 031-000-2222)">
+  <div class="cqr"><select id="cq-team" aria-label="요청한 팀">${CQ_TEAM.map(t=>`<option>${t}</option>`).join('')}</select><label class="small"><input type="checkbox" id="cq-tt"> 그 팀이 홈페이지·지도 등에 고쳐야 해요</label></div>
+  <p class="small" style="margin:0">맡기신 일에 꼭 필요한 질문만 보내요. 권유나 만족도 질문은 넣지 않아요.</p>
+  <button class="btn p" type="button" data-cqadd="${esc(a.접수번호)}">모아 두기</button></div></details>`;
 }
 function vToday(td){
  const G=['급한 일','늦음','오늘','이번 주','전체'],f=F.today;
@@ -548,6 +576,7 @@ function panel(){
    <div class="rq" style="grid-template-columns:1fr"><input id="rpdone" value="${esc(RP.done)}" placeholder="이번 주 가게나와가 한 일 (예: 카카오맵 업종을 바로잡았어요)"><input id="rptodo" value="${esc(RP.todo)}" placeholder="사장님 할 일 하나 (선택)"></div>
    <div class="msg" id="rpview">${esc(reportText(a,RP))}</div><button class="btn a" type="button" id="rpsend">복사하고 보낸 내역에 기록</button> <span class="small">이번 주 리포트 작업도 ‘넘김 완료’로 바뀌어요.</span>`:''}
   ${cardBox(a)}
+  ${checkBox(a)}
   <h4>작업 ${tasks.filter(x=>x.단계==='넘김 완료').length}/${tasks.length} 완료</h4>
   <table><thead><tr><th>마감</th><th>종류</th><th>단계</th><th>결과물·메모</th></tr></thead><tbody>${tasks.map(x=>`<tr><td class="${x.단계==='넘김 완료'?'done':dcls(x.마감일)}">${md(x.마감일)}</td><td>${esc(x.종류)}${x.제목?' '+esc(x.제목):''}</td><td>${stageSel(x)}${handBtn(x)}</td><td><input data-tf="${esc(x.작업번호)}|결과물링크" value="${esc(x.결과물링크)}" placeholder="https://" style="width:140px" aria-label="결과물 주소"> <input data-tf="${esc(x.작업번호)}|메모" value="${esc(x.메모)}" placeholder="메모" style="width:110px" aria-label="메모"></td></tr>`).join('')}</tbody></table>
   <div style="display:flex;gap:4px;flex-wrap:wrap;margin-top:6px"><select id="nk" aria-label="새 작업 종류">${KINDS.map(k=>`<option>${k}</option>`).join('')}</select><input id="nt" placeholder="제목" aria-label="제목" style="width:120px"><input type="date" id="nd" value="${addD(today(),3)}" aria-label="마감일"><button class="btn" type="button" id="addTask">작업 더하기</button></div>
@@ -595,6 +624,13 @@ document.addEventListener('click',async e=>{
  if(b=g('[data-sg]')){F.stores.st=b.dataset.sg;return draw()}
  if(b=g('[data-rq]')){F.reqs.st=b.dataset.rq;return draw()}
  if(b=g('[data-mm]')){F.money.m=addM(F.money.m,+b.dataset.mm);F.money.chk.clear();return draw()}
+ if(b=g('[data-cqadd]')){if(DEMO)return toast('예시 화면이에요');const v=id=>($(id)||{}).value||'';const f={접수번호:b.dataset.cqadd,q:v('cq-q'),why:v('cq-why'),how:v('cq-how'),field:v('cq-field'),due:v('cq-due'),now:v('cq-now'),opts:v('cq-opts').split('/').map(x=>x.trim()).filter(Boolean),team:v('cq-team'),teamTodo:!!($('cq-tt')||{}).checked};
+  b.disabled=true;const r=await call({action:'checkAdd',fields:f});b.disabled=false;if(!r.ok)return toast(r.error||'안 됐어요');toast('모아 뒀어요');return load(true)}
+ if(b=g('[data-cqsend]')){if(DEMO)return toast('예시 화면이에요');b.disabled=true;const r=await call({action:'checkSend',id:b.dataset.cqsend});b.disabled=false;if(!r.ok)return toast(r.error||'안 됐어요');
+  if(r.alim)toast(r.n+'가지를 알림톡으로 보냈어요');else{const ok=await copy(r.kakao);toast(ok?'카톡 문구를 복사했어요. 사장님께 붙여 넣어 보내 주세요':'복사가 안 됐어요. 보낸 내역에서 문구를 복사해 주세요')}return load(true)}
+ if(b=g('[data-cq]')){if(DEMO)return toast('예시 화면이에요');const [id,op,card]=b.dataset.cq.split('|');if(op==='cancel'&&!confirm('이 질문을 취소할까요?'))return;
+  const r=await call({action:'checkUpdate',id,op,toCard:card==='card'});if(!r.ok)return toast(r.error||'안 됐어요');toast(op==='again'?'다시 모아 뒀어요. 내일 함께 보내 주세요':'표시했어요');return load(true)}
+ if(b=g('[data-cqpic]')){const w=window.open('','_blank');const r=await call({action:'photoGet',id:b.dataset.cqpic});if(!r.ok){w&&w.close();return toast(r.error||'사진을 못 열었어요')}if(r.url){w.location=r.url;return}const i=w.document.createElement('img');i.src=/^data:/.test(r.b)?r.b:'data:image/jpeg;base64,'+r.b;i.style.maxWidth='100%';w.document.body.appendChild(i);return}
  if(b=g('[data-run]')){if(DEMO)return toast('예시 화면이에요');b.disabled=true;const r=await call({action:'runNow',job:b.dataset.run});b.disabled=false;if(!r.ok)return toast(r.error||'안 됐어요');D.auto=r.auto;toast('했어요. 서비스팀에도 남겼어요');return draw()}
  if(b=g('[data-autoset]')){const [job,v]=b.dataset.autoset.split('|');if(DEMO)return toast('예시 화면이에요');
   if(job==='alim'&&v==='1'&&!confirm('알림톡을 자동으로 바꾸면 사장님께 카톡이 저절로 나가고 건당 비용(약 14원)이 들어요. 바꿀까요?'))return;

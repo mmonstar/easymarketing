@@ -45,6 +45,7 @@ dd{margin:0}
 .note:first-of-type{border-top:0}
 .tag{display:inline-block;font-size:13px;font-weight:700;border-radius:999px;padding:1px 10px;border:1.5px solid var(--ink);margin-left:6px}
 .tag.ok{background:#d8f5e8;border-color:var(--ok);color:var(--ok)}
+.cq{border-top:1.5px solid #eee5c9;padding:12px 0}.cq:first-of-type{border-top:0}.cq h3{margin:0 0 4px;font-size:19px}.cqnow{background:var(--soft);border-radius:8px;padding:6px 10px;font-weight:700;margin:0 0 10px}.cqo{display:flex;width:100%;justify-content:flex-start;margin:0 0 8px}.cq.done{opacity:.85}
 textarea{width:100%;min-height:90px;border:2px solid #999;border-radius:10px;padding:10px 12px}
 .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:8px}
 .btn{display:inline-flex;align-items:center;justify-content:center;min-height:56px;font-size:18px;padding:0 18px;border-radius:12px;border:2px solid var(--ink);background:#fff;font-weight:900;cursor:pointer;text-decoration:none;color:var(--ink)}
@@ -208,7 +209,7 @@ if(DEMO)document.body.insertAdjacentHTML('afterbegin','<div class="demo">예시 
 function demoPlan(t,s){const W=[['틀린 정보 찾기','지도 네 곳과 AI 답을 확인하고 틀린 곳을 고치기 시작해요.','대표 상품 3개와 사진 보내기'],['AI에 알려 주기','AI가 모르는 내용을 내 가게 카드에 넣어요.','반찬 사진 2장 보내기'],['손님 반응 보기','카드를 본 사람과 전화 누름을 보고 소개글을 고쳐요.','손님이 자주 묻는 질문 하나 알려 주기'],['처음과 비교하기','한 달 동안 달라진 점을 보여 드려요.','계속 쓸지 답하기']];
  const st=addD(t,-11),weeks=W.map((w,i)=>{const from=addD(st,i*7);return {n:i+1,from,title:w[0],desc:w[1],owner:w[2],state:t>=addD(from,7)?'done':t>=from?'now':'next'}}),end=(d=>{d.setUTCMonth(d.getUTCMonth()+1);return d.toISOString().slice(0,10)})(new Date(st+'T00:00:00Z'));
  let fm=addD(st,4);while(new Date(fm+'T00:00:00Z').getUTCDay()!==1)fm=addD(fm,1);
- return {체험시작일:st,유료전환일:end,plan:{start:st,end,ask:addD(end,-3),weeks,now:weeks.find(w=>w.state==='now')},firstReport:fm,consent:/new/.test(location.search)?{ok:'',pub:''}:{ok:addD(t,-8)+' 10:00',pub:addD(t,-8)+' 10:01'},
+ return {checks:[{no:'CQ-0001',q:'전화번호가 어느 것이 맞나요?',why:'손님이 거는 번호를 맞춰 둘게요.',how:'pick',opts:['031-000-1111','031-000-2222'],open:true},{no:'CQ-0002',q:'일요일에 쉬시나요?',now:'매주 일요일 휴무',how:'yesno',opts:[],open:true},{no:'CQ-0003',q:'대표 사진으로 쓸 사진을 보내 주세요',why:'가게에서 가장 자신 있는 상품을 밝은 곳에서 찍어 주세요.',how:'photo',opts:[],open:true}],체험시작일:st,유료전환일:end,plan:{start:st,end,ask:addD(end,-3),weeks,now:weeks.find(w=>w.state==='now')},firstReport:fm,consent:/new/.test(location.search)?{ok:'',pub:''}:{ok:addD(t,-8)+' 10:00',pub:addD(t,-8)+' 10:01'},
  asks:[{ref:'T-0007',t:'구글 지도 가게 영상 올리기',sub:'가게나와가 여쭌 일',replied:''},{ref:'W2',t:'반찬 사진 2장 보내기',sub:'2주차 사장님 할 일',replied:''}],
  week:[{t:'네이버·구글 영업시간 고치기',done:addD(t,-3)},{t:'카드에 손님 질문의 답 넣기',done:addD(t,-2)},{t:'티맵에 가게 등록하기',done:'',sub:'티맵이 확인하는 중이에요'}],
  changes:[{id:'CH-0002',f:'소개',now:'판교동에 있는 반찬가게예요.',next:'판교동에서 매일 아침 반찬을 만드는 반찬가게예요.',why:'',fact:false,state:'제안'}],
@@ -232,7 +233,7 @@ async function load(){
  try{r=DEMO?demo():await GN.status(k)}catch(e){return msg('<h2>잠깐 연결이 안 돼요</h2><p>잠시 뒤 다시 열어 주세요.</p><div class="row"><button class="btn" type="button" id="again">다시 불러오기</button></div>'),$('again').onclick=load}
  if(!r.ok&&!q&&!DEMO){GN.forget();k='';return vLogin('저장된 내 가게 정보가 맞지 않아요. 다시 들어와 주세요')}
  if(!r.ok)return msg('<h2>링크를 확인해 주세요</h2><p>'+esc(r.error)+'</p><div class="row"><a class="btn" href="../">처음 화면으로</a></div>');
- R=r;draw();mapLoad();if(alertNext){alert2(alertNext);alertNext=''}
+ R=r;draw();mapLoad();if(location.hash==='#check'){const c=$('check');if(c)setTimeout(()=>c.scrollIntoView({block:'start'}),50)}if(alertNext){alert2(alertNext);alertNext=''}
 }
 const ORDER=['새 신청','연락 완료','체험 중','유료'],LABEL=['신청 접수','내 가게 카드 준비','한 달 무료 체험','이용 중'];
 const TERMS=[
@@ -371,12 +372,31 @@ function bindFab(){document.querySelectorAll('[data-af]').forEach(f=>f.onchange=
   let y=null;try{if(!DEMO){y=await post({action:'ownerReply',k,ref,title:x&&x.t,text:text+(files.length?(text?' · ':'')+'사진 '+files.length+'장':''),done});if(!y.ok)throw new Error(y.error);
    if(files.length){const z=await GN.note({k,text:'[사장님 답변 '+ref+'] '+(x?x.t:''),files});if(!z.ok)throw new Error(z.error)}}x.replied=today()+' 지금';x.say=(y&&y.next)||'받았어요. 가게나와가 이어서 처리하고, 끝나면 카톡으로 알려 드릴게요.';draw()}
   catch(er){b.disabled=false;$('fab-err').textContent=er.message||'보내지 못했어요'}})}
+// 가게나와가 확인할 것 (사장님 확인 요청). 카톡 링크 #check 로 들어오면 여기로
+function checkHome(r){const L=r.checks||[];if(!L.length)return '';const open=L.filter(c=>c.open);
+ const one=(c,i)=>c.open?`<div class="cq" data-cqbox="${esc(c.no)}"><h3>${i+1}. ${esc(c.q)}</h3>${c.why?`<p class="muted" style="margin:0 0 8px;font-size:15px">${esc(c.why)}</p>`:''}
+  ${c.how==='yesno'?`${c.now?`<div class="cqnow">지금 적힌 것: ${esc(c.now)}</div>`:''}<div class="row" style="margin:0"><button class="btn p" type="button" data-cqa="${esc(c.no)}" data-yes="1">맞아요</button><button class="btn" type="button" data-cqno="${esc(c.no)}">달라요</button></div><div data-cqmore="${esc(c.no)}" hidden><textarea data-cqt="${esc(c.no)}" maxlength="200" placeholder="맞는 내용을 적어 주세요"></textarea><button class="btn p" type="button" data-cqa="${esc(c.no)}" style="width:100%;margin-top:8px">보내기</button></div>`
+  :c.how==='pick'?`${c.opts.map((o,j)=>`<button class="btn cqo" type="button" data-cqa="${esc(c.no)}" data-pick="${j}">${esc(o)}</button>`).join('')}<button class="btn cqo" type="button" data-cqno="${esc(c.no)}">둘 다 아니에요 (적기)</button><div data-cqmore="${esc(c.no)}" hidden><textarea data-cqt="${esc(c.no)}" maxlength="200" placeholder="맞는 내용을 적어 주세요"></textarea><button class="btn p" type="button" data-cqa="${esc(c.no)}" style="width:100%;margin-top:8px">보내기</button></div>`
+  :c.how==='photo'?`<label class="btn p file" style="width:100%">📷 사진 올리기<input type="file" accept="image/*" data-cqf="${esc(c.no)}" style="position:absolute;left:-9999px"></label>`
+  :`<textarea data-cqt="${esc(c.no)}" maxlength="500" placeholder="짧게 적어 주세요"></textarea><button class="btn p" type="button" data-cqa="${esc(c.no)}" style="width:100%;margin-top:8px">보내기</button>`}</div>`
+  :`<div class="cq done"><h3>${esc(c.q)}</h3><p style="margin:0"><span class="tag ok">보냈어요</span> ${esc(c.answer)}${c.done?' · 반영했어요':''}</p></div>`;
+ return `<div class="card" id="check"><h2>${open.length?'확인해 주세요':'확인해 주신 것'}</h2>${open.length?`<p class="muted" style="margin:2px 0 10px;font-size:15px">가게 정보를 맞추려고 여쭤봐요. 누르거나 고르시면 바로 가게나와에 와요.</p>`:''}${L.map(one).join('')}<p class="err" id="cq-err" role="alert"></p></div>`}
+async function cqSend(no,body){const e=$('cq-err');if(e)e.textContent='';const c=(R.checks||[]).find(x=>x.no===no);if(!c)return;
+ try{let y={ok:true,next:'고맙습니다.'};if(!DEMO){y=await post({action:'checkAnswer',k,no,...body});if(!y.ok)throw new Error(y.error)}
+  c.open=false;c.answer=body.b?'사진을 보냈어요':body.yes?'맞아요':Number.isInteger(body.pick)?c.opts[body.pick]:body.text;c.done=!!y.applied;draw();toast2(y.next)}catch(x){if(e)e.textContent=x.message||'잠시 뒤 다시 눌러 주세요'}}
+const toast2=t=>{const e=$('cq-err');if(e){e.style.color='var(--ok)';e.textContent=t;setTimeout(()=>{e.style.color='';},3000)}};
+document.addEventListener('click',e=>{const no=e.target.closest('[data-cqno]');if(no){const m=document.querySelector(`[data-cqmore="${no.dataset.cqno}"]`);if(m)m.hidden=false;return}
+ const b=e.target.closest('[data-cqa]');if(!b)return;const id=b.dataset.cqa;
+ if(b.dataset.yes)return cqSend(id,{yes:true});if(b.dataset.pick!=null)return cqSend(id,{pick:+b.dataset.pick});
+ const t=document.querySelector(`[data-cqt="${id}"]`),v=t?t.value.trim():'';if(!v){const er=$('cq-err');if(er)er.textContent='맞는 내용을 적어 주세요';return}b.disabled=true;cqSend(id,{text:v}).finally(()=>{b.disabled=false})});
+document.addEventListener('change',async e=>{const f=e.target.closest('[data-cqf]');if(!f||!f.files[0])return;try{const b=DEMO?'demo':await GN.shrink(f.files[0]);cqSend(f.dataset.cqf,{b})}catch(x){const er=$('cq-err');if(er)er.textContent='사진을 다시 골라 주세요'}});
 function vHome(r){const c=r.card,last=(r.reports||[]).slice(-1)[0],up=upApplied(r);
  const F=r.found,fN=F?['hours','tel','items','addr','site'].filter(k=>(F.ok||{})[k]!=='ok'&&(k==='items'?(F.items||[]).length:F[k])).length:0;
  const cardTodo=F&&!(c&&c.at)?`<div class="todo now"><span class="n">1</span><h3>내 가게 카드 확인</h3><p>가게나와가 찾은 정보로 카드를 만들었어요.${fN?' 맞는지 '+fN+'곳만 확인해 주세요.':''} 사진과 주차를 넣으면 더 좋아요.</p><button class="btn p" type="button" data-go="card" style="width:100%;margin-top:10px">내 가게 카드 확인하기</button></div>`
   :c&&c.at?`<div class="todo"><span class="n">1</span><h3>내 가게 카드 등록 <span class="st ok" style="font-size:13px">완료</span></h3><p>${r.homepage?'손님과 AI가 보는 내 가게 카드가 있어요':'가게나와가 AI 언어로 카드를 만들고 있어요'}</p><div class="row"><button class="btn" type="button" data-go="card">내 가게 카드 보기</button></div></div>`
   :`<div class="todo now"><span class="n">1</span><h3>내 가게 카드 등록</h3><p>지금 해 주세요 · 1분이면 돼요</p><button class="btn p" type="button" data-go="card" style="width:100%;margin-top:10px">내 가게 카드 등록하기</button></div>`;
  return `<div class="card" style="margin-bottom:0"><div class="store">${esc(r.가게이름)}</div><div class="muted">${esc(r.동네)}${(c&&c.cat||r.업종)?' · '+esc(c&&c.cat||r.업종):''}</div><p style="margin:8px 0 0;font-weight:700">${esc(planLine(r)||trialLine(r))}</p></div>
+ ${checkHome(r)}
  ${planHome(r)}
  <p class="sec">내 가게 정보</p>${exposeCards(r)}
  <p class="sec">먼저 할 일 · 기본 포함</p>${cardTodo}
