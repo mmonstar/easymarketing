@@ -83,7 +83,7 @@ const BOT_COLS = {
   opslog: ['시각', '일', '접수번호', '내용'], // 대표가 수동으로 처리한 기록
   checks: ['번호', '접수번호', '팀', '질문', '방식', '칸', '팀할일', '상태', '기한', '답', '답시각', '반영메모'] // 사장님 확인 요청
 };
-const BOT_OK = ['list', 'taskUpdate', 'reqUpdate', 'changeAdd', 'reportList', 'reportMake', 'checkAdd']; // checkAdd: 다른 팀 질문을 서비스팀이 넣기만(보내기·반영은 대표)
+const BOT_OK = ['list', 'taskUpdate', 'reqUpdate', 'reqStart', 'changeAdd', 'reportList', 'reportMake', 'checkAdd']; // checkAdd: 다른 팀 질문을 서비스팀이 넣기만(보내기·반영은 대표)
 async function admin(env, key, action) {
   if (env.BOT_KEY && key === env.BOT_KEY) return BOT_OK.includes(action) ? 'bot' : false;
   if (await count(env.DB, 'adminbad') >= 20) return false;
@@ -438,7 +438,17 @@ const secured = {
   taskAdd,
   taskUpdate: (db, d) => rowUpdate(db, 'tasks', '작업번호', ['종류', '제목', '단계', '마감일', '결과물링크', '메모', '완료일'], { 단계: STAGES, 종류: KINDS }, d),
   payUpdate: (db, d) => rowUpdate(db, 'pays', '결제번호', ['상태', '입금일', '메모'], { 상태: PAY_STATES }, d),
-  reqUpdate: (db, d) => rowUpdate(db, 'reqs', '번호', ['상태', '처리메모', '접수번호', '가게이름'], { 상태: REQ_STATES }, d),
+  // 작업 시작 = 자동 '처리 중' (대표 2026-12-25 "접수중일때 너가 작업을 시작하면 바로 자동으로 처리중으로 바꿔"): 접수(새 요청)에 메모를 적는 등 상태 없이 손대면 처리 중으로. 이 뒤의 사장님 수정은 새 수정 요청이 됨
+  async reqUpdate(db, d) {
+    const f = { ...(d.fields || {}) };
+    if (!f['상태']) { const r = await db.prepare('SELECT "상태" FROM reqs WHERE "번호" = ?').bind(String(d.id)).first(); if (r && r['상태'] === '새 요청') f['상태'] = '처리 중'; }
+    return rowUpdate(db, 'reqs', '번호', ['상태', '처리메모', '접수번호', '가게이름'], { 상태: REQ_STATES }, { ...d, fields: f });
+  },
+  // 서비스팀(Claude)이 요청을 맡을 때 부름: 접수일 때만 처리 중으로 바꾸고, 이미 처리 중·완료면 그대로
+  async reqStart(db, d) {
+    const r = await db.prepare('UPDATE reqs SET "상태" = \'처리 중\', "최근수정" = ? WHERE "번호" = ? AND "상태" = \'새 요청\'').bind(now(), String(d.id)).run();
+    return { ok: true, started: !!r.meta.changes };
+  },
   async payAdd(db, d) {
     const f = d.fields || {}, amt = Math.max(0, Math.round(+f['금액'] || 0));
     if (!date(f['결제예정일'])) return err('결제일 오류');
