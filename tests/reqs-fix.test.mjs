@@ -68,6 +68,15 @@ r = await own({ action: 'reqFix', ref: 'N-0301', kind: '취소' }); assert.ok(!r
 sql.exec('DELETE FROM throttle'); r = await own({ action: 'reqFix', ref: 'N-0301', kind: '바꾸기', text: '사진 2장 더' }); assert.equal(r.mode, 'after', JSON.stringify(r)); assert.equal(note()['문구'], '사진 바꿔 주세요');
 await settle(); // Claude 전용 열쇠를 머리글로: 맞을 때만 봇 권한, 관리자 비밀번호는 머리글로 안 됨, 봇이 못 하는 일은 그대로 막힘
 { const H = (d, a) => api(JSON.stringify(d), env, ctx, a);
+  // 알린 날(2027-01-02 00:10) 전에는 시험 가게 것만, 그 뒤에는 모두
+  { const real = Date.now, at = x => { Date.now = () => Date.parse(x); }, ids = async () => { const r = await H({ action: 'list' }, 'Bearer bot-1'); return [r.apply.length, r.reqs.filter(x => x['접수번호'] !== 'GN-T-1').length, r.notes.filter(x => x['가게이름'] !== '시험떡집').length]; };
+    sql.exec(`INSERT INTO notes("번호","받은시각","휴대폰","가게이름","문구") VALUES('N-9001','2026-12-25 10:00','01099998888','다른집','다른집 글'),('N-9002','2026-12-25 10:00','01012345678','시험떡집','시험 글')`);
+    at('2027-01-02T00:09:00+09:00'); assert.deepEqual(await ids(), [0, 0, 0]);
+    const none = await H({ action: 'list' }, 'Bearer bot-1'); assert.equal(none.reqs.length + none.notes.length, 0);
+    sql.exec(`INSERT INTO meta(k,v) VALUES('teststores','GN-T-1')`);
+    assert.deepEqual(await ids(), [1, 0, 0]); assert.ok((await H({ action: 'list' }, 'Bearer bot-1')).notes.some(x => x['번호'] === 'N-9002'));
+    assert.equal((await H({ action: 'list', key: 'admin-test' })).apply.length, 2);
+    at('2027-01-02T00:10:00+09:00'); assert.equal((await H({ action: 'list' }, 'Bearer bot-1')).apply.length, 2); assert.ok((await ids())[2] > 0); Date.now = real; }
   const L = await H({ action: 'list' }, 'Bearer bot-1'); assert.ok(L.ok && !L.pays && !('휴대폰' in L.apply[0]), JSON.stringify(L).slice(0, 200));
   for (const a of ['', 'Bearer ', 'Bearer x', 'Bearer admin-test', 'bot-1']) assert.ok(!(await H({ action: 'list' }, a)).ok, a);
   assert.ok(!(await H({ action: 'update', id: 'GN-T-1', fields: { 상태: '유료' } }, 'Bearer bot-1')).ok);
