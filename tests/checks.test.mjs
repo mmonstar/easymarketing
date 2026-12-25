@@ -34,7 +34,7 @@ r = await own({ action: 'status' }); assert.equal((r.checks || []).length, 0, JS
 r = await own({ action: 'checkAnswer', no: q2, yes: true }); assert.ok(!r.ok);
 // 묶어 보내기: 4가지 한 번에, 주소는 맨 아래 한 줄, 시험 가게 표시
 r = await call({ action: 'checkSend', id: 'GN-T-1' }); await settle();
-assert.ok(r.ok && r.n === 4, JSON.stringify(r)); assert.match(r.kakao, /^\[가게나와\]\(시험용\) 시험떡집 사장님, 가게 정보 4가지/); assert.match(r.kakao, /\n\n▼ 확인하러 가기\nhttps:\/\/gagenawa\.co\.kr\/me\/\?k=aaaaaaaaaaa1#check$/);
+assert.ok(r.ok && r.n === 4, JSON.stringify(r)); assert.match(r.kakao, /^\[가게나와\]\(시험용\) 시험떡집 사장님, 가게 정보 4가지/); assert.match(r.kakao, /\n\n▼ 확인하러 가기\nhttps:\/\/gagenawa\.co\.kr\/q\/aaaaaaaaaaa1$/);
 assert.equal(sql.prepare(`SELECT count(*) AS n FROM sent WHERE "종류" = '확인 부탁'`).get().n, 1);
 // 같은 날 두 번은 안 됨
 await call({ action: 'checkAdd', fields: { 접수번호: 'GN-T-1', how: 'yesno', q: '가게 이름이 맞나요?', now: '시험떡집' } });

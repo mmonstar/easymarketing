@@ -45,7 +45,7 @@
     forget(){ try{ localStorage.removeItem('gn_me'); }catch(e){} },
     myKey(){ try{ return localStorage.getItem('gn_me')||''; }catch(e){ return ''; } },
     saveKey(k){ try{ if(k) localStorage.setItem('gn_me', k); }catch(e){} },
-    meUrl: k => location.origin + '/me/?k=' + encodeURIComponent(k),
+    meUrl: k => location.origin + '/k/' + encodeURIComponent(k), // 카톡에 넣는 짧은 주소. 서버가 /me/?k= 로 보냄
     // 사진·문구 보내기: {phone 또는 k, text, files:[File]}
     async note(d){
       const photos = [];

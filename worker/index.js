@@ -149,7 +149,23 @@ async function backend(request, env, ctx, url) {
     return new Response('잠깐 연결이 안 돼요. 잠시 뒤 다시 열어 주세요', { status: 503, headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store', 'Retry-After': '60' } });
   }
 }
-const FAR = p => /^\/(api|api\/tmap|kakao|photo\/L[px][0-9a-f]{32}\.jpg)$/.test(p); // 서버에 먼저 둔 사진도 서버가 내보냄
+const FAR = p => /^\/(api|api\/tmap|kakao|photo\/L[px][0-9a-f]{32}\.jpg|c\/\d{1,6}\/?)$/.test(p); // 서버에 먼저 둔 사진도 서버가 내보냄
+
+// 카톡에 넣는 짧은 주소(대표 12-25 '이대로 바꾸기'). 옛 긴 주소도 그대로 열림
+//  /k/현황키 → /me/?k=현황키 (내 가게), /q/현황키 → /me/?k=현황키#check (확인해 주세요). 비밀 12자리는 그대로라 짐작해서 열 수 없음
+//  /c/번호 → 그 가게의 내 가게 카드(/store/이름). 번호는 접수번호 끝 숫자(GN-1224-011 → 11), 카드는 원래 누구나 보는 화면
+function short(url) {
+  const m = url.pathname.match(/^\/([kq])\/([0-9a-f]{12})\/?$/);
+  if (!m) return null;
+  return new Response(null, { status: 302, headers: { Location: '/me/?k=' + m[2] + (m[1] === 'q' ? '#check' : ''), 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer' } });
+}
+async function cardNo(url, env) {
+  const n = +url.pathname.split('/')[2], none = new Response('아직 없는 내 가게 카드예요', { status: 404, headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' } });
+  if (!(n > 0)) return none;
+  const t = await env.DB.prepare(`SELECT t."결과물링크" AS u FROM tasks t JOIN apply a ON a."접수번호" = t."접수번호"
+    WHERE t."접수번호" LIKE ?1 AND t."종류" IN ('내 가게 카드', '기본 홈페이지') AND instr(t."결과물링크", '/store/') > 0 AND COALESCE(a."상태", '') <> '해지' ORDER BY t.seq LIMIT 1`).bind('%-' + String(n).padStart(3, '0')).first();
+  return t ? new Response(null, { status: 302, headers: { Location: t.u.slice(t.u.indexOf('/store/')), 'Cache-Control': 'no-store' } }) : none;
+}
 
 export default {
   // 5분마다: 못 보낸 메일·파일을 다시 보내고 시트에 백업. 하루 한 번(밤 10시): 새로 공개한 홈페이지를 검색 사이트에 알림
@@ -157,9 +173,11 @@ export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
     if ((OLD.includes(url.hostname) || (url.hostname === 'gagenawa.co.kr' && url.protocol === 'http:')) && /^(GET|HEAD)$/.test(request.method) && !/^\/(api|kakao|assets)(\/|$)/.test(url.pathname)) return move(url);
+    if (/^(GET|HEAD)$/.test(request.method)) { const r = short(url); if (r) return r; }
     if (url.pathname.startsWith('/assets/video/')) return video(request, env);
     if (env.BACKEND && url.pathname === '/sitemap.xml') return edgeSitemap(env);
     if (env.BACKEND && FAR(url.pathname)) return backend(request, env, ctx, url);
+    if (/^\/c\/\d{1,6}\/?$/.test(url.pathname) && /^(GET|HEAD)$/.test(request.method)) return cardNo(url, env);
     if (url.pathname.startsWith('/photo/')) return photoRoute(url, env);
     if (url.pathname === '/api/tmap') return tmap(request, env, ctx);
     if (url.pathname === '/api') return json(request.method === 'POST' ? await api(await request.text(), env, ctx, request.headers.get('Authorization') || '') : { ok: true, service: '가게나와 접수' });

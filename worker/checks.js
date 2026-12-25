@@ -44,7 +44,7 @@ export async function checkSend(db, d, { now, day, host, test }) {
   const t = now();
   await db.batch(L.map(c => db.prepare(`UPDATE checks SET "상태" = '보냄', "보낸시각" = ? WHERE "번호" = ? AND "상태" = '모아 둠'`).bind(t, c['번호'])));
   const due = L.map(c => c['기한']).filter(Boolean).sort()[0] || '';
-  const url = (host || 'https://gagenawa.co.kr') + '/me/?k=' + encodeURIComponent(a['현황키']) + '#check';
+  const url = (host || 'https://gagenawa.co.kr') + '/q/' + encodeURIComponent(a['현황키']);
   const kakao = `[가게나와]${test ? '(시험용)' : ''} ${a['가게이름']} 사장님, 가게 정보 ${L.length}가지만 확인해 주세요.\n누르고 고르시면 돼요. 1분이면 끝나요.${due ? '\n' + (+due.slice(5, 7)) + '월 ' + (+due.slice(8)) + '일까지 알려 주시면 고마워요.' : ''}\n\n▼ 확인하러 가기\n${url}`;
   return { ok: true, n: L.length, kakao, due, a, ids: L.map(c => c['번호']) };
 }
