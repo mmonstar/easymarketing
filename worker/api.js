@@ -16,7 +16,7 @@ const STATES = ['새 신청', '연락 완료', '체험 중', '유료', '보류',
 const CARD = '내 가게 카드', KINDS = [CARD, '기본 홈페이지', '지도 3곳 맞추기', '주간 리포트', '홈페이지 업그레이드', '쇼츠', '블로그', '기타'];
 const STAGES = ['할 일', '자료 받는 중', '만드는 중', '사장님 확인', '넘김 완료'];
 const PAY_STATES = ['예정', '입금 확인', '미입금'];
-const REQ_STATES = ['새 요청', '처리 중', '완료'];
+const REQ_STATES = ['새 요청', '답변 대기', '처리 중', '완료']; // 답변 대기: 결정할 것이 있거나 사장님 확인이 필요할 때만 (대표 2026-12-25)
 const LINK = '링크가 맞지 않아요. 카톡으로 받은 링크를 다시 눌러 주세요';
 const kst = (t = Date.now()) => new Date(t + 9 * 36e5).toISOString();
 const now = () => kst().slice(0, 16).replace('T', ' ');
@@ -271,7 +271,17 @@ const open = {
       : /^[A-Za-z0-9-]{2,30}$/.test(ref) && !/^[RN]-\d+$/.test(ref)); // 그 밖은 가게나와가 여쭌 일(작업·계획·지도 번호): 이 가게 링크로만 들어오므로 번호 모양만 봄
     if (!ok) return err('그 요청을 찾지 못했어요');
     const mail = (t, b) => later(db, 'mail', { subject: t + ': ' + a['가게이름'] + ' (' + ref + ')', body: b });
-    if (r && r['상태'] === '새 요청') {
+    const st = r ? r['상태'] : n ? (n['처리'] ? '완료' : '새 요청') : '완료';
+    // 취소는 접수·답변 대기에서만 (대표 2026-12-25 "취소는 접수중 답변대기만 가능")
+    if (cancel && st !== '새 요청' && st !== '답변 대기') return err('처리 중이거나 끝난 요청은 취소할 수 없어요. 바꿀 내용을 적어 주세요');
+    if (r && st === '답변 대기') { // 사장님 답 → 원래 요청에 붙이고 다시 처리 중
+      if (cancel) await db.prepare('UPDATE reqs SET "상태" = \'완료\', "처리메모" = ?, "최근수정" = ? WHERE "번호" = ?').bind('사장님이 취소했어요' + (text ? ' · ' + text : ''), at, ref).run();
+      else await db.prepare('UPDATE reqs SET "내용" = ?, "상태" = \'처리 중\', "최근수정" = ? WHERE "번호" = ?').bind(r['내용'] + '\n↳ 사장님 답 (' + at.slice(5, 16) + '): ' + text, at, ref).run();
+      await mail(cancel ? '요청 취소' : '사장님 답 옴', cancel ? text || '취소' : text);
+      if (!cancel) await wakeClaude(env, { 접수번호: a['접수번호'], 번호: ref, 답: text }, '가게나와 요청 답변');
+      return { ok: true, mode: cancel ? 'now' : 'answer' };
+    }
+    if (r && st === '새 요청') {
       const pre = r['경로'] === '수정 요청' ? (/^\[[A-Za-z0-9-]{2,30}\] ?/.exec(r['내용']) || [''])[0] : ''; // 어느 요청에 딸린 수정인지 잇는 번호는 남김
       if (cancel) await db.prepare('UPDATE reqs SET "상태" = \'완료\', "처리메모" = ?, "최근수정" = ? WHERE "번호" = ?').bind('사장님이 취소했어요' + (text ? ' · ' + text : ''), at, ref).run();
       else await db.prepare('UPDATE reqs SET "내용" = ?, "최근수정" = ? WHERE "번호" = ?').bind(pre + text + ' (사장님 수정 ' + at.slice(5, 16) + ')', at, ref).run();
