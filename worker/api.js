@@ -183,7 +183,7 @@ const open = {
       notes: notes.map(n => ({ 번호: n['번호'], 받은시각: n['받은시각'], 문구: n['문구'], 사진수: n['사진'] ? n['사진'].split('\n').length : 0, 처리: n['처리'] })),
       reports: sent.filter(r => r['종류'] === '주간 리포트').map(r => pick(r, ['보낸시각', '내용'])),
       이름: a['사장님성함'] || '', 전화끝: a['휴대폰'].slice(-4), 월요금: fee(all.map(r => r['부가서비스']).join(' ')),
-      homepage: (tasks.filter(t => (t['종류'] === CARD || /홈페이지/.test(t['종류'])) && /^https:\/\//.test(t['결과물링크'])).pop() || {})['결과물링크'] || '',
+      homepage: ((tasks.filter(t => (t['종류'] === CARD || /홈페이지/.test(t['종류'])) && /^https:\/\//.test(t['결과물링크'])).pop() || {})['결과물링크'] || '').replace(/^https:\/\/(gagenawa\.oposs\.workers\.dev|gagenawa\.pages\.dev|www\.gagenawa\.co\.kr)(?=\/)/, 'https://gagenawa.co.kr'),
       reqs: reqs.map(r => pick(r, ['번호', '받은시각', '경로', '내용', '상태', '처리메모'])), pays: pays.map(r => pick(r, ['결제예정일', '합계', '상태'])),
       upgrade: { need: all.some(r => /내 도메인|업그레이드/.test(r['부가서비스'])) || tasks.some(t => t['종류'] === '홈페이지 업그레이드'), sentAt: u ? u['보낸시각'] : '' },
       card: await cardOut(db, id), found: await foundOut(db, id), expose: await exposeOut(db, id),
