@@ -245,7 +245,7 @@ async function load(quiet){
  if(quiet&&pend)return;
  if(quiet&&/INPUT|TEXTAREA|SELECT/.test((document.activeElement||{}).tagName||'')){clearTimeout(syncT);syncT=setTimeout(()=>load(true),4000);return}
  $('refresh').disabled=true;
- try{const r=await call({action:'list'});if(!r.ok)throw new Error(r.error);D={apply:r.apply||[],notes:r.notes||[],tasks:r.tasks||[],pays:r.pays||[],sent:r.sent||[],reqs:r.reqs||[],ups:r.ups||[],joins:r.joins||[],cards:r.cards||[],exposes:r.exposes||[]};draw()}
+ try{const r=await call({action:'list'});if(!r.ok)throw new Error(r.error);D={photoWait:r.photoWait||null,apply:r.apply||[],notes:r.notes||[],tasks:r.tasks||[],pays:r.pays||[],sent:r.sent||[],reqs:r.reqs||[],ups:r.ups||[],joins:r.joins||[],cards:r.cards||[],exposes:r.exposes||[]};draw()}
  catch(e){if(quiet){fails.push('새로 불러오기: '+e.message);sbar()}else toast('불러오지 못했어요: '+e.message)}
  $('refresh').disabled=false;
 }
@@ -353,7 +353,7 @@ function vToday(td){
  const cnt=g=>g==='전체'?L.length:g==='급한 일'?L.filter(x=>x.g==='늦음'||x.g==='오늘').length:L.filter(x=>x.g===g).length;
  if(f.g==='급한 일')L=L.filter(x=>x.g==='늦음'||x.g==='오늘');else if(f.g!=='전체')L=L.filter(x=>x.g===f.g);
  if(f.q)L=L.filter(x=>(x.a.가게이름+x.k+x.t).includes(f.q));
- $('view').innerHTML=`<div class="tool">${G.map(g=>`<button type="button" class="btn ${f.g===g?'p':''}" data-tg="${g}">${g} ${cnt(g)}</button>`).join('')}<input type="search" id="tq" placeholder="가게·내용 찾기" value="${esc(f.q)}"><span class="n">${L.length}건</span></div>
+ $('view').innerHTML=(D.photoWait?`<div class="box" style="border-color:#b45309"><b>드라이브로 못 옮긴 사진 ${D.photoWait.n}장</b> (${esc(D.photoWait.since)}부터). 서버에 그대로 두고 5분마다 다시 보내고 있어요. 구글 연결(FILES_URL)을 확인해 주세요. 저절로 지우지 않아요.</div>`:'')+`<div class="tool">${G.map(g=>`<button type="button" class="btn ${f.g===g?'p':''}" data-tg="${g}">${g} ${cnt(g)}</button>`).join('')}<input type="search" id="tq" placeholder="가게·내용 찾기" value="${esc(f.q)}"><span class="n">${L.length}건</span></div>
  <div class="wrap"><table><thead><tr><th>기한</th><th>구분</th><th>가게</th><th>할 일</th><th>처리</th></tr></thead><tbody>${L.map(x=>`<tr><td class="${dcls(x.due)}">${md(x.due)} ${wd(x.due)} · ${dlabel(x.due)}</td><td><span class="tag">${esc(x.k)}</span></td><td>${sl(x.a.접수번호,x.a.가게이름)}</td><td class="w">${esc(x.t)}</td><td>${
   x.task?(x.task.종류==='주간 리포트'?`<button class="btn a" type="button" data-report="${esc(x.task.접수번호)}">리포트 쓰기</button> `:'')+stageSel(x.task)+handBtn(x.task):
   x.pay?`<button class="btn a" type="button" data-paid="${esc(x.pay.id)}">입금 확인</button>`:

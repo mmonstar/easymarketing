@@ -9,9 +9,10 @@ export async function gas(env, op, d) {
   return j;
 }
 // 메일과 글 파일은 먼저 저장해 두고 보냄. 실패하면 5분마다 다시 보내서 잃지 않음
+// 사진(photo)은 횟수 제한 없이 계속 다시 보냄(서버에서 저절로 지우지 않음). 1시간 넘게 못 옮긴 사진은 관리페이지에 표시
 export const later = (db, op, d) => db.prepare('INSERT INTO outbox (op, d, at) VALUES (?, ?, ?)').bind(op, JSON.stringify(d), Date.now()).run();
 export async function flush(env) {
-  const L = (await env.DB.prepare('SELECT seq, op, d FROM outbox WHERE lock < ? AND tries < 2000 ORDER BY seq LIMIT 20').bind(Date.now()).all()).results;
+  const L = (await env.DB.prepare('SELECT seq, op, d FROM outbox WHERE lock < ? AND (tries < 2000 OR op = \'photo\') ORDER BY seq LIMIT 20').bind(Date.now()).all()).results;
   for (const o of L) {
     // 두 곳에서 같은 메일을 동시에 보내지 않게 1분 동안 맡아 둠
     const got = await env.DB.prepare('UPDATE outbox SET lock = ?1, tries = tries + 1 WHERE seq = ?2 AND lock < ?3').bind(Date.now() + 6e4, o.seq, Date.now()).run();

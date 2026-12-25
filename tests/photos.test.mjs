@@ -73,4 +73,11 @@ assert.match(sql.prepare('SELECT "사진" AS p FROM notes').get().p, /^https:\/\
 await flush(env);
 assert.equal(sql.prepare('SELECT "사진" AS p FROM notes').get().p, 'https://example.com/trial-photo');
 assert.equal(files.size, 0);
+// 8) 오래 못 옮긴 사진: 계속 다시 보내고(횟수 제한 없음) 관리페이지에 표시, 지우지 않음
+hold = true;
+const r8 = await call({ action: 'cardPhoto', k: 'aaaaaaaaaaaa', b: B });
+sql.exec(`UPDATE outbox SET tries = 5000, lock = 0, at = ${Date.now() - 2 * 36e5} WHERE op = 'photo'`);
+await flush(env);
+assert.ok(files.has(r8.id)); assert.equal(sql.prepare("SELECT tries FROM outbox WHERE op = 'photo'").get().tries, 5001);
+assert.equal((await call({ action: 'list', key: 'admin-test' })).photoWait.n, 1);
 console.log('모두 통과');
