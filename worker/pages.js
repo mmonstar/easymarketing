@@ -33,13 +33,15 @@ export async function page(db, d) {
   delete a['상태'];
   // 사장님이 지도등록 자료를 보냈으면 손님에게 보일 칸만 함께 (계정 아이디·예약 시간 같은 칸은 뺌)
   const m = x && x['동의시각'] ? json(x['자료']) : null, has = i && HOME.slice(0, 5).some(k => i[k]);
-  return { ok: true, done: t['단계'] === '넘김 완료', map: m && Object.fromEntries(['addr', 'addr2', 'tel', 'closed', 'parking', 'intro', 'site', 'items', 'hours'].map(k => [k, m[k]])),
+  // 검색 공개는 '넘김 완료'이고 사장님이 '검색에 공개해도 돼요'를 눌렀을 때만 (고객관리 플랜 2번)
+  const pub = await db.prepare('SELECT "공개동의" FROM consents WHERE "접수번호" = ?').bind(t['접수번호']).first();
+  return { ok: true, done: t['단계'] === '넘김 완료' && !!(pub && pub['공개동의']), map: m && Object.fromEntries(['addr', 'addr2', 'tel', 'closed', 'parking', 'intro', 'site', 'items', 'hours'].map(k => [k, m[k]])),
     info: has ? { tel: i['전화'], hr: i['영업시간'], closed: i['쉬는날'], intro: i['소개'], parking: i['주차'] } : null, card: await cardOut(db, t['접수번호'], true), found: await foundOut(db, t['접수번호'], true), page: a };
 }
 
 // 검색에 공개한 홈페이지 주소와 완료일. 확인 전이거나 해지한 가게는 뺌
 export async function openPages(db) {
-  const r = await db.prepare(`SELECT t."결과물링크" AS url, t."완료일" AS done FROM tasks t LEFT JOIN apply a ON a."접수번호" = t."접수번호"
+  const r = await db.prepare(`SELECT t."결과물링크" AS url, t."완료일" AS done FROM tasks t LEFT JOIN apply a ON a."접수번호" = t."접수번호" JOIN consents c ON c."접수번호" = t."접수번호" AND c."공개동의" <> ''
     WHERE t.${CARD} AND t."단계" = '넘김 완료' AND instr(t."결과물링크", '/store/') > 0 AND COALESCE(a."상태", '') <> '해지' ORDER BY t.seq`).all();
   return { ok: true, pages: r.results };
 }
