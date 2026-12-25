@@ -66,4 +66,11 @@ const note = () => sql.prepare('SELECT * FROM notes WHERE "번호" = ?').get('N-
 assert.match(note()['처리'], /^처리 중 /);
 r = await own({ action: 'reqFix', ref: 'N-0301', kind: '취소' }); assert.ok(!r.ok);
 sql.exec('DELETE FROM throttle'); r = await own({ action: 'reqFix', ref: 'N-0301', kind: '바꾸기', text: '사진 2장 더' }); assert.equal(r.mode, 'after', JSON.stringify(r)); assert.equal(note()['문구'], '사진 바꿔 주세요');
-await settle(); console.log('모두 통과');
+await settle(); // Claude 전용 열쇠를 머리글로: 맞을 때만 봇 권한, 관리자 비밀번호는 머리글로 안 됨, 봇이 못 하는 일은 그대로 막힘
+{ const H = (d, a) => api(JSON.stringify(d), env, ctx, a);
+  const L = await H({ action: 'list' }, 'Bearer bot-1'); assert.ok(L.ok && !L.pays && !('휴대폰' in L.apply[0]), JSON.stringify(L).slice(0, 200));
+  for (const a of ['', 'Bearer ', 'Bearer x', 'Bearer admin-test', 'bot-1']) assert.ok(!(await H({ action: 'list' }, a)).ok, a);
+  assert.ok(!(await H({ action: 'update', id: 'GN-T-1', fields: { 상태: '유료' } }, 'Bearer bot-1')).ok);
+  assert.ok((await H({ action: 'list', key: 'admin-test' }, 'Bearer bot-1')).pays); // 관리페이지에서 온 요청은 그대로
+  const b = { ...env, BOT_KEY: undefined }; assert.ok(!(await api('{"action":"list"}', b, ctx, 'Bearer undefined')).ok); }
+console.log('모두 통과');

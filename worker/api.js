@@ -590,9 +590,11 @@ async function after(env, ctx, action, r, d = {}) {
 }
 // 옮기기 전(live가 아님)에는 받은 요청을 그대로 Apps Script로 넘기고, 옮긴 뒤에는 여기서 처리함
 export const isLive = async env => !!(await env.DB.prepare("SELECT 1 AS x FROM meta WHERE k = 'live' AND v = '1'").first());
-export async function api(raw, env, ctx) {
+export async function api(raw, env, ctx, auth = '') {
   let d; try { d = JSON.parse(raw); } catch (e) { return err('형식 오류'); }
   if (!d || typeof d !== 'object') return err('형식 오류');
+  // Claude 전용 열쇠는 머리글(Authorization: Bearer)로도 받음: 열쇠를 Claude 설정의 '네트워크 비밀값'에 두면 Claude도 값을 볼 수 없음. 관리자 비밀번호는 머리글로 받지 않음
+  if (d.key === undefined && env.BOT_KEY && auth === 'Bearer ' + env.BOT_KEY) d.key = env.BOT_KEY;
   if (!Object.hasOwn(MOVE, d.action) && !await isLive(env).catch(() => false)) {
     const r = await fetch(env.FILES_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: raw });
     return r.json().catch(() => err('서버 오류'));

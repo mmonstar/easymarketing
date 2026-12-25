@@ -162,7 +162,7 @@ export default {
     if (env.BACKEND && FAR(url.pathname)) return backend(request, env, ctx, url);
     if (url.pathname.startsWith('/photo/')) return photoRoute(url, env);
     if (url.pathname === '/api/tmap') return tmap(request, env, ctx);
-    if (url.pathname === '/api') return json(request.method === 'POST' ? await api(await request.text(), env, ctx) : { ok: true, service: '가게나와 접수' });
+    if (url.pathname === '/api') return json(request.method === 'POST' ? await api(await request.text(), env, ctx, request.headers.get('Authorization') || '') : { ok: true, service: '가게나와 접수' });
     if (url.pathname === '/sitemap.xml') return sitemap(env, ctx);
     if (url.pathname === '/robots.txt') return text('User-agent: *\nAllow: /\n\nSitemap: ' + home(env) + '/sitemap.xml\n', 'text/plain');
     if (url.pathname === '/' + INDEXNOW + '.txt') return text(INDEXNOW, 'text/plain');
