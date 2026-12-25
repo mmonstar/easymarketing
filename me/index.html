@@ -136,7 +136,7 @@ table.pay{width:100%;border-collapse:collapse;font-size:15px}table.pay td,table.
 <script src="../assets/gn-api.js?v=1224b"></script>
 <script>
 const KAKAO_CHAT='https://pf.kakao.com/_xlHEkX/chat'; // 가게나와 카카오톡 채널 채팅방
-const Q=i=>document.getElementById(i);
+const Q=i=>document.getElementById(i),noteDone=n=>!!n.처리&&!/^처리 중/.test(n.처리); // 사장님 글·사진이 끝났는지
 const KTALK='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3C6.5 3 2 6.6 2 11c0 2.8 1.9 5.3 4.7 6.7l-1 3.6c-.1.3.3.6.6.4l4.2-2.8c.5.1 1 .1 1.5.1 5.5 0 10-3.6 10-8S17.5 3 12 3z" fill="currentColor"/></svg>';
 const KCARD='<div class="card kc"><div><b>궁금한 게 있으세요?</b><p class="muted" style="margin:2px 0 0">가게나와 담당자에게 카톡으로 물어보세요.</p></div><a class="kbtn" href="'+KAKAO_CHAT+'" target="_blank" rel="noopener">'+KTALK+'카톡 문의</a></div>'
  +'<div class="card kc idea"><div><b>💡 이렇게 바뀌면 좋겠어요</b><p class="muted" style="margin:2px 0 0">불편한 점이나 있었으면 하는 기능을 알려 주세요.</p></div><button type="button" class="ibtn" id="idea-open" aria-haspopup="dialog">개선 요청하기</button></div>';
@@ -557,7 +557,7 @@ function home(r){
  else if(r.상태==='보류')now='<p class="big">잠시 멈춰 있어요</p><p style="margin:0">확인할 게 있어요. 요청·사진 탭에 남겨 주시면 이어서 도와드려요.</p>';
  else if(r.상태==='해지')now='<p class="big">서비스를 그만두셨어요</p><p style="margin:0">다시 쓰고 싶으시면 요청·사진 탭에 남겨 주세요.</p>';
  const steps=(r.상태==='보류'||r.상태==='해지')?'':'<ol class="steps">'+LABEL.map((l,j)=>'<li class="'+(j<i?'done':j===i?'now':'')+'"'+(j===i?' aria-current="step"':'')+'>'+l+'</li>').join('')+'</ol>';
- const open=(r.reqs||[]).filter(x=>x.상태!=='완료').length+(r.notes||[]).filter(x=>!x.처리).length;
+ const open=(r.reqs||[]).filter(x=>x.상태!=='완료').length+(r.notes||[]).filter(x=>!noteDone(x)).length;
  const last=(r.reports||[]).slice(-1)[0];
  return `<div class="card"><div class="muted">접수번호 ${esc(r.접수번호)} · ${esc(r.접수시각.slice(0,10))} 신청</div><div class="store">${esc(r.가게이름)}</div><div class="muted">${esc(r.동네)}${r.업종?' · '+esc(r.업종):''}</div>${steps}${now}
   <div class="kv"><div><span>다음 리포트</span><strong>${md(nextMon())}</strong></div><div><span>${r.상태==='유료'?'다음 결제일':'무료 끝나는 날'}</span><strong>${r.유료전환일?md(r.상태==='유료'?payDay(r):r.유료전환일):'-'}</strong></div>
@@ -654,7 +654,7 @@ function vGuide(){const g=GUIDE.find(x=>x.id===gsel)||GUIDE[0];
 const help=id=>`<button type="button" class="help" data-help="${id}">❓ 이 화면 쓰는 법 보기</button>`;
 function draw(){const r=R;if(VIEWS.indexOf(tab)<0)tab='home';
  if(!r.가입){$('tabs').innerHTML='';app.innerHTML=vJoin(r)+'<p class="foot">이 페이지 주소는 사장님만 아는 링크예요. 다른 사람에게 보내지 마세요.<br><a href="/privacy/" target="_blank" rel="noopener">개인정보처리방침</a></p>';return bindJoin()}
- const open=(r.reqs||[]).filter(x=>x.상태!=='완료').length+(r.notes||[]).filter(x=>!x.처리).length;
+ const open=(r.reqs||[]).filter(x=>x.상태!=='완료').length+(r.notes||[]).filter(x=>!noteDone(x)).length;
  const cur={card:'home',map:'home',more:'home',pay:'guide',plan:'home'}[tab]||tab;
  $('tabs').innerHTML='<div class="w" role="tablist">'+TABS.map(t=>`<button type="button" role="tab" aria-selected="${cur===t[0]}" data-go="${t[0]}">${t[1]}${t[0]==='req'&&open?'<b>'+open+'</b>':''}</button>`).join('')+'</div>';
  app.innerHTML=({home:vHome,report:vReport,req:vReq,map:vMap,pay:vPay,guide:vGuide,card:vCard,more:vMore,plan:vPlan})[tab](r)+KCARD+fab(r)+ideaSheet()+'<p class="foot">카톡으로 받은 내 가게 링크는 사장님만 쓰세요. 다른 사람에게 보내지 마세요. 전화번호는 이 화면에 나오지 않아요.<br><a href="/privacy/" target="_blank" rel="noopener">개인정보처리방침</a></p>';
