@@ -1,0 +1,41 @@
+// 개선 요청·요청 수정 시험: 접수면 바로 고침, 처리 중이면 새 수정 요청, 남의 요청은 못 고침. 실행: node tests/reqs-fix.test.mjs
+import fs from 'node:fs';
+import assert from 'node:assert/strict';
+import { DatabaseSync } from 'node:sqlite';
+import { api } from '../worker/api.js';
+const sql = new DatabaseSync(':memory:');
+sql.exec(fs.readFileSync(new URL('../worker/schema.sql', import.meta.url), 'utf8'));
+class St { constructor(q, a = []) { this.q = q; this.a = a; } bind(...a) { return new St(this.q, a.map(v => v === undefined ? null : typeof v === 'boolean' ? +v : v)); }
+  x() { const s = sql.prepare(this.q); if (s.columns().length) return { results: s.all(...this.a).map(r => ({ ...r })), meta: { changes: 0 } }; const r = s.run(...this.a); return { results: [], meta: { changes: Number(r.changes) } }; }
+  async all() { return this.x(); } async run() { return this.x(); } async first() { return this.x().results[0] ?? null; } }
+const DB = { prepare: q => new St(q), async batch(L) { sql.exec('BEGIN'); try { const r = L.map(s => s.x()); sql.exec('COMMIT'); return r; } catch (e) { sql.exec('ROLLBACK'); throw e; } } };
+const env = { DB, ADMIN_KEY: 'admin-test' }, bg = [], ctx = { waitUntil(p) { bg.push(p); } };
+const settle = async () => { while (bg.length) await bg.shift(); };
+const call = d => api(JSON.stringify({ key: 'admin-test', ...d }), env, ctx);
+let woke = []; globalThis.fetch = async (u, o) => { woke.push({ u: String(u), b: o && o.body }); return new Response('{}'); };
+sql.exec(`INSERT INTO meta(k,v) VALUES('live','1');
+INSERT INTO apply("접수번호","가게이름","휴대폰","상태","현황키") VALUES('GN-T-1','시험떡집','01012345678','체험 중','aaaaaaaaaaa1'),('GN-T-2','다른집','01099998888','체험 중','bbbbbbbbbbb2');
+INSERT INTO reqs("번호","받은시각","접수번호","가게이름","경로","내용","상태") VALUES('R-0001','2026-12-24 10:00','GN-T-1','시험떡집','카톡','휴무 안내 올려 주세요','새 요청'),('R-0002','2026-12-24 11:00','GN-T-1','시험떡집','카톡','전화번호 바꿔 주세요','처리 중'),('R-0003','2026-12-24 12:00','GN-T-2','다른집','카톡','남의 요청','새 요청');`);
+const own = (d, k = 'aaaaaaaaaaa1') => api(JSON.stringify({ k, ...d }), env, ctx);
+const row = n => sql.prepare('SELECT * FROM reqs WHERE "번호" = ?').get(n);
+// 개선 요청
+let r = await own({ action: 'idea', kind: '이런 기능이 있으면', text: '글씨가 컸으면' }); assert.ok(r.ok, JSON.stringify(r));
+assert.equal(sql.prepare(`SELECT "내용" FROM reqs WHERE "경로" = '개선 요청'`).get()['내용'], '[이런 기능이 있으면] 글씨가 컸으면');
+r = await own({ action: 'idea', text: '' }); assert.ok(!r.ok);
+// 상태 목록에 번호가 나옴
+r = await own({ action: 'status' }); assert.ok(r.reqs.every(x => x['번호']), JSON.stringify(r.reqs));
+// 접수 상태: 바로 고침
+r = await own({ action: 'reqFix', ref: 'R-0001', kind: '바꾸기', text: '휴무 안내 올려 주세요 (1/1)' }); assert.equal(r.mode, 'now');
+assert.match(row('R-0001')['내용'], /^휴무 안내 올려 주세요 \(1\/1\) \(사장님 수정 /);
+// 접수 상태 취소: 완료 + 취소 메모
+r = await own({ action: 'reqFix', ref: 'R-0001', kind: '취소' }); assert.equal(r.mode, 'now');
+assert.equal(row('R-0001')['상태'], '완료'); assert.match(row('R-0001')['처리메모'], /^사장님이 취소/);
+// 처리 중: 새 수정 요청
+r = await own({ action: 'reqFix', ref: 'R-0002', kind: '바꾸기', text: '새 번호는 031-111-2222' }); assert.equal(r.mode, 'after');
+assert.equal(row('R-0002')['내용'], '전화번호 바꿔 주세요');
+assert.equal(sql.prepare(`SELECT "내용" FROM reqs WHERE "경로" = '수정 요청'`).get()['내용'], '[R-0002] 새 번호는 031-111-2222');
+// 남의 요청은 못 고침, 빈 글은 안 됨
+r = await own({ action: 'reqFix', ref: 'R-0003', kind: '바꾸기', text: '바꿔 줘' }); assert.ok(!r.ok);
+r = await own({ action: 'reqFix', ref: 'R-0002', kind: '바꾸기', text: '' }); assert.ok(!r.ok);
+assert.equal(row('R-0003')['내용'], '남의 요청');
+await settle(); console.log('모두 통과');
