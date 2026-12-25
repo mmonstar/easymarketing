@@ -77,7 +77,7 @@ async function store(url, env, ctx) {
   }
   if (!c.r.ok) return say('아직 없는 내 가게 카드예요', 404);
   // 내 가게 카드(2026-12-24 대표 승인): 모든 가게가 같은 심플한 모양
-  return storePage(fromApply(c.r.page, c.r.map, c.r.info, c.r.card, c.r.found), 'card', c.r.done, home(env) + '/store/' + encodeURIComponent(slug));
+  return storePage(fromApply(c.r.page, c.r.map, c.r.info, c.r.card, c.r.found), 'card', c.r.done, home(env) + '/store/' + encodeURIComponent(slug), c.r.test);
 }
 
 // 검색 사이트에 알리기: sitemap.xml·robots.txt, 그리고 새로 공개한 홈페이지를 하루 한 번 IndexNow(빙·네이버 등)로 보냄. 무료.

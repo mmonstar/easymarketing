@@ -41,6 +41,21 @@ assert.equal((await call({ action: 'pages' })).pages.length, 0);
 await call({ action: 'consent', k: 'aaaaaaaaaaaa', which: 'pub', v: true });
 assert.equal((await call({ action: 'pages' })).pages.length, 1);
 
+// 시험 가게: 검색 목록에서 빠지고, 카드는 noindex지만 방문 측정 표시는 넣음(1/2부터), 리포트 카톡에 (시험용)
+sql.exec(`INSERT INTO meta(k,v) VALUES('teststores','GN-X-9, GN-T-1')`);
+assert.equal((await call({ action: 'pages' })).pages.length, 0);
+const pg = await call({ action: 'page', slug: '시험' });
+assert.ok(pg.ok && pg.test && !pg.done);
+const { storePage, GA_FROM } = await import('../worker/store-page.js');
+const html = await storePage({ n: '시험방앗간' }, 'card', pg.done, 'https://x', pg.test);
+const H = typeof html === 'string' ? html : await html.text();
+assert.ok(H.includes('noindex'));
+assert.equal(H.includes('googletagmanager'), Date.now() >= GA_FROM);
+const { kakao } = await import('../worker/plan.js'), { isTest } = await import('../worker/pages.js');
+assert.ok(await isTest(DB, 'GN-T-1')); assert.ok(!(await isTest(DB, 'GN-T-')));
+assert.ok(kakao({ 가게이름: '시험방앗간' }, { test: 1, monday: '2027-01-11', week: 1 }).startsWith('[가게나와](시험용) 시험방앗간 1월 11일'));
+sql.exec(`DELETE FROM meta WHERE k = 'teststores'`);
+
 // 바꿀 문장: 쓰지 않는 말·남은 { }는 거부
 assert.equal((await call({ action: 'changeAdd', key: 'admin-test', fields: { 접수번호: 'GN-T-1', 칸: '소개', 바꿀문장: '판교 최고 참기름' } })).ok, false);
 assert.equal((await call({ action: 'changeAdd', key: 'admin-test', fields: { 접수번호: 'GN-T-1', 칸: '소개', 바꿀문장: '{동네} 방앗간' } })).ok, false);
