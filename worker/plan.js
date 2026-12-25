@@ -173,7 +173,7 @@ export async function draft(db, a, monday, today) {
 const need = b => (!b.ai || (b.visits && b.visits.state === 'pending' && b.visits.view == null)) ? '확인 필요' : '보낼 준비 됨';
 export function kakao(a, b, host) {
   const md = v => +v.slice(5, 7) + '월 ' + +v.slice(8) + '일';
-  return `[가게나와]${b.test ? '(시험용)' : ''} ${a['가게이름']} ${md(b.monday)} 소식이 도착했어요.\n${b.week}주차에 한 일과 결과, 다음 주 계획을 내 가게에서 볼 수 있어요.\n${host || 'https://gagenawa.co.kr'}/me/`;
+  return `[가게나와]${b.test ? '(시험용)' : ''} ${a['가게이름']} ${md(b.monday)} 소식이 도착했어요.\n${b.week}주차에 한 일과 결과, 다음 주 계획을 내 가게에서 볼 수 있어요.\n\n▼ 내 가게에서 보기\n${host || 'https://gagenawa.co.kr'}/me/`; // 주소는 맨 아래 한 줄 띄우고 주소만
 }
 export async function reportMake(db, d, { now, day, host }) {
   const a = await db.prepare('SELECT * FROM apply WHERE "접수번호" = ?').bind(String(d.id)).first();

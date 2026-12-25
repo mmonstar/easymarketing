@@ -6,7 +6,7 @@
   const md = s => s ? (+s.slice(5, 7)) + '/' + (+s.slice(8, 10)) : '';
   let S = { monday: '', list: [], open: '', ch: null, busy: false };
   const demoList = t => ({ ok: true, monday: t, measureFrom: '2027-01-02', list: [
-    { id: 'GN-1224-011', store: '두번째방앗간', week: 1, report: { id: 'RP-0001', state: '확인 필요', kakao: '[가게나와] 두번째방앗간 ' + md(t) + ' 소식이 도착했어요.\n1주차에 한 일과 결과, 다음 주 계획을 내 가게에서 볼 수 있어요.\nhttps://gagenawa.co.kr/me/',
+    { id: 'GN-1224-011', store: '두번째방앗간', week: 1, report: { id: 'RP-0001', state: '확인 필요', kakao: '[가게나와] 두번째방앗간 ' + md(t) + ' 소식이 도착했어요.\n1주차에 한 일과 결과, 다음 주 계획을 내 가게에서 볼 수 있어요.\n\n▼ 내 가게에서 보기\nhttps://gagenawa.co.kr/me/',
       body: { week: 1, monday: t, from: '', to: '', headline: 'AI 질문 5개 중 1개에 나왔어요.', done: [{ t: '지도 네 곳 정보를 확인했어요', sub: '카카오맵 업종을 바로잡았어요' }], ai: { qs: [{ q: '판교 참기름 파는 곳', hit: 1, n: 2 }, { q: '판교동 방앗간', hit: 0, n: 2 }], hit: 1, of: 5, checks: 2, prev: null },
         visits: { state: 'pending', view: null, call: null, way: null }, next: { change: 'CH-0001', why: '동네와 업종이 먼저 나오게', now: '국산 참깨와 들깨로 참기름·들기름을 짜요.', text: '판교동에 있는 방앗간이에요. 국산 참깨와 들깨로 참기름과 들기름을 매장에서 직접 짜요.' }, owner: { t: '대표 상품 3개와 사진 보내기' } } } },
     { id: 'GN-1226-013', store: '나와반찬', week: 1, report: null }] });

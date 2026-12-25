@@ -114,10 +114,18 @@ export async function alimProblems(db, now = Date.now()) {
 }
 
 // 주간 리포트 내용 → 4번(주간 결과) 변수
+// 다음 주에 할 일을 23자 안의 짧은 말로: 카드 문장 제안이면 '카드 소개를 바꿔요', 아니면 계획 제목(':' 앞)만
+const eul = w => { w = String(w || ''); const c = w.charCodeAt(w.length - 1) - 0xAC00; return w + (c >= 0 && c < 11172 && c % 28 ? '을' : '를'); };
+export function nextShort(n) {
+  if (!n) return '';
+  if (Array.isArray(n)) n = n[0] && typeof n[0] === 'object' ? { text: n[0].t || n[0].text } : { text: n[0] };
+  if (n.change && n.f) return '카드 ' + eul(n.f) + ' 바꿔요';
+  return String(n.text || '').split(/[:：]/)[0].trim();
+}
 export function weeklyVars(a, b) {
   const md = v => v ? +v.slice(5, 7) + '월 ' + +v.slice(8) + '일' : '';
   const v = b.visits || {};
   return { 주차: b.week, 가게이름: a['가게이름'], 한일: (b.done && b.done[0] && b.done[0].t) || '', 나온수: b.ai && b.ai.hit != null ? b.ai.hit : '',
     방문: v.state === 'before' ? '1월 2일부터 세기 시작해요' : v.view != null ? v.view + '명이 카드를 봤어요' : '확인 중이에요',
-    다음할일: (b.owner && b.owner.t) || (Array.isArray(b.next) && b.next[0] && (b.next[0].t || b.next[0])) || '', 기간: b.from && b.to ? md(b.from) + '~' + md(b.to) : md(b.monday) };
+    다음할일: (b.owner && b.owner.t) || nextShort(b.next), 기간: b.from && b.to ? md(b.from) + '~' + md(b.to) : md(b.monday) };
 }
