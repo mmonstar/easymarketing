@@ -59,9 +59,20 @@ async function passSet(db, d) {
   return { ok: true };
 }
 // Claude 예약 작업 전용 열쇠(BOT_KEY): 읽기와 작업·요청 기록만. 결제·상태·비밀번호·옮기기는 못 함
+const BOT_COLS = {
+  apply: ['접수번호', '가게이름', '동네', '주소', '업종', '대표상품', '부가서비스', '상태', '체험시작일', '유료전환일'],
+  notes: ['번호', '받은시각', '가게이름', '문구', '사진', '처리'],
+  tasks: ['작업번호', '접수번호', '가게이름', '종류', '제목', '단계', '마감일', '결과물링크', '메모', '완료일'],
+  reqs: ['번호', '받은시각', '접수번호', '가게이름', '경로', '내용', '상태', '처리메모'],
+  cards: ['접수번호', '가게이름', '업종', '상품', '영업시간', '쉬는날', '전화', '주차', '소개', '사진'],
+  exposes: ['접수번호', '확인일', 'AI', '질문', '카카오맵', '네이버', '구글', '티맵', '메모'],
+  changes: ['번호', '접수번호', '가게이름', '칸', '지금', '바꿀문장', '이유', '사실', '사장님확인', '상태', '제안일', '바꾼날'],
+  plans: ['접수번호', '주차', '제목', '설명', '사장님할일'],
+  reports: ['번호', '접수번호', '가게이름', '주차', '월요일', '상태', '내용']
+};
 const BOT_OK = ['list', 'taskUpdate', 'reqUpdate', 'changeAdd', 'reportList', 'reportMake'];
 async function admin(env, key, action) {
-  if (env.BOT_KEY && key === env.BOT_KEY) return BOT_OK.includes(action);
+  if (env.BOT_KEY && key === env.BOT_KEY) return BOT_OK.includes(action) ? 'bot' : false;
   if (await count(env.DB, 'adminbad') >= 20) return false;
   if (key && env.ADMIN_KEY && (key === env.ADMIN_KEY || await passOk(env.DB, key))) return true;
   await throttle(env.DB, 'adminbad', 20);
@@ -204,11 +215,15 @@ const open = {
   async ownerReply(db, d, env) {
     const a = await byKey(db, d.k); if (!a) return err(LINK);
     const id = a['접수번호'], text = s(d.text, 500), ref = s(d.ref, 12);
-    if (!d.done && !text) return err('했어요를 누르거나 짧게 적어 주세요');
+    // 인증번호: 답변·메모·메일에는 번호를 남기지 않고 codes에 10분만 둠
+    const code = String(d.code || '').replace(/\D/g, '');
+    if (d.code != null && !/^\d{4,8}$/.test(code)) return err('받은 숫자를 그대로 적어 주세요');
+    if (!d.done && !text && !code) return err('했어요를 누르거나 짧게 적어 주세요');
     if (!await throttle(db, 'or' + id, 20)) return err('잠시 뒤 다시 시도해 주세요');
     const tk = /^T-\d+$/.test(ref) ? await db.prepare('SELECT * FROM tasks WHERE "작업번호" = ? AND "접수번호" = ?').bind(ref, id).first() : null;
     const label = tk ? (tk['제목'] || tk['종류']) : s(d.title, 60);
-    const body = '[' + (ref || '답변') + (label ? ' ' + label : '') + '] ' + [d.done ? '했어요' : '', text].filter(Boolean).join(' · ');
+    if (code) { await db.prepare('DELETE FROM codes WHERE exp < ?').bind(Date.now()).run(); await db.prepare('INSERT INTO codes ("접수번호","작업번호","번호",exp) VALUES (?,?,?,?)').bind(id, ref, code, Date.now() + 6e5).run(); }
+    const body = '[' + (ref || '답변') + (label ? ' ' + label : '') + '] ' + [code ? '인증번호를 보냈어요(관리페이지에서 10분 안에 꺼내기)' : '', d.done ? '했어요' : '', text].filter(Boolean).join(' · ');
     await insert(db, 'reqs', '번호', 'R-', 4, { 받은시각: now(), 접수번호: id, 가게이름: a['가게이름'], 경로: '사장님 답변', 내용: body, 상태: '새 요청', 최근수정: now() });
     if (tk) await db.prepare(`UPDATE tasks SET "메모" = CASE WHEN COALESCE("메모", '') = '' THEN ?1 ELSE "메모" || char(10) || ?1 END, "최근수정" = ?2 WHERE "작업번호" = ?3`).bind('사장님 ' + now() + ': ' + body.replace(/^\[[^\]]*\]\s*/, ''), now(), ref).run();
     await later(db, 'mail', { subject: '사장님 답변: ' + a['가게이름'] + (label ? ' · ' + label : ''), body: id + '\n' + body + '\n\n관리페이지 요청 탭에서 이어서 처리해 주세요.' });
@@ -228,7 +243,7 @@ async function upAny(db, d, env) { const a = await byKey(db, d.k); return a ? up
 // 사장님께 여쭌 일: '사장님 확인' 단계 작업 + 이번 주 사장님 할 일. 답을 보낸 것은 replied
 function asksOf(tasks, reqs, plan) {
   const done = ref => reqs.find(r => r['경로'] === '사장님 답변' && (String(r['내용']).startsWith('[' + ref + ' ') || String(r['내용']).startsWith('[' + ref + ']')));
-  const L = tasks.filter(t => !t['완료일'] && t['단계'] === '사장님 확인').map(t => ({ ref: t['작업번호'], t: t['제목'] || t['종류'], sub: '가게나와가 여쭌 일' })); // 작업 메모는 안쪽 기록이라 보이지 않음
+  const L = tasks.filter(t => !t['완료일'] && t['단계'] === '사장님 확인').map(t => ({ ref: t['작업번호'], t: t['제목'] || t['종류'], sub: '가게나와가 여쭌 일', kind: /인증번호/.test(t['제목'] || '') ? 'code' : '' })); // 작업 메모는 안쪽 기록이라 보이지 않음
   if (plan && plan.now && plan.now.owner) L.push({ ref: 'W' + plan.now.n, t: plan.now.owner, sub: plan.now.n + '주차 사장님 할 일' });
   return L.map(x => { const r = done(x.ref); return { ...x, replied: r ? r['받은시각'] : '' }; });
 }
@@ -267,6 +282,14 @@ async function rowUpdate(db, t, idCol, allowed, enums, d, missing = '그 번호�
 const secured = {
   passSet,
   homeUpdate,
+  // 인증번호 꺼내기: 한 번 보면 지움
+  async codeTake(db, d) {
+    await db.prepare('DELETE FROM codes WHERE exp < ?').bind(Date.now()).run();
+    const r = await db.prepare('SELECT * FROM codes WHERE "작업번호" = ? ORDER BY seq DESC LIMIT 1').bind(String(d.id)).first();
+    if (!r) return err('받은 번호가 없거나 10분이 지났어요');
+    await db.prepare('DELETE FROM codes WHERE "작업번호" = ?').bind(String(d.id)).run();
+    return { ok: true, code: r['번호'] };
+  },
   foundSet: (db, d) => foundSet(db, d.fields || {}, now()),
   exposeAdd: (db, d) => exposeAdd(db, d.fields || {}, { now, day, date }),
   // 고객관리 플랜: 계획·바꿀 문장·월요일 리포트 (보내기는 카톡 복사, 자동 발송 없음)
@@ -277,10 +300,11 @@ const secured = {
   reportMake: (db, d, env) => reportMake(db, d, { now, day, host: env.HOST }),
   reportSave: (db, d, env) => reportSave(db, d, { now, host: env.HOST }),
   reportSend: (db, d) => reportSend(db, d, { now, insertSent: f => insert(db, 'sent', '번호', 'S-', 5, { 보낸시각: now(), ...f }) }),
-  async list(db) {
-    const T = ['apply', 'notes', 'tasks', 'pays', 'sent', 'reqs', 'ups', 'joins', 'cards', 'exposes', 'consents', 'plans', 'reports', 'changes'];
-    const r = await db.batch(T.map(t => db.prepare(`SELECT * FROM ${t} ORDER BY seq`)));
-    return { ok: true, states: STATES, ...Object.fromEntries(T.map((t, i) => [t, rows(r[i])])) };
+  async list(db, d) {
+    // Claude 예약 작업(봇 키)에는 필요한 칸만: 성함·휴대폰·현황키·결제·가입 동의·보낸 카톡·카카오 구분값은 주지 않음 (처리방침 약속)
+    const T = d.bot ? BOT_COLS : { apply: '*', notes: '*', tasks: '*', pays: '*', sent: '*', reqs: '*', ups: '*', joins: '*', cards: '*', exposes: '*', consents: '*', plans: '*', reports: '*', changes: '*' };
+    const K = Object.keys(T), r = await db.batch(K.map(t => db.prepare(`SELECT ${T[t] === '*' ? '*' : 'seq, ' + T[t].map(q).join(', ')} FROM ${t} ORDER BY seq`)));
+    return { ok: true, states: STATES, ...Object.fromEntries(K.map((t, i) => [t, rows(r[i])])) };
   },
   async update(db, d) {
     const f = { ...(d.fields || {}) }, month1 = v => { const [y, m, n] = v.split('-').map(Number); return new Date(Date.UTC(y, m, n)).toISOString().slice(0, 10); } /* 한 달 뒤 같은 날 (대표 12-24: 한 달 무료) */;
@@ -338,7 +362,7 @@ const secured = {
 };
 const setLive = (db, v) => db.prepare("INSERT INTO meta (k, v) VALUES ('live', ?1) ON CONFLICT(k) DO UPDATE SET v = ?1").bind(v).run();
 const MOVE = { moveIn: 1, moveBack: 1, compare: 1 };
-const READ = ['reportList', 'passSet', 'loginWays', 'cardGet', 'page', 'pages', 'status', 'list', 'mapGet', 'mapList', 'upGet', 'compare', 'moveIn', 'moveBack'];
+const READ = ['codeTake', 'reportList', 'passSet', 'loginWays', 'cardGet', 'page', 'pages', 'status', 'list', 'mapGet', 'mapList', 'upGet', 'compare', 'moveIn', 'moveBack'];
 // 저장한 뒤 메일·파일 보내기는 뒤에서 하고, 시트 백업이 필요하다고 표시
 async function after(env, ctx, action, r) {
   if (!r.ok || READ.includes(action)) return r;
@@ -361,7 +385,11 @@ export async function scheduled(env) { if (await isLive(env)) { await flush(env)
 async function handle(d, env, ctx) {
   try {
     if (Object.hasOwn(open, d.action)) return await after(env, ctx, d.action, await open[d.action](env.DB, d, env));
-    if (Object.hasOwn(secured, d.action)) return await admin(env, d.key, d.action) ? await after(env, ctx, d.action, await secured[d.action](env.DB, d, env)) : err('관리자 키가 맞지 않아요');
+    if (Object.hasOwn(secured, d.action)) {
+      const who = await admin(env, d.key, d.action);
+      if (!who) return err('관리자 키가 맞지 않아요');
+      return await after(env, ctx, d.action, await secured[d.action](env.DB, { ...d, bot: who === 'bot' }, env));
+    }
     return err('알 수 없는 요청');
   } catch (e) { console.error(d.action, e); return err('서버 오류'); }
 }
