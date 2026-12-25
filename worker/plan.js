@@ -159,7 +159,7 @@ export async function draft(db, a, monday, today) {
   const cur = pack(ex.filter(e => e['확인일'] >= from)), prev = pack(ex.filter(e => e['확인일'] < from));
   const ai = cur ? { ...cur, prev: prev ? prev.hit : null } : null;
   // 방문: 측정 시작 전이거나 7일을 다 못 센 주는 'before', 그 뒤는 숫자를 넣을 때까지 'pending'
-  const visits = { state: from >= MEASURE_FROM ? 'pending' : 'before', from, to, view: null, call: null, way: null, order: null };
+  const visits = { state: from >= MEASURE_FROM ? 'pending' : 'before', from, to, view: null, call: null, way: null, order: null, site: null }; // order=주문 단추(store_order), site=홈페이지 단추(store_site). 따로 셈
   const p = await planOut(db, a, monday), w = p && p.weeks.find(x => x.n === week + 1);
   const ch0 = ch.find(c => c['상태'] === '제안');
   const next = ch0 ? { change: ch0['번호'], why: s(ch0['이유'], 120), now: ch0['지금'], text: ch0['바꿀문장'], f: ch0['칸'] } : { text: w ? w.title + ': ' + w.desc : '' };
@@ -202,7 +202,7 @@ export async function reportSave(db, d, { now, host }) {
   if (!r) return err('그 리포트가 없어요');
   if (r['상태'] === '보냈어요') return err('이미 보낸 리포트예요');
   const b = J(r['내용'], {}), f = d.fields || {}, n = v => v === '' || v == null ? null : Math.max(0, Math.round(+v)) || (+v === 0 ? 0 : null);
-  if (f.visits) for (const k of ['view', 'call', 'way', 'order', 'prevView']) if (k in f.visits) b.visits[k] = n(f.visits[k]);
+  if (f.visits) for (const k of ['view', 'call', 'way', 'order', 'site', 'prevView']) if (k in f.visits) b.visits[k] = n(f.visits[k]);
   if (f.headline != null) { b.headline = s(f.headline, 120); b.edited = 1; }
   if (f.owner != null) b.owner = { t: s(f.owner, 80) };
   if (Array.isArray(f.done)) b.done = f.done.slice(0, 8).map(x => ({ t: s(x.t, 60), sub: s(x.sub, 100), wait: !!x.wait })).filter(x => x.t);
