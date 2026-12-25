@@ -25,10 +25,10 @@ r = await call({ action: 'checkAdd', fields: { 접수번호: 'GN-T-1', how: 'yes
 r = await call({ action: 'checkAdd', fields: { 접수번호: 'GN-T-1', how: 'photo', q: '대표 사진으로 쓸 떡 사진', team: '서비스 홍보' } }); const q3 = r.id;
 r = await call({ action: 'checkAdd', fields: { 접수번호: 'GN-T-1', how: 'text', q: '주차는 어디에 하면 되나요?', field: 'parking' } }); const q4 = r.id;
 // 서비스팀 봇 키: 넣기는 되고 보내기·반영은 안 됨
-Object.assign(env, { BOT_KEY: 'bot-1' });
+Object.assign(env, { BOT_KEY: 'bot-1' }); const realNow = Date.now; Date.now = () => Date.parse('2027-01-03T00:00:00+09:00'); // 알린 날 뒤
 r = await api(JSON.stringify({ action: 'checkAdd', key: 'bot-1', fields: { 접수번호: 'GN-T-2', how: 'yesno', q: '영업시간이 맞나요?', now: '9시~6시', field: 'hours' } }), env, ctx); assert.ok(r.ok, JSON.stringify(r));
 r = await api(JSON.stringify({ action: 'checkSend', key: 'bot-1', id: 'GN-T-2' }), env, ctx); assert.ok(!r.ok);
-r = await api(JSON.stringify({ action: 'checkUpdate', key: 'bot-1', id: q1, op: 'cancel' }), env, ctx); assert.ok(!r.ok);
+r = await api(JSON.stringify({ action: 'checkUpdate', key: 'bot-1', id: q1, op: 'cancel' }), env, ctx); assert.ok(!r.ok); Date.now = realNow;
 // 보내기 전에는 사장님 화면에 없고 답할 수 없음
 r = await own({ action: 'status' }); assert.equal((r.checks || []).length, 0, JSON.stringify(r.checks));
 r = await own({ action: 'checkAnswer', no: q2, yes: true }); assert.ok(!r.ok);

@@ -605,12 +605,23 @@ export async function api(raw, env, ctx, auth = '') {
   return handle(d, env, ctx);
 }
 export async function scheduled(env) { if (await isLive(env)) { await env.DB.prepare('DELETE FROM codes WHERE exp < ?').bind(Date.now()).run(); /* 안 꺼낸 인증번호도 10분 뒤 지움 */ await flush(env); await backup(env); } }
+// 처리방침에 알린 날(START_AT) 전에는 Claude 열쇠로 시험 가게 것만 보고 고침 (list는 안에서 거름)
+async function botReach(db, d) {
+  if (Date.now() >= START_AT || d.action === 'list') return true;
+  const get = async (sql, id) => ((await db.prepare(sql).bind(String(id)).first()) || {}).x, f = d.fields || {};
+  const to = f['접수번호'] === undefined ? null : String(f['접수번호']);
+  const own = { changeAdd: () => to, checkAdd: () => to, reportMake: () => d.id, taskUpdate: () => get('SELECT "접수번호" AS x FROM tasks WHERE "작업번호" = ?', d.id), reqUpdate: () => get('SELECT "접수번호" AS x FROM reqs WHERE "번호" = ?', d.id),
+    reqStart: () => /^N-/.test(String(d.id)) ? get('SELECT a."접수번호" AS x FROM notes n JOIN apply a ON a."휴대폰" = n."휴대폰" WHERE n."번호" = ? ORDER BY a.seq DESC LIMIT 1', d.id) : get('SELECT "접수번호" AS x FROM reqs WHERE "번호" = ?', d.id) }[d.action];
+  const id = own && await own(); // reportList는 여러 가게가 섞여 있어 그날까지 막음
+  return !!id && await isTest(db, id) && (to === null || await isTest(db, to));
+}
 async function handle(d, env, ctx) {
   try {
     if (Object.hasOwn(open, d.action)) return await after(env, ctx, d.action, await open[d.action](env.DB, d, env), d);
     if (Object.hasOwn(secured, d.action)) {
       const who = await admin(env, d.key, d.action);
       if (!who) return err('관리자 키가 맞지 않아요');
+      if (who === 'bot' && !await botReach(env.DB, d)) return err('1월 2일 전에는 시험 가게만 볼 수 있어요');
       return await after(env, ctx, d.action, await secured[d.action](env.DB, { ...d, bot: who === 'bot' }, env), d);
     }
     return err('알 수 없는 요청');

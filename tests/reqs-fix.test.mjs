@@ -44,7 +44,7 @@ assert.equal(row('R-0003')['내용'], '남의 요청');
 sql.exec(`INSERT INTO reqs("번호","받은시각","접수번호","가게이름","경로","내용","상태") VALUES('R-0101','2026-12-25 10:00','GN-T-1','시험떡집','카톡','A','새 요청'),('R-0102','2026-12-25 10:00','GN-T-1','시험떡집','카톡','B','새 요청'),('R-0103','2026-12-25 10:00','GN-T-1','시험떡집','카톡','C','완료')`);
 r = await call({ action: 'reqUpdate', id: 'R-0101', fields: { 처리메모: '보는 중' } }); assert.ok(r.ok, JSON.stringify(r)); assert.equal(row('R-0101')['상태'], '처리 중');
 Object.assign(env, { BOT_KEY: 'bot-1' });
-const bot = d => api(JSON.stringify({ key: 'bot-1', ...d }), env, ctx);
+const bot = async d => { const real = Date.now; Date.now = () => Date.parse('2027-01-03T00:00:00+09:00'); try { return await api(JSON.stringify({ key: 'bot-1', ...d }), env, ctx); } finally { Date.now = real; } }; // 알린 날 뒤
 r = await bot({ action: 'reqStart', id: 'R-0102' }); assert.ok(r.ok && r.started); assert.equal(row('R-0102')['상태'], '처리 중');
 r = await bot({ action: 'reqStart', id: 'R-0103' }); assert.ok(r.ok && !r.started); assert.equal(row('R-0103')['상태'], '완료');
 // 처리 중이 된 뒤 사장님 수정은 새 수정 요청
@@ -76,6 +76,12 @@ await settle(); // Claude 전용 열쇠를 머리글로: 맞을 때만 봇 권�
     sql.exec(`INSERT INTO meta(k,v) VALUES('teststores','GN-T-1')`);
     assert.deepEqual(await ids(), [1, 0, 0]); assert.ok((await H({ action: 'list' }, 'Bearer bot-1')).notes.some(x => x['번호'] === 'N-9002'));
     assert.equal((await H({ action: 'list', key: 'admin-test' })).apply.length, 2);
+    { const R = "INSERT INTO reqs(\"번호\",\"접수번호\",\"내용\",\"상태\") VALUES", say = /1월 2일 전/;
+      sql.exec(R + "('R-9001','GN-T-1','a','새 요청'),('R-9002','GN-T-2','b','새 요청'),('R-9003','','c','새 요청')");
+      const B = d => H(d, 'Bearer bot-1');
+      for (const d of [{ action: 'reqStart', id: 'R-9002' }, { action: 'reqStart', id: 'R-9003' }, { action: 'reqStart', id: 'N-9001' }, { action: 'reqStart', id: 'R-없음' }, { action: 'reqUpdate', id: 'R-9002', fields: { 처리메모: 'x' } }, { action: 'reqUpdate', id: 'R-9001', fields: { 접수번호: 'GN-T-2' } }, { action: 'reportList' }, { action: 'reportMake', id: 'GN-T-2' }, { action: 'checkAdd', fields: { 접수번호: 'GN-T-2' } }, { action: 'changeAdd', fields: { 접수번호: 'GN-T-2' } }, { action: 'taskUpdate', id: 'T-x', fields: {} }]) assert.match((await B(d)).error || '', say, JSON.stringify(d));
+      assert.equal(row('R-9002')['상태'], '새 요청'); assert.ok((await B({ action: 'reqStart', id: 'R-9001' })).started); assert.ok((await B({ action: 'reqStart', id: 'N-9002' })).started);
+      at('2027-01-02T00:10:00+09:00'); assert.ok((await B({ action: 'reqStart', id: 'R-9002' })).started); assert.ok((await B({ action: 'reportList' })).ok); }
     at('2027-01-02T00:10:00+09:00'); assert.equal((await H({ action: 'list' }, 'Bearer bot-1')).apply.length, 2); assert.ok((await ids())[2] > 0); Date.now = real; }
   const L = await H({ action: 'list' }, 'Bearer bot-1'); assert.ok(L.ok && !L.pays && !('휴대폰' in L.apply[0]), JSON.stringify(L).slice(0, 200));
   for (const a of ['', 'Bearer ', 'Bearer x', 'Bearer admin-test', 'bot-1']) assert.ok(!(await H({ action: 'list' }, a)).ok, a);
