@@ -381,7 +381,7 @@ export async function api(raw, env, ctx) {
   }
   return handle(d, env, ctx);
 }
-export async function scheduled(env) { if (await isLive(env)) { await flush(env); await backup(env); } }
+export async function scheduled(env) { if (await isLive(env)) { await env.DB.prepare('DELETE FROM codes WHERE exp < ?').bind(Date.now()).run(); /* 안 꺼낸 인증번호도 10분 뒤 지움 */ await flush(env); await backup(env); } }
 async function handle(d, env, ctx) {
   try {
     if (Object.hasOwn(open, d.action)) return await after(env, ctx, d.action, await open[d.action](env.DB, d, env));
