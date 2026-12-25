@@ -117,7 +117,9 @@ let lastMin = '', busy = false;
 async function copyDb() {
   const dir = process.env.BACKUP_DIR; if (!dir) return;
   const day = kst().slice(0, 10), tmp = path.join(dir, 'tmp.db'); fs.mkdirSync(dir, { recursive: true });
-  await backup(sql, tmp); fs.renameSync(tmp, path.join(dir, day + '.db'));
+  await backup(sql, tmp);
+  const c = new DatabaseSync(tmp); try { c.exec('PRAGMA secure_delete = ON; DELETE FROM codes; VACUUM'); } finally { c.close(); } // 인증번호는 사본에 남기지 않음
+  fs.renameSync(tmp, path.join(dir, day + '.db'));
   const old = new Date(Date.now() - 90 * 864e5).toISOString().slice(0, 10);
   for (const f of fs.readdirSync(dir)) if (/^\d{4}-\d\d-\d\d\.db$/.test(f) && f.slice(0, 10) < old) fs.unlinkSync(path.join(dir, f));
   console.log('데이터베이스 사본', day);
