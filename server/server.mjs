@@ -80,7 +80,8 @@ const PHOTOS = {
   async put(id, b64) { fs.writeFileSync(pf(id), Buffer.from(String(b64), 'base64'), { mode: 0o600 }); },
   async raw(id) { try { return fs.readFileSync(pf(id)); } catch (e) { return null; } },
   async get(id) { const b = await PHOTOS.raw(id); return b && b.toString('base64'); },
-  async del(id) { try { fs.unlinkSync(pf(id)); } catch (e) {} }
+  async del(id) { try { fs.unlinkSync(pf(id)); } catch (e) {} },
+  async list() { return fs.readdirSync(PDIR).filter(f => /^L[px][0-9a-f]{32}\.jpg$/.test(f)).map(f => ({ id: f.slice(0, -4), at: fs.statSync(path.join(PDIR, f)).mtimeMs })); }
 };
 const env = { DB, ASSETS, PHOTOS, HOST: process.env.HOST, FILES_URL: process.env.FILES_URL, ADMIN_KEY: secret('ADMIN_KEY'), TMAP_KEY: secret('TMAP_KEY'), BOT_KEY: secret('BOT_KEY'), CLAUDE_FIRE_URL: secret('CLAUDE_FIRE_URL'), CLAUDE_FIRE_TOKEN: secret('CLAUDE_FIRE_TOKEN') };
 const pending = new Set();

@@ -80,4 +80,18 @@ await sendPhoto(env, { id: r4.id, t: 'cards', key: 'GN-T-1', args: {}, from: r4.
 const drive4 = sql.prepare('SELECT "드라이브" AS d FROM photos WHERE "번호" = ?').get(r4.id).d;
 assert.ok(outbox('trash').some(o => JSON.parse(o.d).id === drive4), '드라이브에 지운 사진이 남음');
 assert.ok(!files.has(r4.id));
+// 9) 오래 못 옮긴 사진: 계속 다시 보내고(횟수 제한 없음) 관리페이지에 표시, 지우지 않음
+hold = true;
+const r8 = await call({ action: 'cardPhoto', k: 'aaaaaaaaaaaa', b: B });
+sql.exec(`UPDATE outbox SET tries = 5000, lock = 0, at = ${Date.now() - 2 * 36e5} WHERE op = 'photo'`);
+await flush(env);
+assert.ok(files.has(r8.id)); assert.equal(sql.prepare("SELECT tries FROM outbox WHERE op = 'photo'").get().tries, 5001);
+assert.equal((await call({ action: 'list', key: 'admin-test' })).photoWait.n, 1);
+// 10) 어디에도 없는 하루 넘은 파일만 정리 (보낼 목록에 있는 사진은 남김)
+const { sweep } = await import('../worker/photos.js');
+PHOTOS.list = async () => [...files.keys()].map(id => ({ id, at: 0 }));
+files.set('Lx' + 'a'.repeat(32), B);
+sql.exec("DELETE FROM meta WHERE k = 'photoSweep'");
+assert.equal(await sweep(env), 1);
+assert.ok(files.has(r8.id) && !files.has('Lx' + 'a'.repeat(32)));
 console.log('모두 통과');

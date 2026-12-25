@@ -1,6 +1,6 @@
 // 드라이브 저장·알림 메일·구글 시트 백업은 기존 Apps Script의 'helper' 요청으로 맡김.
 // FILES_URL이 없으면(시험판) 실제로 보내지 않고 성공한 것처럼 답함
-import { sendPhoto, trashId, isLocal } from './photos.js';
+import { sendPhoto, trashId, isLocal, sweep } from './photos.js';
 export async function gas(env, op, d) {
   if (!env.FILES_URL) return { ok: true, id: 'trial-' + crypto.randomUUID(), url: 'https://example.com/trial-photo', folder: 'https://example.com/trial-folder' };
   const r = await fetch(env.FILES_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ ...d, action: 'helper', op, key: env.ADMIN_KEY }) });
@@ -9,9 +9,10 @@ export async function gas(env, op, d) {
   return j;
 }
 // 메일과 글 파일은 먼저 저장해 두고 보냄. 실패하면 5분마다 다시 보내서 잃지 않음
+// 사진(photo)은 횟수 제한 없이 계속 다시 보냄(서버에서 저절로 지우지 않음). 1시간 넘게 못 옮긴 사진은 관리페이지에 표시
 export const later = (db, op, d) => db.prepare('INSERT INTO outbox (op, d, at) VALUES (?, ?, ?)').bind(op, JSON.stringify(d), Date.now()).run();
 export async function flush(env) {
-  const L = (await env.DB.prepare('SELECT seq, op, d FROM outbox WHERE lock < ? AND tries < 2000 ORDER BY seq LIMIT 20').bind(Date.now()).all()).results;
+  const L = (await env.DB.prepare('SELECT seq, op, d FROM outbox WHERE lock < ? AND (tries < 2000 OR op = \'photo\') ORDER BY seq LIMIT 20').bind(Date.now()).all()).results;
   for (const o of L) {
     // 두 곳에서 같은 메일을 동시에 보내지 않게 1분 동안 맡아 둠
     const got = await env.DB.prepare('UPDATE outbox SET lock = ?1, tries = tries + 1 WHERE seq = ?2 AND lock < ?3').bind(Date.now() + 6e4, o.seq, Date.now()).run();
@@ -25,6 +26,7 @@ export async function flush(env) {
       await env.DB.prepare('DELETE FROM outbox WHERE seq = ?').bind(o.seq).run();
     } catch (e) { console.error('outbox', o.op, String(e)); }
   }
+  await sweep(env).catch(e => console.error('사진 정리', String(e)));
 }
 
 // 구글 시트 탭과 데이터베이스 표 짝. 번호 칸이 있는 표는 그 번호의 숫자를 순번으로 이어 씀

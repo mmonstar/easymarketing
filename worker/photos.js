@@ -82,6 +82,25 @@ export async function photoRoute(url, env) {
   return d ? Response.redirect(driveThumb(d.id), 302) : no();
 }
 
+// 정리: 저장 직후 서버가 꺼지는 등으로 어느 표·보낼 목록에도 없는 파일이 하루 넘게 남으면 지움 (한 시간에 한 번)
+// 보낼 목록(outbox 'photo')에 있는 사진은 못 옮겼더라도 지우지 않음
+export async function sweep(env, now = Date.now()) {
+  if (!env.PHOTOS || !env.PHOTOS.list) return 0;
+  const db = env.DB, last = await db.prepare("SELECT v FROM meta WHERE k = 'photoSweep'").first();
+  if (last && now - +last.v < 36e5) return 0;
+  await db.prepare("INSERT INTO meta (k, v) VALUES ('photoSweep', ?1) ON CONFLICT(k) DO UPDATE SET v = ?1").bind(String(now)).run();
+  let n = 0;
+  for (const f of await env.PHOTOS.list()) {
+    if (!isLocal(f.id) || now - f.at < 864e5) continue;
+    const q = await db.prepare(`SELECT 1 AS x FROM outbox WHERE op = 'photo' AND instr(d, ?1) > 0
+      UNION ALL SELECT 1 FROM cards WHERE instr("사진", ?1) > 0 UNION ALL SELECT 1 FROM ups WHERE instr("사진", ?1) > 0
+      UNION ALL SELECT 1 FROM maps WHERE instr("등록증", ?1) > 0 UNION ALL SELECT 1 FROM notes WHERE instr("사진", ?1) > 0 LIMIT 1`).bind(f.id).first();
+    if (!q) { await env.PHOTOS.del(f.id); n++; }
+  }
+  if (n) console.log('어디에도 없는 사진 파일 정리', n);
+  return n;
+}
+
 // 관리자: 옮기기 전의 사진(등록증 포함)을 직접 봄
 export async function photoGet(env, d) {
   if (!isLocal(d.id)) return { ok: false, error: '그 사진이 없어요' };

@@ -315,7 +315,8 @@ const secured = {
     // Claude 예약 작업(봇 키)에는 필요한 칸만: 성함·휴대폰·현황키·결제·가입 동의·보낸 카톡·카카오 구분값은 주지 않음 (처리방침 약속)
     const T = d.bot ? BOT_COLS : { apply: '*', notes: '*', tasks: '*', pays: '*', sent: '*', reqs: '*', ups: '*', joins: '*', cards: '*', exposes: '*', consents: '*', plans: '*', reports: '*', changes: '*' };
     const K = Object.keys(T), r = await db.batch(K.map(t => db.prepare(`SELECT ${T[t] === '*' ? '*' : 'seq, ' + T[t].map(q).join(', ')} FROM ${t} ORDER BY seq`)));
-    return { ok: true, states: STATES, ...Object.fromEntries(K.map((t, i) => [t, rows(r[i])])) };
+    const stuck = d.bot ? null : await db.prepare("SELECT count(*) AS n, min(at) AS at FROM outbox WHERE op = 'photo' AND at < ?").bind(Date.now() - 36e5).first();
+    return { ok: true, states: STATES, ...(stuck && stuck.n ? { photoWait: { n: stuck.n, since: new Date(stuck.at + 9 * 36e5).toISOString().slice(0, 16).replace('T', ' ') } } : {}), ...Object.fromEntries(K.map((t, i) => [t, rows(r[i])])) };
   },
   async update(db, d) {
     const f = { ...(d.fields || {}) }, month1 = v => { const [y, m, n] = v.split('-').map(Number); return new Date(Date.UTC(y, m, n)).toISOString().slice(0, 10); } /* 한 달 뒤 같은 날 (대표 12-24: 한 달 무료) */;
