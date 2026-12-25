@@ -58,7 +58,10 @@ async function passSet(db, d) {
   await db.prepare("INSERT INTO meta (k, v) VALUES ('admin_pass', ?1) ON CONFLICT(k) DO UPDATE SET v = ?1").bind(salt + ':' + await passHash(p, salt)).run();
   return { ok: true };
 }
-async function admin(env, key) {
+// Claude 예약 작업 전용 열쇠(BOT_KEY): 읽기와 작업·요청 기록만. 결제·상태·비밀번호·옮기기는 못 함
+const BOT_OK = ['list', 'taskUpdate', 'reqUpdate', 'changeAdd', 'reportList', 'reportMake'];
+async function admin(env, key, action) {
+  if (env.BOT_KEY && key === env.BOT_KEY) return BOT_OK.includes(action);
   if (await count(env.DB, 'adminbad') >= 20) return false;
   if (key && env.ADMIN_KEY && (key === env.ADMIN_KEY || await passOk(env.DB, key))) return true;
   await throttle(env.DB, 'adminbad', 20);
@@ -145,6 +148,8 @@ const open = {
     const id = a['접수번호'], by = (t, w = '"접수번호"', v = id) => db.prepare(`SELECT * FROM ${t} WHERE ${w} = ? ORDER BY seq`).bind(v);
     const [all, notes, sent, tasks, reqs, pays, joins] = (await db.batch([by('apply', '"휴대폰"', a['휴대폰']), by('notes', '"휴대폰"', a['휴대폰']), by('sent'), by('tasks'), by('reqs'), by('pays'), by('joins')])).map(rows);
     const u = await upOf(db, id);
+    // 고객관리 화면(진행·계획·리포트·카드 확인)은 대표 승인 뒤 meta 'planui'='1'로 켬
+    const pui = !!(await db.prepare("SELECT 1 AS x FROM meta WHERE k = 'planui' AND v = '1'").first());
     const pick = (o, ks) => Object.fromEntries(ks.map(k => [k, o[k]])), j = joins.pop();
     return { ok: true, ...pick(a, ['접수번호', '접수시각', '가게이름', '동네', '주소', '업종', '대표상품', '홈페이지디자인', '상태', '체험시작일', '유료전환일']),
       부가서비스: all.map(r => r['부가서비스']).filter(Boolean),
@@ -155,7 +160,7 @@ const open = {
       reqs: reqs.map(r => pick(r, ['받은시각', '경로', '내용', '상태', '처리메모'])), pays: pays.map(r => pick(r, ['결제예정일', '합계', '상태'])),
       upgrade: { need: all.some(r => /내 도메인|업그레이드/.test(r['부가서비스'])) || tasks.some(t => t['종류'] === '홈페이지 업그레이드'), sentAt: u ? u['보낸시각'] : '' },
       card: await cardOut(db, id), found: await foundOut(db, id), expose: await exposeOut(db, id),
-      asks: asksOf(tasks, reqs, await planOut(db, a, day())),
+      asks: asksOf(tasks, reqs, pui ? await planOut(db, a, day()) : null), planUi: pui,
       plan: await planOut(db, a, day()), firstReport: a['체험시작일'] ? firstMonday(a['체험시작일']) : '',
       // 이번 주(지난 7일)에 끝낸 일과 하고 있는 일. 가게나와 안의 일 이름만
       week: tasks.filter(t => t['완료일'] >= day(-7) || (!t['완료일'] && ['만드는 중', '자료 받는 중', '사장님 확인'].includes(t['단계']))).slice(-5)
@@ -196,7 +201,7 @@ const open = {
     return { ok: true };
   },
   // '사장님 답변' 떠 있는 버튼 (대표 2026-12-25): 할 일은 카톡으로 알리고, 답은 여기서 '했어요'나 짧은 글로. 요청 탭과 그 작업 메모에 바로 붙고 대표 메일로 알림
-  async ownerReply(db, d) {
+  async ownerReply(db, d, env) {
     const a = await byKey(db, d.k); if (!a) return err(LINK);
     const id = a['접수번호'], text = s(d.text, 500), ref = s(d.ref, 12);
     if (!d.done && !text) return err('했어요를 누르거나 짧게 적어 주세요');
@@ -205,9 +210,10 @@ const open = {
     const label = tk ? (tk['제목'] || tk['종류']) : s(d.title, 60);
     const body = '[' + (ref || '답변') + (label ? ' ' + label : '') + '] ' + [d.done ? '했어요' : '', text].filter(Boolean).join(' · ');
     await insert(db, 'reqs', '번호', 'R-', 4, { 받은시각: now(), 접수번호: id, 가게이름: a['가게이름'], 경로: '사장님 답변', 내용: body, 상태: '새 요청', 최근수정: now() });
-    if (tk) await db.prepare('UPDATE tasks SET "메모" = trim(COALESCE("메모", \'\') || char(10) || ?), "최근수정" = ? WHERE "작업번호" = ?').bind('사장님 ' + now() + ': ' + body.replace(/^\[[^\]]*\]\s*/, ''), now(), ref).run();
+    if (tk) await db.prepare(`UPDATE tasks SET "메모" = CASE WHEN COALESCE("메모", '') = '' THEN ?1 ELSE "메모" || char(10) || ?1 END, "최근수정" = ?2 WHERE "작업번호" = ?3`).bind('사장님 ' + now() + ': ' + body.replace(/^\[[^\]]*\]\s*/, ''), now(), ref).run();
     await later(db, 'mail', { subject: '사장님 답변: ' + a['가게이름'] + (label ? ' · ' + label : ''), body: id + '\n' + body + '\n\n관리페이지 요청 탭에서 이어서 처리해 주세요.' });
-    return { ok: true };
+    await wakeClaude(env, { 접수번호: id, 가게이름: a['가게이름'], 작업: ref, 할일: label, 답변: body, 받은시각: now() });
+    return { ok: true, next: NEXT_SAY };
   },
   async changeAnswer(db, d) { const a = await byKey(db, d.k); return a ? changeAnswer(db, a, d, { now, throttle, later }) : err(LINK); },
   async foundOk(db, d) { const a = await byKey(db, d.k); return a ? foundOk(db, a, d, throttle) : err(LINK); },
@@ -225,6 +231,16 @@ function asksOf(tasks, reqs, plan) {
   const L = tasks.filter(t => !t['완료일'] && t['단계'] === '사장님 확인').map(t => ({ ref: t['작업번호'], t: t['제목'] || t['종류'], sub: '가게나와가 여쭌 일' })); // 작업 메모는 안쪽 기록이라 보이지 않음
   if (plan && plan.now && plan.now.owner) L.push({ ref: 'W' + plan.now.n, t: plan.now.owner, sub: plan.now.n + '주차 사장님 할 일' });
   return L.map(x => { const r = done(x.ref); return { ...x, replied: r ? r['받은시각'] : '' }; });
+}
+// 답이 오면 Claude 예약 작업을 바로 시작 (대표 '반영해' 2026-12-25). CLAUDE_FIRE_URL·CLAUDE_FIRE_TOKEN(서버 비밀값)이 있을 때만.
+// 성함·휴대폰 번호는 보내지 않음. 실패해도 답 저장은 그대로(대표 메일이 함께 감)
+const NEXT_SAY = '받았어요. 가게나와가 이어서 처리하고, 끝나면 카톡으로 알려 드릴게요.';
+async function wakeClaude(env, o) {
+  if (!env.CLAUDE_FIRE_URL || !env.CLAUDE_FIRE_TOKEN || !/^https:\/\/api\.anthropic\.com\//.test(env.CLAUDE_FIRE_URL)) return;
+  try {
+    await fetch(env.CLAUDE_FIRE_URL, { method: 'POST', signal: AbortSignal.timeout(5000), headers: { Authorization: 'Bearer ' + env.CLAUDE_FIRE_TOKEN, 'anthropic-version': '2023-06-01', 'anthropic-beta': 'experimental-cc-routine-2026-04-01', 'Content-Type': 'application/json' },
+      body: JSON.stringify({ text: '가게나와 사장님 답변\n' + Object.entries(o).map(([k, v]) => k + ': ' + String(v || '').slice(0, 600)).join('\n') }) });
+  } catch (e) { console.error('wake', e && e.message); }
 }
 async function taskAdd(db, d) {
   const items = d.items;
@@ -345,7 +361,7 @@ export async function scheduled(env) { if (await isLive(env)) { await flush(env)
 async function handle(d, env, ctx) {
   try {
     if (Object.hasOwn(open, d.action)) return await after(env, ctx, d.action, await open[d.action](env.DB, d, env));
-    if (Object.hasOwn(secured, d.action)) return await admin(env, d.key) ? await after(env, ctx, d.action, await secured[d.action](env.DB, d, env)) : err('관리자 키가 맞지 않아요');
+    if (Object.hasOwn(secured, d.action)) return await admin(env, d.key, d.action) ? await after(env, ctx, d.action, await secured[d.action](env.DB, d, env)) : err('관리자 키가 맞지 않아요');
     return err('알 수 없는 요청');
   } catch (e) { console.error(d.action, e); return err('서버 오류'); }
 }

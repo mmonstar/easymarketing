@@ -139,6 +139,8 @@ const nextMon=()=>{let d=today();while(new Date(d+'T00:00:00Z').getUTCDay()!==1)
 const DEMO=/[?&]demo/.test(location.search)||window.GN_FORCE_DEMO;
 const q=new URLSearchParams(location.search).get('k')||'';
 const NEW=new URLSearchParams(location.search).has('new');
+// 카톡 링크 /me/?k=…&ask=작업번호: 주소 정리 전에 기억해 두고 로그인 뒤에도 그 할 일을 펼침
+const ASKQ=new URLSearchParams(location.search).get('ask');if(ASKQ)try{sessionStorage.setItem('gn_ask',ASKQ)}catch(e){}
 let k=DEMO?'demo':(q||GN.myKey());
 if(q&&!DEMO){GN.saveKey(q);history.replaceState(null,'',location.pathname+location.hash)}
 function msg(h){app.innerHTML='<div class="card">'+h+'</div>'}
@@ -279,13 +281,13 @@ function mapLine(){const d=MG&&MG.ok&&MG.dates;return d&&d.done?md(d.done)+'에 
 // ===== 고객관리 플랜 (2026-12-25 대표 확정): 진행 5단계, 이번 주·다음 주, 사장님 할 일 하나, 숫자, 4주 계획, 주간 리포트 =====
 // 숫자가 없으면 0이 아니라 '아직 세기 전'·'확인 중'
 const CAT=r=>GN_CAT.of((r.card||{}).cat,(r.found||{}).cat,r.업종);
-const planLine=r=>{const p=r.plan;if(!p||r.상태!=='체험 중')return '';const w=p.now?p.now.n:p.weeks.filter(x=>x.state==='done').length||1;return '무료 '+w+'주차 · '+md(p.end)+'까지 무료'};
+const planLine=r=>{const p=r.plan;if(!p||!(r.planUi||DEMO)||r.상태!=='체험 중')return '';const w=p.now?p.now.n:p.weeks.filter(x=>x.state==='done').length||1;return '무료 '+w+'주차 · '+md(p.end)+'까지 무료'};
 function stepsOf(r){const e=r.expose,pub=r.consent&&r.consent.pub&&r.homepage,m=r.map||(MG&&MG.ok&&MG.dates)||{},p=r.plan,end=p&&p.weeks[3]&&p.weeks[3].state==='done';
  const S=[['가입',!!r.가입],['첫 점검',!!e],['카드 공개',!!pub],['지도',!!m.done],['한 달 결과',!!end]];
  const cur=S.findIndex(x=>!x[1]);
  const say=cur<0?'한 달 결과를 정리했어요.':cur===1?'지금 내 가게가 AI와 지도에 어떻게 나오는지 확인하고 있어요.':cur===2?(r.consent&&r.consent.pub?'카드를 공개하는 중이에요.':'내 가게 카드를 보고 <b>검색에 공개해도 돼요</b>를 눌러 주시면 공개해요.'):cur===3?(()=>{const it=(r.map&&r.map.items)||[],ok=it.filter(x=>x[1]==='완료').length;return it.length?`지도 ${it.length}곳 중 <b>${ok}곳</b>이 맞아요. 나머지는 가게나와가 맞추고 있어요.`:'지도 네 곳 정보를 맞추고 있어요.'})():'4주차에 한 달 동안 달라진 점을 보여 드려요.';
  return {S,cur,say}}
-function planHome(r){const p=r.plan;if(!p)return '';const g=CAT(r),st=stepsOf(r),L=r.week||[],W=p.now;
+function planHome(r){const p=r.plan;if(!p||!(r.planUi||DEMO))return '';const g=CAT(r),st=stepsOf(r),L=r.week||[],W=p.now;
  const nx=(r.changes||[]).find(c=>c.state==='제안'),nw=W&&p.weeks.find(x=>x.n===W.n+1);
  const next=nx?'카드 '+esc(nx.f)+'을 바꿔요.':nw?esc(nw.title)+': '+esc(nw.desc):'';
  const own=W&&W.owner,lr=(r.weekly||[]).slice(-1)[0],e=r.expose,v=lr&&lr.visits;
@@ -314,7 +316,7 @@ function weekly(x,r){const ai=x.ai,v=x.visits||{},ch=x.next&&x.next.change&&(r.c
   ${ch&&ch.state==='제안'?`${ch.fact&&!ch.ownerOk?`<button class="btn p" type="button" data-ch="${esc(ch.id)}" data-v="yes" style="width:100%;margin-top:10px">맞아요, 바꿔 주세요</button>`:''}<button class="btn" type="button" data-ch="${esc(ch.id)}" data-v="no" style="width:100%;margin-top:8px">이 문장은 바꾸지 마세요</button>${ch.fact&&!ch.ownerOk?'<p class="muted" style="font-size:14px;margin:6px 0 0">가격·시간 같은 사실이 들어 있어서, 사장님이 맞다고 하셔야 바꿔요.</p>':''}`:ch&&ch.state==='바꾸지 않기'?'<div class="alert" style="margin:10px 0 0">이 문장은 바꾸지 않을게요.</div>':''}`:`<p style="margin:0">${esc(x.next.text)}</p>`}</div>`:''}
  ${x.owner&&x.owner.t?`<div class="card own"><p class="ot">사장님 할 일은 하나예요</p><p class="big" style="margin:2px 0 10px">${esc(x.owner.t)}</p><button class="btn p" type="button" data-go="req" style="width:100%">보내러 가기</button></div>`:''}`}
 // 카드 확인 두 가지 + 더 넣고 싶은 내용 (대표 확인 전 시안)
-function consentBox(r){const c=r.consent||{};
+function consentBox(r){if(!(r.planUi||DEMO))return '';const c=r.consent||{};
  return `<div class="card cs"><h2>카드를 확인해 주세요</h2><p class="muted" style="margin:0 0 8px">두 가지를 따로 눌러 주세요. 검색에 공개해도 된다고 하신 카드만 손님과 AI 검색에 나와요.</p>
  <button class="btn ${c.ok?'on':''}" type="button" data-cs="ok" data-v="${c.ok?0:1}" style="width:100%">${c.ok?'✓ 내용이 맞아요 · '+md(c.ok.slice(0,10)):'내용이 맞아요'}</button>
  <button class="btn ${c.pub?'on':'p'}" type="button" data-cs="pub" data-v="${c.pub?0:1}" style="width:100%;margin-top:8px">${c.pub?'✓ 검색에 공개해도 돼요 · '+md(c.pub.slice(0,10)):'검색에 공개해도 돼요'}</button>
@@ -333,14 +335,13 @@ function bindPlan(){
   catch(er){b.disabled=false;alert2(er.message||'다시 눌러 주세요')}})}
 // '사장님 답변' 떠 있는 버튼 (대표 2026-12-25 제안, 대표 확인 전 시안): 여쭌 일이 있을 때만 보임. '했어요' 또는 짧은 글 → 관리페이지 그 가게 작업에 바로 붙음
 // 카톡 링크 /me/?ask=T-0007 (로그인 뒤에도 기억): 그 할 일을 바로 펼침
-const ASKQ=new URLSearchParams(location.search).get('ask');if(ASKQ)try{sessionStorage.setItem('gn_ask',ASKQ)}catch(e){}
 let SHEET=false,ASKF=(()=>{try{return sessionStorage.getItem('gn_ask')||''}catch(e){return ''}})();
 function fab(r){const A=(r.asks||[]).filter(x=>!x.replied);if(!r.가입||!(r.asks||[]).length)return '';if(ASKF&&(r.asks||[]).some(x=>x.ref===ASKF))SHEET=true;
  const btn=A.length?`<button type="button" class="fab" id="fab-open" aria-haspopup="dialog">사장님 답변 <b>${A.length}</b></button>`:'';
  if(!SHEET)return btn;
  return btn+`<div class="sheet" role="dialog" aria-modal="true" aria-label="사장님 답변"><div><h2 style="font-size:24px">사장님 답변</h2><p class="muted" style="margin:2px 0 0">카톡으로 알려 드린 일을 하셨으면 ‘했어요’를 눌러 주세요. 바로 가게나와에 전해져서 이어서 마무리해요.</p>
  ${(r.asks||[]).map(x=>`<div class="ask ${x.replied?'done':''}" ${x.ref===ASKF?'style="outline:3px solid var(--pink)"':''}><b>${esc(x.t)}</b><div class="muted" style="font-size:15px">${esc(x.sub||'')}</div>
-  ${x.replied?`<p style="margin:6px 0 0">✓ ${md(x.replied.slice(0,10))}에 답을 보냈어요. 가게나와가 이어서 해요.</p>`:`<textarea data-at="${esc(x.ref)}" maxlength="500" placeholder="막힌 곳이나 전할 말이 있으면 적어 주세요 (안 적어도 돼요)"></textarea>
+  ${x.replied?`<p style="margin:6px 0 0">✓ ${x.say?esc(x.say):md(x.replied.slice(0,10))+'에 답을 보냈어요. 가게나와가 이어서 해요.'}</p>`:`<textarea data-at="${esc(x.ref)}" maxlength="500" placeholder="막힌 곳이나 전할 말이 있으면 적어 주세요 (안 적어도 돼요)"></textarea>
   <label class="btn file" style="min-height:44px;font-size:16px;margin:0 0 8px">📷 사진 붙이기 (3장까지)<input type="file" accept="image/*" multiple data-af="${esc(x.ref)}" style="position:absolute;left:-9999px"></label><span class="muted" data-afn="${esc(x.ref)}" style="font-size:15px;margin-left:6px"></span>
   <div class="row" style="margin:0"><button class="btn p" type="button" data-ans="${esc(x.ref)}" data-done="1">했어요</button><button class="btn" type="button" data-ans="${esc(x.ref)}">글만 보내기</button></div>`}</div>`).join('')}
  <p class="err" id="fab-err" role="alert"></p><button class="btn" type="button" id="fab-close" style="width:100%">닫기</button>
@@ -350,8 +351,8 @@ function bindFab(){document.querySelectorAll('[data-af]').forEach(f=>f.onchange=
  const o=$('fab-open');o&&(o.onclick=()=>{SHEET=true;draw()});const c=$('fab-close');c&&(c.onclick=()=>{SHEET=false;ASKF='';try{sessionStorage.removeItem('gn_ask')}catch(e){}draw()});
  document.querySelectorAll('[data-ans]').forEach(b=>b.onclick=async()=>{const ref=b.dataset.ans,x=(R.asks||[]).find(a=>a.ref===ref),ta=document.querySelector(`[data-at="${ref}"]`),text=ta?ta.value.trim():'',done=!!b.dataset.done;
   const files=AF[ref]||[];if(!done&&!text&&!files.length){$('fab-err').textContent='적을 말이 없으면 ‘했어요’를 눌러 주세요';return}b.disabled=true;b.textContent='보내는 중…';
-  try{if(!DEMO){const y=await post({action:'ownerReply',k,ref,title:x&&x.t,text:text+(files.length?(text?' · ':'')+'사진 '+files.length+'장':''),done});if(!y.ok)throw new Error(y.error);
-   if(files.length){const z=await GN.note({k,text:'[사장님 답변 '+ref+'] '+(x?x.t:''),files});if(!z.ok)throw new Error(z.error)}}x.replied=today()+' 지금';draw()}
+  let y=null;try{if(!DEMO){y=await post({action:'ownerReply',k,ref,title:x&&x.t,text:text+(files.length?(text?' · ':'')+'사진 '+files.length+'장':''),done});if(!y.ok)throw new Error(y.error);
+   if(files.length){const z=await GN.note({k,text:'[사장님 답변 '+ref+'] '+(x?x.t:''),files});if(!z.ok)throw new Error(z.error)}}x.replied=today()+' 지금';x.say=(y&&y.next)||'받았어요. 가게나와가 이어서 처리하고, 끝나면 카톡으로 알려 드릴게요.';draw()}
   catch(er){b.disabled=false;$('fab-err').textContent=er.message||'보내지 못했어요'}})}
 function vHome(r){const c=r.card,last=(r.reports||[]).slice(-1)[0],up=upApplied(r);
  const F=r.found,fN=F?['hours','tel','items','addr','site'].filter(k=>(F.ok||{})[k]!=='ok'&&(k==='items'?(F.items||[]).length:F[k])).length:0;
@@ -527,7 +528,7 @@ function home(r){
   ${last&&!(r.weekly||[]).length?`<div class="card"><h2>최근 리포트 · ${md(last.보낸시각.slice(0,10))}</h2><div style="white-space:pre-wrap;max-height:9.6em;overflow:hidden">${esc(last.내용)}</div><div class="row"><button class="btn" type="button" data-go="report">리포트 모두 보기</button></div></div>`:''}
   <div class="card"><h2>신청한 내용</h2><dl><dt>대표 상품</dt><dd>${esc(r.대표상품)||'요청·사진 탭에 알려 주세요'}</dd><dt>부가 서비스</dt><dd>${r.부가서비스.length?r.부가서비스.map(esc).join('<br>'):'없음'}</dd></dl></div>`}
 function payDay(r){const day=+r.유료전환일.slice(8),t=today();let m=t.slice(0,7);let d=m+'-'+String(day).padStart(2,'0');if(d<t){const x=new Date(m+'-01T00:00:00Z');x.setUTCMonth(x.getUTCMonth()+1);m=x.toISOString().slice(0,7);d=m+'-'+String(day).padStart(2,'0')}return d}
-function vReport(r){const W=(r.weekly||[]).slice().reverse();if(W.length&&!r.showOld)return W.map((x,i)=>i?`<details class="card"><summary><b>${x.week}주차 · ${md(x.monday)}</b></summary>${weekly(x,r)}</details>`:weekly(x,r)).join('');
+function vReport(r){const W=(r.weekly||[]).slice().reverse();if(W.length&&(r.planUi||DEMO))return W.map((x,i)=>i?`<details class="card"><summary><b>${x.week}주차 · ${md(x.monday)}</b></summary>${weekly(x,r)}</details>`:weekly(x,r)).join('');
  const reps=(r.reports||[]).slice().reverse();
  return `<div class="card"><h2>AI 검색 리포트 ${reps.length}건</h2>${help('report')}<p class="muted" style="margin:0 0 8px">매주 월요일, 손님이 AI에 물어볼 만한 질문으로 우리 가게가 나오는지 확인해 보내 드려요. 보내 드린 리포트는 여기 모두 남아요.</p>
  <div class="list">${reps.length?reps.map((x,i)=>`<details class="it" ${i?'':'open'}><summary><b>${md(x.보낸시각.slice(0,10))}</b> 리포트</summary><div style="white-space:pre-wrap;margin-top:6px">${esc(x.내용)}</div></details>`).join(''):`<p class="muted" style="margin:0">첫 리포트는 ${md(nextMon())}에 보내 드려요.</p>`}</div></div>`}
