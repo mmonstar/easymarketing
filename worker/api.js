@@ -261,14 +261,16 @@ const open = {
   // 수정 요청 (대표 2026-12-25 "그 리스트에서 수정 요청 그러면 그아래 수정 요청 리스트가 만들어져서 이력관리를 고객이 보게"): 보낸 요청 하나에 덧붙는 요청. 내용 앞 [번호]로 이어짐
   async reqFix(db, d, env) {
     const a = await byKey(db, d.k); if (!a) return err(LINK);
-    const ref = String(d.ref || ''), text = s(d.text, 1000);
-    if (text.length < 2) return err('고칠 내용을 적어 주세요');
+    const ref = String(d.ref || '').slice(0, 30), cancel = d.kind === '취소', text = s(d.text, 1000);
+    if (!cancel && text.length < 2) return err('고칠 내용을 적어 주세요');
     const mine = /^R-\d+$/.test(ref) ? await db.prepare('SELECT 1 FROM reqs WHERE "번호" = ? AND "접수번호" = ?').bind(ref, a['접수번호']).first()
-      : /^N-\d+$/.test(ref) ? await db.prepare('SELECT 1 FROM notes WHERE "번호" = ? AND "휴대폰" = ?').bind(ref, a['휴대폰']).first() : null;
+      : /^N-\d+$/.test(ref) ? await db.prepare('SELECT 1 FROM notes WHERE "번호" = ? AND "휴대폰" = ?').bind(ref, a['휴대폰']).first()
+      : /^CQ-\d+$/.test(ref) ? await db.prepare('SELECT 1 FROM checks WHERE "번호" = ? AND "접수번호" = ?').bind(ref, a['접수번호']).first()
+      : /^[A-Za-z0-9-]{2,30}$/.test(ref) ? 1 : null; // 그 밖은 가게나와가 여쭌 일(작업·계획·지도 번호): 이 가게 링크로만 들어오므로 번호 모양만 봄
     if (!mine) return err('그 요청을 찾지 못했어요');
     if (!await throttle(db, 'rf' + a['접수번호'], 10)) return err('잠시 뒤 다시 보내 주세요');
-    await insert(db, 'reqs', '번호', 'R-', 4, { 받은시각: now(), 접수번호: a['접수번호'], 가게이름: a['가게이름'], 경로: '수정 요청', 내용: '[' + ref + '] ' + text, 상태: '새 요청', 최근수정: now() });
-    await later(db, 'mail', { subject: '수정 요청: ' + a['가게이름'] + ' (' + ref + ')', body: text });
+    await insert(db, 'reqs', '번호', 'R-', 4, { 받은시각: now(), 접수번호: a['접수번호'], 가게이름: a['가게이름'], 경로: '수정 요청', 내용: '[' + ref + '] ' + (cancel ? '취소해 주세요' + (text ? ' · ' + text : '') : text), 상태: '새 요청', 최근수정: now() });
+    await later(db, 'mail', { subject: (cancel ? '취소 요청: ' : '수정 요청: ') + a['가게이름'] + ' (' + ref + ')', body: text });
     return { ok: true };
   },
   async changeAnswer(db, d) { const a = await byKey(db, d.k); return a ? changeAnswer(db, a, d, { now, throttle, later }) : err(LINK); },
