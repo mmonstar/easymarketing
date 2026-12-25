@@ -76,4 +76,14 @@ assert.equal(sql.prepare(`SELECT "상태" AS s FROM alimtalk WHERE "키" = 'week
 list = { M2: { status: 'COMPLETE', statusCode: '4000' } };
 await alimCheck(env);
 assert.equal(sql.prepare(`SELECT "상태" AS s FROM alimtalk WHERE "키" = 'weekly:GN-T-1:Y'`).get().s, '도착');
+// 8) 해지한 가게와 한도
+const { alimSend } = await import('../worker/alimtalk.js');
+const ins = async () => {};
+const base = { kind: 'weekly', vars: { 주차: 1, 가게이름: 'a', 한일: 'b', 나온수: 1, 방문: 'c', 다음할일: 'd', 기간: 'e' }, insertSent: ins };
+assert.ok((await alimSend(env, { ...base, a: { 접수번호: 'Z', 가게이름: 'a', 상태: '해지', 휴대폰: '01011112222', 현황키: 'aaaaaaaaaaaa' }, ref: 'q' })).held);
+sql.exec(`INSERT INTO meta(k,v) VALUES('at_day','1')`);
+const before = sent.length;
+assert.ok((await alimSend(env, { ...base, a: { 접수번호: 'Z2', 가게이름: 'a', 상태: '체험 중', 휴대폰: '01011112222', 현황키: 'aaaaaaaaaaaa' }, ref: 'q' })).held);
+assert.equal(sent.length, before);
+assert.ok(!JSON.stringify(sql.prepare('SELECT * FROM alimtalk').all()).includes('0101111'));
 console.log('모두 통과');

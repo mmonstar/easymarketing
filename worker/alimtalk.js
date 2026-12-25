@@ -51,6 +51,11 @@ export async function alimSend(env, { kind, a, vars, ref, insertSent }) {
   if (!tpl) return { ok: false, off: true };
   const K = KINDS[kind], { variables, empty } = fill(kind, vars, a['현황키']), log = (종류, 내용) => insertSent({ 접수번호: a['접수번호'], 가게이름: a['가게이름'], 종류, 내용 });
   if (empty.length) { await log('알림톡 보류: ' + K.name, '빈 칸이 있어 보내지 않았어요: ' + empty.join(', ')); return { ok: false, held: true, error: '빈 칸이 있어 보내지 않았어요: ' + empty.join(', ') }; }
+  if (a['상태'] === '해지') return { ok: false, held: true, error: '해지한 가게예요' };
+  // 보내는 양 한도(meta at_day, at_month로 바꿀 수 있음, 기본 하루 50건·한 달 500건). 넘으면 보내지 않고 보류
+  const lim = Object.fromEntries((await db.prepare("SELECT k, v FROM meta WHERE k IN ('at_day', 'at_month')").all()).results.map(x => [x.k, +x.v]));
+  const kst = new Date(Date.now() + 9 * 36e5).toISOString(), cnt = async p => (await db.prepare(`SELECT count(*) AS n FROM alimtalk WHERE "상태" <> '실패' AND substr(datetime("시각", '+9 hours'), 1, ?) = ?`).bind(p.length, p).first()).n;
+  if (await cnt(kst.slice(0, 10)) >= (lim.at_day || 50) || await cnt(kst.slice(0, 7)) >= (lim.at_month || 500)) { await log('알림톡 보류: ' + K.name, '보내는 양 한도를 넘었어요'); return { ok: false, held: true, error: '알림톡 보내는 양 한도(하루·한 달)를 넘었어요' }; }
   const to = String(a['휴대폰'] || '').replace(/\D/g, '');
   if (!/^01\d{8,9}$/.test(to)) { await log('알림톡 보류: ' + K.name, '휴대폰 번호가 맞지 않아요'); return { ok: false, held: true, error: '휴대폰 번호가 맞지 않아요' }; }
   const key = kind + ':' + a['접수번호'] + ':' + String(ref || '');
@@ -80,6 +85,8 @@ export async function alimSend(env, { kind, a, vars, ref, insertSent }) {
 // 도착 확인 (outbox와 함께 5분마다): 접수된 지 1분 넘은 것을 솔라피 메시지 목록으로 확인.
 // 문자 대체 발송을 껐으므로 못 간 카톡은 여기서만 알 수 있음 → '도착 못 함'은 관리페이지 '할 일'에 띄움. 하루가 지나도 모르면 '확인 안 됨'
 export async function alimCheck(env, now = Date.now()) {
+  // 기록은 1년만 둠 (휴대폰 번호는 원래 적지 않음)
+  await env.DB.prepare('DELETE FROM alimtalk WHERE "시각" < ?').bind(new Date(now - 365 * 864e5).toISOString()).run();
   if (!env.SOLAPI_KEY || !env.SOLAPI_SECRET) return 0;
   const db = env.DB, L = (await db.prepare(`SELECT * FROM alimtalk WHERE "상태" = '접수됨' AND "결과" <> '' ORDER BY "시각" LIMIT 20`).all()).results;
   let n = 0;
