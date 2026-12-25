@@ -49,4 +49,12 @@ r = await bot({ action: 'reqStart', id: 'R-0102' }); assert.ok(r.ok && r.started
 r = await bot({ action: 'reqStart', id: 'R-0103' }); assert.ok(r.ok && !r.started); assert.equal(row('R-0103')['상태'], '완료');
 // 처리 중이 된 뒤 사장님 수정은 새 수정 요청
 r = await own({ action: 'reqFix', ref: 'R-0102', kind: '바꾸기', text: 'B2로' }); assert.equal(r.mode, 'after'); assert.equal(row('R-0102')['내용'], 'B');
+// 답변 대기: 사장님 답은 원래 요청에 붙고 처리 중으로, 처리 중·완료는 취소 안 됨
+sql.exec(`INSERT INTO reqs("번호","받은시각","접수번호","가게이름","경로","내용","상태","처리메모") VALUES('R-0201','2026-12-25 10:00','GN-T-1','시험떡집','카톡','휴무 안내','답변 대기','19일도 쉬시나요?')`);
+r = await own({ action: 'reqFix', ref: 'R-0201', kind: '바꾸기', text: '네 19일도 쉬어요' }); assert.equal(r.mode, 'answer');
+assert.equal(row('R-0201')['상태'], '처리 중'); assert.match(row('R-0201')['내용'], /^휴무 안내\n↳ 사장님 답 \(.+\): 네 19일도 쉬어요$/);
+r = await own({ action: 'reqFix', ref: 'R-0201', kind: '취소' }); assert.ok(!r.ok); assert.equal(row('R-0201')['상태'], '처리 중');
+r = await own({ action: 'reqFix', ref: 'R-0103', kind: '취소' }); assert.ok(!r.ok);
+r = await call({ action: 'reqUpdate', id: 'R-0201', fields: { 상태: '답변 대기' } }); assert.ok(r.ok);
+r = await own({ action: 'reqFix', ref: 'R-0201', kind: '취소' }); assert.equal(r.mode, 'now'); assert.equal(row('R-0201')['상태'], '완료');
 await settle(); console.log('모두 통과');
