@@ -112,7 +112,7 @@ table.pay{width:100%;border-collapse:collapse;font-size:15px}table.pay td,table.
 .wkc .wh{display:flex;justify-content:space-between;align-items:center}.wkc.now{background:var(--soft)}.tg{border:2px solid var(--ink);border-radius:99px;padding:0 12px;font-size:15px;font-weight:900}.tg.ok{background:#dff5ea}.tg.now{background:var(--y)}
 .sq{display:flex;gap:6px}.sq i{flex:1;height:26px;border:2px solid var(--ink);border-radius:7px;background:#fff}.sq i.on{background:var(--pink)}.qr{display:flex;justify-content:space-between;gap:8px;align-items:center;border-top:1.5px dashed #b8c8e0;padding:8px 0;font-size:17px}.qr b{border:2px solid var(--ink);border-radius:99px;padding:0 10px;font-size:14px;white-space:nowrap;background:#fff}.qr b.on{background:#dff5ea}
 .bx{background:#f1f1f1;border-radius:10px;padding:10px 12px;margin-top:4px}.bx.new{background:#dff5ea;font-weight:700}.cs .btn.on{background:#dff5ea}.cs textarea,#cs-more{width:100%;min-height:96px;border:2px solid var(--ink);border-radius:12px;padding:10px;margin:6px 0}
-.fab{position:fixed;right:14px;bottom:84px;z-index:30;display:flex;align-items:center;gap:8px;min-height:56px;padding:0 18px;border:2.5px solid var(--ink);border-radius:99px;background:var(--pink);color:#fff;font-weight:900;font-size:18px;box-shadow:3px 3px 0 #111;cursor:pointer}.fab b{background:#fff;color:var(--pinkt);border-radius:99px;min-width:26px;height:26px;display:inline-flex;align-items:center;justify-content:center;font-size:15px}
+.fab{position:fixed;right:10px;bottom:84px;max-width:calc(100% - 20px);z-index:30;display:flex;align-items:center;gap:8px;min-height:56px;padding:0 18px;border:2.5px solid var(--ink);border-radius:99px;background:var(--pink);color:#fff;font-weight:900;font-size:18px;box-shadow:3px 3px 0 #111;cursor:pointer}.fab b{background:#fff;color:var(--pinkt);border-radius:99px;min-width:26px;height:26px;display:inline-flex;align-items:center;justify-content:center;font-size:15px}
 .sheet{position:fixed;inset:0;z-index:40;background:rgba(0,0,0,.45);display:flex;align-items:flex-end}.sheet>div{background:#fff;width:100%;max-width:640px;margin:0 auto;border-radius:18px 18px 0 0;border:2.5px solid var(--ink);padding:18px 18px 28px;max-height:85vh;overflow:auto}.ask{border:2px solid var(--ink);border-radius:14px;padding:12px;margin:10px 0;background:var(--soft)}.ask.done{background:#f1f1f1}.ask textarea{width:100%;min-height:64px;border:2px solid #bbb;border-radius:10px;padding:8px;margin:8px 0;font-size:17px}
 </style>
 </head>
@@ -285,11 +285,14 @@ const planLine=r=>{const p=r.plan;if(!p||!(r.planUi||DEMO)||r.상태!=='체험 �
 function stepsOf(r){const e=r.expose,pub=r.consent&&r.consent.pub&&r.homepage,m=r.map||(MG&&MG.ok&&MG.dates)||{},p=r.plan,end=p&&p.weeks[3]&&p.weeks[3].state==='done';
  const S=[['가입',!!r.가입],['첫 점검',!!e],['카드 공개',!!pub],['지도',!!m.done],['한 달 결과',!!end]];
  const cur=S.findIndex(x=>!x[1]);
- const say=cur<0?'한 달 결과를 정리했어요.':cur===1?'지금 내 가게가 AI와 지도에 어떻게 나오는지 확인하고 있어요.':cur===2?(r.consent&&r.consent.pub?'카드를 공개하는 중이에요.':'내 가게 카드를 보고 <b>검색에 공개해도 돼요</b>를 눌러 주시면 공개해요.'):cur===3?(()=>{const it=(r.map&&r.map.items)||[],ok=it.filter(x=>x[1]==='완료').length;return it.length?`지도 ${it.length}곳 중 <b>${ok}곳</b>이 맞아요. 나머지는 가게나와가 맞추고 있어요.`:'지도 네 곳 정보를 맞추고 있어요.'})():'4주차에 한 달 동안 달라진 점을 보여 드려요.';
+ const say=cur<0?'한 달 결과를 정리했어요.':cur===1?'지금 내 가게가 AI와 지도에 어떻게 나오는지 확인하고 있어요.':cur===2?(r.test?'시험용 가게라 검색에는 공개하지 않아요. 카드는 사장님만 보실 수 있어요.':r.consent&&r.consent.pub?'카드를 공개하는 중이에요.':'내 가게 카드를 보고 <b>검색에 공개해도 돼요</b>를 눌러 주시면 공개해요.'):cur===3?(()=>{const it=(r.map&&r.map.items)||[],ok=it.filter(x=>x[1]==='완료').length;return it.length?`지도 ${it.length}곳 중 <b>${ok}곳</b>이 맞아요. 나머지는 가게나와가 맞추고 있어요.`:'지도 네 곳 정보를 맞추고 있어요.'})():'4주차에 한 달 동안 달라진 점을 보여 드려요.';
  return {S,cur,say}}
-function planHome(r){const p=r.plan;if(!p||!(r.planUi||DEMO))return '';const g=CAT(r),st=stepsOf(r),L=r.week||[],W=p.now;
+// 받침에 맞춰 을/를 (소개를, 영업시간을)
+const eul=w=>{w=String(w||'');const c=w.charCodeAt(w.length-1)-0xAC00;return w+(c>=0&&c<11172&&c%28?'을':'를')};
+// 체험시작일 전(plan 없음)에도 진행 단계·이번 주 안내는 보여 줌 (가입 직후 '무언가 진행되고 있다'고 느끼게)
+function planHome(r){const p=r.plan;if(!(r.planUi||DEMO))return '';const g=CAT(r),st=stepsOf(r),L=r.week||[],W=p&&p.now;
  const nx=(r.changes||[]).find(c=>c.state==='제안'),nw=W&&p.weeks.find(x=>x.n===W.n+1);
- const next=nx?'카드 '+esc(nx.f)+'을 바꿔요.':nw?esc(nw.title)+': '+esc(nw.desc):'';
+ const next=nx?'카드 '+esc(eul(nx.f))+' 바꿔요.':nw?esc(nw.title)+': '+esc(nw.desc):'';
  const own=W&&W.owner,lr=(r.weekly||[]).slice(-1)[0],e=r.expose,v=lr&&lr.visits;
  const view=v&&v.view!=null?`<strong>${won(v.view)}명</strong><span class="muted">${md(v.from)}~${md(v.to)}</span>`:`<strong class="ing2">${v&&v.state==='pending'?'확인 중':'아직 세기 전'}</strong><span class="muted">카드 공개 뒤부터 세요</span>`;
  const ai=e&&e.qs&&e.qs.length?`<strong>${e.qs.filter(x=>x.ok).length}개</strong><span class="muted">${md(e.day)} 확인</span>`:'<strong class="ing2">확인 중</strong><span class="muted">첫 점검 중이에요</span>';
@@ -321,7 +324,7 @@ function consentBox(r){if(!(r.planUi||DEMO))return '';const c=r.consent||{};
  <button class="btn ${c.ok?'on':''}" type="button" data-cs="ok" data-v="${c.ok?0:1}" style="width:100%">${c.ok?'✓ 내용이 맞아요 · '+md(c.ok.slice(0,10)):'내용이 맞아요'}</button>
  <button class="btn ${c.pub?'on':'p'}" type="button" data-cs="pub" data-v="${c.pub?0:1}" style="width:100%;margin-top:8px">${c.pub?'✓ 검색에 공개해도 돼요 · '+md(c.pub.slice(0,10)):'검색에 공개해도 돼요'}</button>
  ${c.pub?'<p class="muted" style="font-size:14px;margin:6px 0 0">공개를 멈추고 싶으시면 위 버튼을 한 번 더 누르세요.</p>':''}
- <label class="fld" for="cs-more" style="margin-top:14px">카드에 더 넣고 싶은 내용이 있으세요?</label><textarea id="cs-more" maxlength="1000" placeholder="${esc('자랑하고 싶은 점, 손님이 꼭 알았으면 하는 것, 새 상품이나 행사 무엇이든 적어 주세요. 없으면 비워 두셔도 돼요.')}"></textarea>
+ <label class="fld" for="cs-more" style="margin-top:14px">카드에 더 넣고 싶은 내용이 있으세요?</label><textarea id="cs-more" maxlength="1000" rows="5" style="min-height:140px" placeholder="${esc('자랑할 점, 새 상품, 행사 등 무엇이든 적어 주세요. 없으면 비워 두셔도 돼요.')}"></textarea>
  <p class="err" id="cs-err" role="alert"></p><button class="btn" type="button" id="cs-send" style="width:100%">보내기</button><p class="muted" style="font-size:14px;margin:6px 0 0">짧고 읽기 쉽게 다듬어서, 공개 전에 다시 보여 드려요.</p></div>`}
 function bindPlan(){
  document.querySelectorAll('[data-cs]').forEach(b=>b.onclick=async()=>{b.disabled=true;const which=b.dataset.cs,v=b.dataset.v==='1';
@@ -337,7 +340,7 @@ function bindPlan(){
 // 카톡 링크 /me/?ask=T-0007 (로그인 뒤에도 기억): 그 할 일을 바로 펼침
 let SHEET=false,ASKF=(()=>{try{return sessionStorage.getItem('gn_ask')||''}catch(e){return ''}})();
 function fab(r){const A=(r.asks||[]).filter(x=>!x.replied);if(!r.가입||!(r.asks||[]).length)return '';if(ASKF&&(r.asks||[]).some(x=>x.ref===ASKF))SHEET=true;
- const btn=A.length?`<button type="button" class="fab" id="fab-open" aria-haspopup="dialog">사장님 답변 <b>${A.length}</b></button>`:'';
+ const btn=A.length?`<div style="height:76px" aria-hidden="true"></div><button type="button" class="fab" id="fab-open" aria-haspopup="dialog">사장님 답변 <b>${A.length}</b></button>`:'';
  if(!SHEET)return btn;
  return btn+`<div class="sheet" role="dialog" aria-modal="true" aria-label="사장님 답변"><div><h2 style="font-size:24px">사장님 답변</h2><p class="muted" style="margin:2px 0 0">카톡으로 알려 드린 일을 하셨으면 ‘했어요’를 눌러 주세요. 바로 가게나와에 전해져서 이어서 마무리해요.</p>
  ${[...(r.asks||[])].sort((a,b)=>(b.ref===ASKF)-(a.ref===ASKF)).map(x=>`<div class="ask ${x.replied?'done':''}" ${x.ref===ASKF?'style="outline:3px solid var(--pink)"':''}><b>${esc(x.t)}</b><div class="muted" style="font-size:15px">${esc(x.sub||'')}</div>${x.how&&!x.replied&&x.kind!=='code'?`<p style="white-space:pre-line;margin:8px 0;font-size:17px;overflow-wrap:anywhere">${esc(x.how).replace(/https:\/\/[\w./-]+/g,u=>`<a href="${u}" target="_blank" rel="noopener">${u}</a>`)}</p>`:''}

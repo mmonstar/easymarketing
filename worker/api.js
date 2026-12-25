@@ -177,7 +177,7 @@ const open = {
       reqs: reqs.map(r => pick(r, ['받은시각', '경로', '내용', '상태', '처리메모'])), pays: pays.map(r => pick(r, ['결제예정일', '합계', '상태'])),
       upgrade: { need: all.some(r => /내 도메인|업그레이드/.test(r['부가서비스'])) || tasks.some(t => t['종류'] === '홈페이지 업그레이드'), sentAt: u ? u['보낸시각'] : '' },
       card: await cardOut(db, id), found: await foundOut(db, id), expose: await exposeOut(db, id),
-      asks: asksOf(tasks, reqs, pui ? await planOut(db, a, day()) : null, await mapAsks(db, id)), planUi: pui,
+      asks: asksOf(tasks, reqs, pui ? await planOut(db, a, day()) : null, await mapAsks(db, id)), planUi: pui, test: await isTest(db, a['접수번호']),
       plan: await planOut(db, a, day()), firstReport: a['체험시작일'] ? firstMonday(a['체험시작일']) : '',
       // 이번 주(지난 7일)에 끝낸 일과 하고 있는 일. 가게나와 안의 일 이름만
       week: tasks.filter(t => t['완료일'] >= day(-7) || (!t['완료일'] && ['만드는 중', '자료 받는 중', '사장님 확인'].includes(t['단계']))).slice(-5)
