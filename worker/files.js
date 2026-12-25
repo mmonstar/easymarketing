@@ -24,7 +24,7 @@ export async function flush(env) {
 }
 
 // 구글 시트 탭과 데이터베이스 표 짝. 번호 칸이 있는 표는 그 번호의 숫자를 순번으로 이어 씀
-export const TABS = { apply: ['신청', '접수번호'], notes: ['사진문구', '번호'], tasks: ['작업', '작업번호'], pays: ['결제', '결제번호'], sent: ['보낸내역', '번호'], reqs: ['요청', '번호'], joins: ['가입'], maps: ['지도등록'], ups: ['업그레이드'], homes: ['홈페이지'], cards: ['가게카드'], exposes: ['노출점검'], founds: ['찾은정보'], logins: ['로그인'] };
+export const TABS = { apply: ['신청', '접수번호'], notes: ['사진문구', '번호'], tasks: ['작업', '작업번호'], pays: ['결제', '결제번호'], sent: ['보낸내역', '번호'], reqs: ['요청', '번호'], joins: ['가입'], maps: ['지도등록'], ups: ['업그레이드'], homes: ['홈페이지'], cards: ['가게카드'], exposes: ['노출점검'], founds: ['찾은정보'], logins: ['로그인'], consents: ['고객관리동의', '접수번호'], plans: ['고객관리계획'], reports: ['주간리포트', '번호'], changes: ['바꿀문장', '번호'] }; // codes(인증번호)는 백업하지 않음
 export const readAll = async db => {
   const T = Object.keys(TABS), r = await db.batch(T.map(t => db.prepare(`SELECT * FROM ${t} ORDER BY seq`)));
   return Object.fromEntries(T.map((t, i) => [t, r[i].results.map(({ seq, ...o }) => o)]));
