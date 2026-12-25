@@ -15,6 +15,7 @@ const REFS = {
   ups: ['접수번호', '사진', 'id'],
   maps: ['접수번호', '등록증', 'url'],
   notes: ['번호', '사진', 'url'],
+  checks: ['번호', '답사진', 'id'], // 사장님 확인 요청에 보낸 사진(공개 안 함)
 };
 
 // 사진을 받아 둠. 돌려주는 id를 표에 적은 뒤에 queue()를 불러야 함(먼저 부르면 뒤에서 '안 쓰는 사진'으로 보고 지울 수 있음)
@@ -94,7 +95,8 @@ export async function sweep(env, now = Date.now()) {
     if (!isLocal(f.id) || now - f.at < 864e5) continue;
     const q = await db.prepare(`SELECT 1 AS x FROM outbox WHERE op = 'photo' AND instr(d, ?1) > 0
       UNION ALL SELECT 1 FROM cards WHERE instr("사진", ?1) > 0 UNION ALL SELECT 1 FROM ups WHERE instr("사진", ?1) > 0
-      UNION ALL SELECT 1 FROM maps WHERE instr("등록증", ?1) > 0 UNION ALL SELECT 1 FROM notes WHERE instr("사진", ?1) > 0 LIMIT 1`).bind(f.id).first();
+      UNION ALL SELECT 1 FROM maps WHERE instr("등록증", ?1) > 0 UNION ALL SELECT 1 FROM notes WHERE instr("사진", ?1) > 0
+      UNION ALL SELECT 1 FROM checks WHERE instr("답사진", ?1) > 0 LIMIT 1`).bind(f.id).first();
     if (!q) { await env.PHOTOS.del(f.id); n++; }
   }
   if (n) console.log('어디에도 없는 사진 파일 정리', n);
