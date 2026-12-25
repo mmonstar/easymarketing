@@ -140,7 +140,7 @@
           add('ask', '인증번호 받을 시간을 카톡으로 맞추기', { msg: '번호', do: ['대표 전화가 휴대폰이라, 등록을 넣는 중에 사장님 휴대폰으로 인증번호가 가요. 그 자리에서 넣어야 해서 미리 보내 둘 수 없어요.', '유선전화나 070 번호로 등록하면 이 단계가 없어요. 가게에 유선전화가 있는지 먼저 봐요.'], ...wait });
           add('ready', '지금 된다는 답 기다리기', { who: '사장님', msg: '번호', do: ['답이 오면 등록 화면을 열고 인증번호 전송을 눌러요.', '문자가 안 오면 1588-3821이 차단돼 있는지 봐 달라고 해요.'], btn: '지금 된다고 답이 왔어요' });
         }
-        add('submit', '새로 등록 넣기', { link: ['스마트플레이스 열기', 'https://new.smartplace.naver.com/'], copy: 'all', cert: 1, do: ['우리 네이버 아이디로 들어가 업체 신규 등록을 눌러요.', '업종부터 정확히 골라요. 나중에 바꾸면 적은 내용이 지워져요.', '사업자등록증을 올리고 중복 조회를 해요. 우리 가게가 나오면 멈추고 앞 단계를 ‘이미 있어요’로 바꿔요.', '업체명은 간판이나 등록증 그대로 적어요. 지역 이름이나 홍보 글을 붙이면 보류돼요.', '지도 핀 위치를 확인하고 신청해요.'].concat(telKind(s.tel) === '휴대폰' ? ['인증번호 전송을 누르고, 사장님이 카톡으로 주신 번호를 바로 넣어요. 번호는 어디에도 적어 두지 않아요.'] : []), btn: '신청을 넣었어요', sets: '심사 중' });
+        add('submit', '새로 등록 넣기', { link: ['스마트플레이스 열기', 'https://new.smartplace.naver.com/'], copy: 'all', cert: 1, do: ['우리 네이버 아이디로 들어가 업체 신규 등록을 눌러요.', '업종부터 정확히 골라요. 나중에 바꾸면 적은 내용이 지워져요.', '사업자등록증을 올리고 중복 조회를 해요. 우리 가게가 나오면 멈추고 앞 단계를 ‘이미 있어요’로 바꿔요.', '업체명은 간판이나 등록증 그대로 적어요. 지역 이름이나 홍보 글을 붙이면 보류돼요.', '지도 핀 위치를 확인하고 신청해요.'].concat(telKind(s.tel) === '휴대폰' ? ['인증번호 전송을 누르고, 사장님이 보내 주신 번호를 바로 넣어요. 번호는 어디에도 적어 두지 않아요.'] : []), btn: '신청을 넣었어요', sets: '심사 중' });
         add('result', '심사 결과 확인하기', { do: ['결과는 신청한 네이버 아이디의 이메일로 와요. 영업일로 2시간에서 5일 걸려요.'], pick: RESULT }); redo();
       }
       add('back', '주인 권한을 누가 가질지 정하기', { copy: ['사장님 네이버 ID'], do: ['사장님이 직접 들어가 볼 일이 없으면 우리가 계속 관리해요. 그만두실 때 7영업일 안에 돌려드려요.', '사장님이 리뷰 답글이나 예약을 직접 하시면 지금 넘겨요. 아래 순서예요.', '내 업체 > 가게 이름 > 더보기(⋯) > 주인 권한 위임에서 사장님 아이디를 넣어요.', '사장님이 1주일 안에 ‘등록 내역’에서 수락하면 끝나요.'], msg: '넘기기', pick: [['나중', '우리가 계속 관리해요', ''], ['넘김', '사장님이 수락했어요', '']] });
@@ -258,7 +258,17 @@
   }
   /** 사장님께 보낼 카톡 문구 */
   const REMIND = 3; // 안내하고 답을 기다리는 날
-  const REPLY = false; // 고객페이지에서 답변·사진을 받는 화면이 열리면 true로 바꾼다
+  // 고객페이지 '사장님 답변'에서 보고 답할 수 있는 안내: 문구 → [답변 번호, 사장님께 보이는 제목]. 번호는 12자까지
+  // 서버가 이 기능을 알면 mapList가 ask를 주고(s.askOn), 카톡 문구가 그 할 일로 바로 가는 링크로 바뀐다.
+  const ASK = { 번호: ['MN-ready', '네이버 인증번호 알려 주기'], 위임: ['MN-grant', '네이버 관리 권한 넘기기'], 주인변경: ['MN-grant', '네이버 주인 확인하고 권한 넘기기'], 구글요청: ['MG-sent', '구글 지도 권한 요청하기'], 구글: ['MG-video', '구글에 가게 넣고 영상 찍기'], 구글초대: ['MG-invited', '구글에서 가게나와 초대하기'] };
+  // 지금 사장님 차례인 할 일. 관리자가 저장할 때 함께 보내면 고객페이지에 나온다
+  function askOf(s, k) {
+    if (state(s, k) !== '인증 대기') return null;
+    const L = steps(s, k); let x = L.find(y => !y.done);
+    if (x && x.id === 'submit') x = L.find(y => y.id === 'ready') || x; // 등록을 넣는 동안에도 번호 칸이 열려 있어야 한다
+    const a = x && x.who === '사장님' && ASK[x.msg], g = a && guide(s, x.msg);
+    return g ? { ref: a[0], t: a[1], lead: g.lead, how: g.how } : null;
+  }
   function guide(s, kind) { const g = message(s, kind, 'guide'); return g && g.how ? g : null; } // 고객페이지에 그 할 일을 보여 줄 때 쓴다: {lead 왜, how 순서}
   function message(s, kind, mode) {
     const hi = '안녕하세요, ' + t(s.name) + ' 사장님. 가게나와예요.\n';
@@ -267,8 +277,8 @@
     // 사장님께 부탁하는 일 하나: 무엇을 왜(lead), 따라 할 순서(how). 고객페이지가 열리면 카톡에는 lead와 링크만 보내고 순서와 답하기는 그 화면에서 본다
     const me = t(s.link).replace('/me/map/', '/me/');
     const END = '다 하시면 이 카톡에 “했어요”라고 답해 주세요. 그다음은 저희가 이어서 마무리할게요.\n막히시면 그 화면을 캡처해 보내 주세요. 비밀번호는 보내지 마세요.';
-    const task = (lead, how, end) => mode === 'guide' ? { lead, how } : (mode === 'link' || REPLY) && me
-      ? hi + lead + '\n\n아래 링크를 누르면 하실 일이 순서대로 나와요. 답변과 사진도 거기서 보내 주세요.\n' + me + '#map'
+    const task = (lead, how, end) => mode === 'guide' ? { lead, how } : (mode === 'link' || s.askOn) && me && ASK[kind]
+      ? hi + lead + '\n\n아래 링크를 누르면 하실 일이 순서대로 나와요. 답변과 사진도 거기서 보내 주세요.\n' + me + '&ask=' + ASK[kind][0]
       : hi + lead + '\n\n' + how + '\n\n' + (end || END);
     const nid = t((s.ours || {}).naver) || '(우리 네이버 아이디)';
     const D = dates(s), md = v => v ? +v.slice(5, 7) + '월 ' + +v.slice(8, 10) + '일' : '';
@@ -302,6 +312,6 @@
   }
   // 구글 API 신청 가능일: 인증된 프로필이 60일 넘게 운영되어야 함
   const googleApiDay = verified => addDays(verified, 61);
-  const api = { MAPS, DAYS, STATES, DUE, telKind, telFmt, hoursText, describe, fields, missing, warnings, state, path, setState, steps, current, tick, untick, match, dates, next, message, guide, googleLocation, googleApiDay, addBiz, addDays };
+  const api = { MAPS, DAYS, STATES, DUE, telKind, telFmt, hoursText, describe, fields, missing, warnings, state, path, setState, steps, current, tick, untick, match, dates, next, message, guide, askOf, googleLocation, googleApiDay, addBiz, addDays };
   if (typeof module !== 'undefined') module.exports = api; else root.GNMap = api;
 })(typeof window !== 'undefined' ? window : globalThis);

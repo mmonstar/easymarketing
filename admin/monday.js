@@ -25,6 +25,7 @@
     const num = (k, l) => `<label class="ours" style="display:inline-block;margin-right:10px">${l}<br><input data-mv="${k}" inputmode="numeric" value="${v[k] == null ? '' : v[k]}" placeholder="${v.state === 'before' ? '세기 전' : '확인 중'}" ${sent ? 'disabled' : ''} style="width:90px"></label>`;
     return `<div class="card" style="margin:8px 0;padding:12px;border:2px solid var(--ink)">
       <p class="small">${esc(x.store)} · ${b.week}주차 · 집계 ${md(b.from)}~${md(b.to)} · ${esc(r.id)}</p>
+      ${b.test ? '<p style="color:#b45309;margin:4px 0"><b>시험 가게예요.</b> 카톡에 (시험용)이 붙고, 숫자는 고객 성과로 쓰지 않아요.</p>' : ''}
       <label>머리말<br><input data-mh value="${esc(b.headline || '')}" ${sent ? 'disabled' : ''} style="width:100%"></label>
       <h4>이번 주에 한 일</h4>${(b.done || []).length ? '<ul>' + b.done.map(d => `<li>${d.wait ? '⏳ ' : '✓ '}${esc(d.t)}${d.sub ? ' <span class="small">' + esc(d.sub) + '</span>' : ''}</li>`).join('') + '</ul>' : '<p class="small">끝낸 작업이 없어요. 작업 탭에서 완료일을 넣었는지 확인해 주세요.</p>'}
       <h4>AI 확인</h4>${ai ? `<p>질문 ${ai.of}개 중 <b>${ai.hit}개</b> (확인 ${ai.checks}번${ai.prev != null ? ', 지난주 ' + ai.prev + '개' : ''})</p><ul>${ai.qs.map(q => `<li>${esc(q.q)} · ${q.n}번 중 ${q.hit}번</li>`).join('')}</ul>` : '<p class="hot">이번 주 점검 기록이 없어요. 고객 창에서 노출 점검을 넣고 다시 채워 주세요.</p>'}

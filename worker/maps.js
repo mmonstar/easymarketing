@@ -52,6 +52,10 @@ export async function mapSave(db, a, d, { env, now, throttle }) {
   await later(db, 'mail', { subject: '지도등록 자료: ' + a['가게이름'], body: id + ' · ' + a['가게이름'] + ' 사장님이 지도등록 자료를 ' + (old ? '고쳐' : '') + ' 보냈어요. 처리 예정일은 ' + dates.due + '예요.' });
   return { ok: true, dates };
 }
+export async function mapAsks(db, id) {
+  const x = await mapOf(db, id), g = x ? json(x['진행']) : {};
+  return MAP_KEYS.map(k => (g[k] || {}).ask).filter(Boolean);
+}
 export async function mapUpdate(db, d, now) {
   const id = String(d.id); let x = await mapOf(db, id);
   if (d.due !== undefined) {
@@ -69,7 +73,11 @@ export async function mapUpdate(db, d, now) {
   }
   const g = json(x['진행']), steps = {};
   for (const k of Object.keys(d.steps || {}).slice(0, 20)) if (/^[a-z]{1,12}$/.test(k)) steps[k] = s(d.steps[k], 30);
+  const old = (g[d.map] || {}).ask;
   g[d.map] = { st: d.st, at: day(d.at), next: day(d.next), memo: s(d.memo, 300), steps: d.steps ? steps : (g[d.map] || {}).steps || {} };
+  // 지금 사장님 차례인 할 일: 고객페이지 '사장님 답변'에 나온다. 같은 할 일을 다시 저장하면 처음 안내한 시각을 지킨다
+  const k0 = d.ask && /^M[NG]-[a-z]{1,9}$/.test(d.ask.ref) && d.st === '인증 대기' ? d.ask : null;
+  if (k0) g[d.map].ask = { ref: k0.ref, t: s(k0.t, 60), lead: s(k0.lead, 300), how: s(k0.how, 1200), at: old && old.ref === k0.ref ? old.at : now() };
   let cert = x['등록증'], certRemoved = false;
   if (cert && !cert.startsWith('삭제') && MAP_KEYS.every(k => g[k] && g[k].st === '완료')) { await later(db, 'trash', { id: cert }); certRemoved = true; cert = '삭제 ' + now(); }
   await db.prepare('UPDATE maps SET "진행" = ?, "등록증" = ?, "최근수정" = ? WHERE "접수번호" = ?').bind(JSON.stringify(g), cert, now(), id).run();

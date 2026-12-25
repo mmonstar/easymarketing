@@ -1,3 +1,4 @@
+import { isTest } from './pages.js';
 // 고객관리 플랜 (대표 확정 2026-12-25): 4주 계획, 주간 리포트, 바꿀 문장 전과 후, 카드 확인·검색 공개 동의
 // 리포트는 서버가 초안을 채우고 사람이 관리페이지에서 읽고 보냄. 숫자가 없으면 0이 아니라 '아직 세기 전'·'확인 중'.
 import '../assets/cat-kit.js';
@@ -10,7 +11,9 @@ const ymd = t => new Date(t).toISOString().slice(0, 10);
 const add = (v, n) => ymd(D(v).getTime() + n * 864e5);
 const isDay = v => /^\d{4}-\d{2}-\d{2}$/.test(String(v || '')) && !isNaN(D(v));
 // 카드 방문 측정을 켜는 날 (처리방침 공지 7일 뒤). 이 날 전의 주는 '아직 세기 전'
-export const MEASURE_FROM = '2027-01-02';
+// 측정 시작일은 한 곳(store-page.js MEASURE_DAY)에서만 정함
+export { MEASURE_DAY as MEASURE_FROM } from './store-page.js';
+import { MEASURE_DAY as MEASURE_FROM } from './store-page.js';
 export const REPORT_STATES = ['초안', '보낼 준비 됨', '확인 필요', '보냈어요'];
 const CHANGE_STATES = ['제안', '바꾸지 않기', '바꿈', '취소'];
 const BAN = ['혈관에 좋', '치매', '예방', '면역력', '항암', '완치', '1위', '최고', '유일한', '무조건', '보장', '극찬', '만족도', '다른 집'];
@@ -169,7 +172,7 @@ export async function draft(db, a, monday, today) {
 const need = b => (!b.ai || (b.visits && b.visits.state === 'pending' && b.visits.view == null)) ? '확인 필요' : '보낼 준비 됨';
 export function kakao(a, b, host) {
   const md = v => +v.slice(5, 7) + '월 ' + +v.slice(8) + '일';
-  return `[가게나와] ${a['가게이름']} ${md(b.monday)} 소식이 도착했어요.\n${b.week}주차에 한 일과 결과, 다음 주 계획을 내 가게에서 볼 수 있어요.\n${host || 'https://gagenawa.co.kr'}/me/`;
+  return `[가게나와]${b.test ? '(시험용)' : ''} ${a['가게이름']} ${md(b.monday)} 소식이 도착했어요.\n${b.week}주차에 한 일과 결과, 다음 주 계획을 내 가게에서 볼 수 있어요.\n${host || 'https://gagenawa.co.kr'}/me/`;
 }
 export async function reportMake(db, d, { now, day, host }) {
   const a = await db.prepare('SELECT * FROM apply WHERE "접수번호" = ?').bind(String(d.id)).first();
@@ -178,6 +181,7 @@ export async function reportMake(db, d, { now, day, host }) {
   const old = await db.prepare('SELECT * FROM reports WHERE "접수번호" = ? AND "월요일" = ?').bind(a['접수번호'], monday).first();
   if (old && old['상태'] === '보냈어요') return err('이미 보낸 리포트예요');
   const r = await draft(db, a, monday, day()); if (!r.ok) return r;
+  if (await isTest(db, a['접수번호'])) r.body.test = 1; // 시험 가게: 리포트·카톡에 '시험용', 숫자를 고객 성과로 쓰지 않음
   if (old) { // 다시 채울 때 사람이 넣은 방문 숫자·사장님 할 일·머리말은 그대로
     const o = J(old['내용'], {});
     if (o.visits && o.visits.view != null) r.body.visits = o.visits;

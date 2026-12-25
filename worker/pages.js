@@ -21,6 +21,7 @@ export async function makePage(db, id, store, host) {
 }
 
 // 누구나 볼 수 있는 내용만 돌려줌. 이름·전화번호·현황키는 넣지 않음
+export const isTest = async (db, id) => !!(await db.prepare("SELECT 1 AS x FROM meta WHERE k = 'teststores' AND instr(',' || replace(v, ' ', '') || ',', ',' || ? || ',') > 0").bind(String(id)).first());
 export async function page(db, d) {
   const none = { ok: false, error: '아직 없는 내 가게 카드예요' }, slug = String(d.slug || '');
   if (!slug || slug.length > 80) return none;
@@ -37,7 +38,9 @@ export async function page(db, d) {
   // 대표 승인 뒤 meta 'pubgate'='1'로 켬. 켜기 전에는 예전처럼 넘김 완료면 공개
   const gate = await db.prepare("SELECT 1 AS x FROM meta WHERE k = 'pubgate' AND v = '1'").first();
   const pub = gate ? await db.prepare('SELECT "공개동의" FROM consents WHERE "접수번호" = ?').bind(t['접수번호']).first() : { 공개동의: 'off' };
-  return { ok: true, done: t['단계'] === '넘김 완료' && !!(pub && pub['공개동의']), map: m && Object.fromEntries(['addr', 'addr2', 'tel', 'closed', 'parking', 'intro', 'site', 'items', 'hours'].map(k => [k, m[k]])),
+  // 시험 가게(meta 'teststores'에 접수번호, 쉼표로): 검색에 공개하지 않고 방문 측정만 함 (대표 12-25 "두번째 방아간은 말그대로 테스트야")
+  const test = await isTest(db, t['접수번호']);
+  return { ok: true, test, done: !test && t['단계'] === '넘김 완료' && !!(pub && pub['공개동의']), map: m && Object.fromEntries(['addr', 'addr2', 'tel', 'closed', 'parking', 'intro', 'site', 'items', 'hours'].map(k => [k, m[k]])),
     info: has ? { tel: i['전화'], hr: i['영업시간'], closed: i['쉬는날'], intro: i['소개'], parking: i['주차'] } : null, card: await cardOut(db, t['접수번호'], true), found: await foundOut(db, t['접수번호'], true), page: a };
 }
 
@@ -45,6 +48,7 @@ export async function page(db, d) {
 export async function openPages(db) {
   const r = await db.prepare(`SELECT t."결과물링크" AS url, t."완료일" AS done FROM tasks t LEFT JOIN apply a ON a."접수번호" = t."접수번호" LEFT JOIN consents c ON c."접수번호" = t."접수번호"
     WHERE t.${CARD} AND t."단계" = '넘김 완료' AND instr(t."결과물링크", '/store/') > 0 AND COALESCE(a."상태", '') <> '해지'
+    AND instr(',' || replace(COALESCE((SELECT v FROM meta WHERE k = 'teststores'), ''), ' ', '') || ',', ',' || t."접수번호" || ',') = 0
     AND (NOT EXISTS (SELECT 1 FROM meta WHERE k = 'pubgate' AND v = '1') OR COALESCE(c."공개동의", '') <> '') ORDER BY t.seq`).all();
   return { ok: true, pages: r.results };
 }

@@ -6,7 +6,7 @@ import { gas, later, flush, backup, importAll, compare } from './files.js';
 import { login, pinSet, pinPut, loginWays, kakaoLogin, smsSend, smsCheck, loginOf } from './login.js';
 import { foundOut, foundOk, foundSet, foundFromKakao } from './found.js';
 import { card, cardOut, exposeOut, exposeAdd } from './cards.js';
-import { mapGet, mapSave, mapUpdate, upGet, up, upOf } from './maps.js';
+import { mapGet, mapSave, mapUpdate, mapAsks, upGet, up, upOf } from './maps.js';
 import { firstMonday, planOut, consentOut, changesOut, weeklyOut, consent, changeAnswer, planSet, changeAdd, changeUpdate, reportMake, reportSave, reportSend, reportList } from './plan.js';
 const STATES = ['새 신청', '연락 완료', '체험 중', '유료', '보류', '해지'];
 const CARD = '내 가게 카드', KINDS = [CARD, '기본 홈페이지', '지도 3곳 맞추기', '주간 리포트', '홈페이지 업그레이드', '쇼츠', '블로그', '기타'];
@@ -171,7 +171,7 @@ const open = {
       reqs: reqs.map(r => pick(r, ['받은시각', '경로', '내용', '상태', '처리메모'])), pays: pays.map(r => pick(r, ['결제예정일', '합계', '상태'])),
       upgrade: { need: all.some(r => /내 도메인|업그레이드/.test(r['부가서비스'])) || tasks.some(t => t['종류'] === '홈페이지 업그레이드'), sentAt: u ? u['보낸시각'] : '' },
       card: await cardOut(db, id), found: await foundOut(db, id), expose: await exposeOut(db, id),
-      asks: asksOf(tasks, reqs, pui ? await planOut(db, a, day()) : null), planUi: pui,
+      asks: asksOf(tasks, reqs, pui ? await planOut(db, a, day()) : null, await mapAsks(db, id)), planUi: pui,
       plan: await planOut(db, a, day()), firstReport: a['체험시작일'] ? firstMonday(a['체험시작일']) : '',
       // 이번 주(지난 7일)에 끝낸 일과 하고 있는 일. 가게나와 안의 일 이름만
       week: tasks.filter(t => t['완료일'] >= day(-7) || (!t['완료일'] && ['만드는 중', '자료 받는 중', '사장님 확인'].includes(t['단계']))).slice(-5)
@@ -241,11 +241,12 @@ async function cardAny(db, d, env) { const a = await byKey(db, d.k); return a ? 
 async function upAny(db, d, env) { const a = await byKey(db, d.k); return a ? up(db, a, d, { env, now, throttle, taskAdd }) : err(LINK); }
 
 // 사장님께 여쭌 일: '사장님 확인' 단계 작업 + 이번 주 사장님 할 일. 답을 보낸 것은 replied
-function asksOf(tasks, reqs, plan) {
-  const done = ref => reqs.find(r => r['경로'] === '사장님 답변' && (String(r['내용']).startsWith('[' + ref + ' ') || String(r['내용']).startsWith('[' + ref + ']')));
+function asksOf(tasks, reqs, plan, maps = []) {
+  const done = (ref, at = '') => reqs.find(r => r['경로'] === '사장님 답변' && String(r['받은시각']) >= at && (String(r['내용']).startsWith('[' + ref + ' ') || String(r['내용']).startsWith('[' + ref + ']')));
   const L = tasks.filter(t => !t['완료일'] && t['단계'] === '사장님 확인').map(t => ({ ref: t['작업번호'], t: t['제목'] || t['종류'], sub: '가게나와가 여쭌 일', kind: /인증번호/.test(t['제목'] || '') ? 'code' : '' })); // 작업 메모는 안쪽 기록이라 보이지 않음
   if (plan && plan.now && plan.now.owner) L.push({ ref: 'W' + plan.now.n, t: plan.now.owner, sub: plan.now.n + '주차 사장님 할 일' });
-  return L.map(x => { const r = done(x.ref); return { ...x, replied: r ? r['받은시각'] : '' }; });
+  L.unshift(...maps.map(m => ({ ref: m.ref, t: m.t, sub: m.lead, how: m.how, at: m.at, kind: m.ref === 'MN-ready' ? 'code' : '' }))); // 지도 인증 안내
+  return L.map(({ at, ...x }) => { const r = done(x.ref, at); return { ...x, replied: r ? r['받은시각'] : '' }; });
 }
 // 답이 오면 Claude 예약 작업을 바로 시작 (대표 '반영해' 2026-12-25). CLAUDE_FIRE_URL·CLAUDE_FIRE_TOKEN(서버 비밀값)이 있을 때만.
 // 성함·휴대폰 번호는 보내지 않음. 실패해도 답 저장은 그대로(대표 메일이 함께 감)
@@ -286,10 +287,12 @@ const secured = {
   homeUpdate,
   // 인증번호 꺼내기: 한 번 보면 지움
   async codeTake(db, d) {
+    const store = s(d.store, 30); // 지도 할 일 번호(MN-ready)는 가게마다 같아서 접수번호가 있어야 함
+    if (!/^T-/.test(String(d.id)) && !store) return err('접수번호가 필요해요');
     await db.prepare('DELETE FROM codes WHERE exp < ?').bind(Date.now()).run();
-    const r = await db.prepare('SELECT * FROM codes WHERE "작업번호" = ? ORDER BY seq DESC LIMIT 1').bind(String(d.id)).first();
+    const r = await db.prepare('SELECT * FROM codes WHERE "작업번호" = ?1 AND (?2 = \'\' OR "접수번호" = ?2) ORDER BY seq DESC LIMIT 1').bind(String(d.id), store).first();
     if (!r) return err('받은 번호가 없거나 10분이 지났어요');
-    await db.prepare('DELETE FROM codes WHERE "작업번호" = ?').bind(String(d.id)).run();
+    await db.prepare('DELETE FROM codes WHERE "작업번호" = ? AND "접수번호" = ?').bind(String(d.id), r['접수번호']).run();
     return { ok: true, code: r['번호'] };
   },
   foundSet: (db, d) => foundSet(db, d.fields || {}, now()),
@@ -344,7 +347,7 @@ const secured = {
     const r = await db.prepare('UPDATE notes SET "처리" = ? WHERE "번호" = ?').bind(d.done ? '반영 ' + now() : '', String(d.id)).run();
     return r.meta.changes ? { ok: true } : err('그 번호가 없어요');
   },
-  mapList: async db => ({ ok: true, maps: rows(await db.prepare('SELECT * FROM maps ORDER BY seq').all()) }),
+  mapList: async db => ({ ok: true, ask: true, maps: rows(await db.prepare('SELECT * FROM maps ORDER BY seq').all()) }),
   mapUpdate: (db, d) => mapUpdate(db, d, now),
   // 옮기기(moveIn): 시트 자료를 가져와 비교하고 똑같을 때만 새 서버를 켬. 되돌리기(moveBack): 시트에 백업한 뒤 Apps Script로 돌아감
   async moveIn(db, d, env) {
