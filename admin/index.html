@@ -302,7 +302,7 @@ function addReq(f){
  toast('요청을 기록했어요');
 }
 function setReq(id,fields){
- const q=D.reqs.find(x=>x.번호===id);if(q){Object.assign(q,fields);if(!fields.상태&&q.상태==='새 요청'){q.상태='처리 중';toast('손대기 시작해서 처리 중으로 바꿨어요')}}draw(); // 서버도 같은 규칙(작업 시작 = 처리 중)
+ const q=D.reqs.find(x=>x.번호===id);if(q){Object.assign(q,fields);if(!fields.상태&&fields.처리메모&&q.상태==='새 요청'){q.상태='처리 중';toast('손대기 시작해서 처리 중으로 바꿨어요')}}draw(); // 서버도 같은 규칙(작업 시작 = 처리 중)
  bg('요청 '+id,{action:'reqUpdate',id,fields},true);
 }
 
@@ -444,7 +444,7 @@ function vTasks(){
 function vReqs(){
  const f=F.reqs;
  let L=D.reqs.map(x=>({src:'req',id:x.번호,t:x.받은시각,a:store(x.접수번호),name:x.가게이름,from:x.경로,text:x.내용,st:/^사장님이 취소/.test(x.처리메모||'')?'취소됨':x.상태,memo:x.처리메모}))
-  .concat(D.notes.map(n=>{const a=D.apply.find(y=>y.휴대폰===n.휴대폰);return {src:'note',id:n.번호,t:n.받은시각,a,name:n.가게이름||(a&&a.가게이름)||'',from:'사장님 페이지·채팅',text:n.문구+(n.사진?' (사진 '+String(n.사진).split('\n').length+'장)':''),st:/^사장님 취소/.test(n.처리||'')?'취소됨':n.처리?'완료':'새 요청',memo:n.처리,photos:n.사진}}));
+  .concat(D.notes.map(n=>{const a=D.apply.find(y=>y.휴대폰===n.휴대폰);return {src:'note',id:n.번호,t:n.받은시각,a,name:n.가게이름||(a&&a.가게이름)||'',from:'사장님 페이지·채팅',text:n.문구+(n.사진?' (사진 '+String(n.사진).split('\n').length+'장)':''),st:/^사장님 취소/.test(n.처리||'')?'취소됨':/^처리 중/.test(n.처리||'')?'처리 중':n.처리?'완료':'새 요청',memo:n.처리,photos:n.사진}}));
  const KINDS=[...new Set(L.map(x=>x.from).filter(Boolean))].sort(),STS=[...new Map(L.filter(x=>x.a).map(x=>[x.a.접수번호,x.a.가게이름])).entries()].sort((a,b)=>a[1]<b[1]?-1:1);
  if(f.kind)L=L.filter(x=>x.from===f.kind);if(f.store)L=L.filter(x=>x.a&&x.a.접수번호===f.store);
  const done=x=>x.st==='완료'||x.st==='취소됨',cnt=s=>s==='안 끝난 것'?L.filter(x=>!done(x)).length:s==='전체'?L.length:L.filter(x=>x.st===s).length;
@@ -454,7 +454,7 @@ function vReqs(){
  $('view').innerHTML=`<div class="box"><h3>받은 요청 기록하기</h3><div class="cost"><input list="storelist" id="rs" placeholder="가게 이름 입력해서 고르기" style="width:260px" aria-label="가게"><select id="rf" aria-label="받은 곳">${RFROM.map(x=>`<option>${x}</option>`).join('')}</select><input id="rt" placeholder="요청 내용 (카톡 내용을 그대로 붙여 넣어도 돼요)" style="flex:1;min-width:240px" aria-label="요청 내용"><button class="btn p" type="button" id="radd">기록</button></div>
   <p class="small">카톡으로 받은 요청은 여기에 붙여 넣어 기록해요. 자동으로 들어오게 하는 방법은 아래 안내를 봐 주세요. 사장님 페이지(현황 링크)와 사이트 채팅으로 받은 요청·사진은 자동으로 이 목록에 들어와요.</p></div>
  <div class="tool">${['안 끝난 것','새 요청','답변 대기','처리 중','완료','취소됨','전체'].map(s=>`<button type="button" class="btn ${f.st===s?'p':''}" data-rq="${s}">${s==='새 요청'?'접수':s==='완료'?'처리 완료':s} ${cnt(s)}</button>`).join('')}<select id="rqk" aria-label="종류"><option value="">종류 전체</option>${KINDS.map(k=>`<option ${f.kind===k?'selected':''}>${esc(k)}</option>`).join('')}</select><select id="rqs" aria-label="가게"><option value="">가게 전체</option>${STS.map(([id,n])=>`<option value="${esc(id)}" ${f.store===id?'selected':''}>${esc(n)}</option>`).join('')}</select><input type="search" id="rqq" placeholder="가게·내용 찾기" value="${esc(f.q)}"><span class="n">${L.length}건</span></div>
- <div class="wrap"><table><thead><tr><th>받은 때</th><th>가게</th><th>받은 곳</th><th>내용</th><th>상태</th><th>처리 메모 <span class="small">(사장님께도 보여요)</span></th><th></th></tr></thead><tbody>${L.map(x=>`<tr><td>${esc(x.t)}</td><td>${x.a?sl(x.a.접수번호,x.a.가게이름):esc(x.name)}</td><td>${esc(x.from)}</td><td class="w">${esc(x.text)}${x.photos?' '+String(x.photos).split('\n').map((u,i)=>/^https:\/\//.test(u)?`<a class="l" href="${esc(u)}" target="_blank" rel="noopener">사진${i+1}</a>`:'').join(' '):''}</td><td><span class="tag" data-s="${esc(x.st)}">${esc(RLBL(x.st))}</span></td><td>${x.src==='req'?`<input data-rmemo="${esc(x.id)}" value="${esc(x.memo)}" style="width:180px" aria-label="처리 메모 (사장님께도 보여요)" placeholder="사장님께도 보여요">`:esc(x.memo)}</td><td>${x.src==='req'?RSTATES.filter(s=>s!==x.st).map(s=>`<button class="btn ${s==='완료'?'p':''}" type="button" data-rst="${esc(x.id)}|${s}">${RLBL(s)}</button>`).join(' '):`<button class="btn" type="button" data-nd="${esc(x.id)}" data-v="${x.st==='완료'?'':'1'}">${x.st==='완료'?'반영 취소':'반영함'}</button>`}</td></tr>`).join('')||'<tr><td colspan="7" class="small">없어요.</td></tr>'}</tbody></table></div>
+ <div class="wrap"><table><thead><tr><th>받은 때</th><th>가게</th><th>받은 곳</th><th>내용</th><th>상태</th><th>처리 메모 <span class="small">(사장님께도 보여요)</span></th><th></th></tr></thead><tbody>${L.map(x=>`<tr><td>${esc(x.t)}</td><td>${x.a?sl(x.a.접수번호,x.a.가게이름):esc(x.name)}</td><td>${esc(x.from)}</td><td class="w">${esc(x.text)}${x.photos?' '+String(x.photos).split('\n').map((u,i)=>/^https:\/\//.test(u)?`<a class="l" href="${esc(u)}" target="_blank" rel="noopener">사진${i+1}</a>`:'').join(' '):''}</td><td><span class="tag" data-s="${esc(x.st)}">${esc(RLBL(x.st))}</span></td><td>${x.src==='req'?`<input data-rmemo="${esc(x.id)}" value="${esc(x.memo)}" style="width:180px" aria-label="처리 메모 (사장님께도 보여요)" placeholder="사장님께도 보여요">`:esc(x.memo)}</td><td>${x.src==='req'?RSTATES.filter(s=>s!==x.st).map(s=>`<button class="btn ${s==='완료'?'p':''}" type="button" data-rst="${esc(x.id)}|${s}">${RLBL(s)}</button>`).join(' '):`${x.st==='새 요청'?`<button class="btn" type="button" data-nstart="${esc(x.id)}">처리 중</button> `:''}<button class="btn" type="button" data-nd="${esc(x.id)}" data-v="${x.st==='완료'?'':'1'}">${x.st==='완료'?'반영 취소':'반영함'}</button>`}</td></tr>`).join('')||'<tr><td colspan="7" class="small">없어요.</td></tr>'}</tbody></table></div>
  <div class="box" style="margin-top:10px"><h3>카톡 요청이 자동으로 들어오게 하려면</h3><p>사장님이 <b>가게나와 카카오톡 채널</b>로 보낸 말은 카카오 챗봇(오픈빌더)을 채널에 연결하고, 받은 말을 이 관리자 서버로 보내는 작은 서버를 두면 자동으로 이 목록에 들어올 수 있어요. 채널 개설, 챗봇 승인, 상시 켜 둔 서버(내일 연결하실 윈도우 컴퓨터 또는 무료 클라우드)가 필요하고, 쓸 수 있는 조건과 비용은 확인 후 따로 알려 드릴게요. 대표님 개인 카톡으로 받은 말은 자동으로 가져올 방법이 없어서 위 칸에 붙여 넣어 기록해요.</p></div>`;
 }
 function vSent(){
@@ -647,6 +647,7 @@ document.addEventListener('click',async e=>{
  if(b=g('[data-hand]'))return handoff([D.tasks.find(t=>t.작업번호===b.dataset.hand)]);
  if(b=g('[data-rst]')){const [id,s]=b.dataset.rst.split('|');await setReq(id,{상태:s});return toast('요청 → '+s)}
  if(b=g('[data-cpsent]')){const x=D.sent.find(s=>s.번호===b.dataset.cpsent);toast(await copy(x.내용)?'복사했어요':'복사가 막혔어요');return}
+ if(b=g('[data-nstart]')){const n=D.notes.find(y=>y.번호===b.dataset.nstart);if(n)n.처리='처리 중 '+nowT();draw();bg('사장님 요청 '+b.dataset.nstart,{action:'reqStart',id:b.dataset.nstart});return}
  if(b=g('[data-nd]')){const n=D.notes.find(y=>y.번호===b.dataset.nd);if(n)n.처리=b.dataset.v?'반영 '+today():'';draw();bg('사장님 요청 '+b.dataset.nd,{action:'noteDone',id:b.dataset.nd,done:!!b.dataset.v},true);return}
  if(e.target.id==='weekly')return weekly();
  if(e.target.id==='bapply'){const s=$('bs').value;await setTasks([...F.tasks.chk],{단계:s,완료일:s==='넘김 완료'?today():''});F.tasks.chk.clear();return draw()}

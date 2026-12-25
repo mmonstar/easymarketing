@@ -271,7 +271,7 @@ const open = {
       : /^[A-Za-z0-9-]{2,30}$/.test(ref) && !/^[RN]-\d+$/.test(ref)); // 그 밖은 가게나와가 여쭌 일(작업·계획·지도 번호): 이 가게 링크로만 들어오므로 번호 모양만 봄
     if (!ok) return err('그 요청을 찾지 못했어요');
     const mail = (t, b) => later(db, 'mail', { subject: t + ': ' + a['가게이름'] + ' (' + ref + ')', body: b });
-    const st = r ? r['상태'] : n ? (n['처리'] ? '완료' : '새 요청') : '완료';
+    const st = r ? r['상태'] : n ? (!n['처리'] ? '새 요청' : /^처리 중/.test(n['처리']) ? '처리 중' : '완료') : '완료';
     // 취소는 접수·답변 대기에서만 (대표 2026-12-25 "취소는 접수중 답변대기만 가능")
     if (cancel && st !== '새 요청' && st !== '답변 대기') return err('처리 중이거나 끝난 요청은 취소할 수 없어요. 바꿀 내용을 적어 주세요');
     if (r && st === '답변 대기') { // 사장님 답 → 원래 요청에 붙이고 다시 처리 중
@@ -451,12 +451,14 @@ const secured = {
   // 작업 시작 = 자동 '처리 중' (대표 2026-12-25 "접수중일때 너가 작업을 시작하면 바로 자동으로 처리중으로 바꿔"): 접수(새 요청)에 메모를 적는 등 상태 없이 손대면 처리 중으로. 이 뒤의 사장님 수정은 새 수정 요청이 됨
   async reqUpdate(db, d) {
     const f = { ...(d.fields || {}) };
-    if (!f['상태']) { const r = await db.prepare('SELECT "상태" FROM reqs WHERE "번호" = ?').bind(String(d.id)).first(); if (r && r['상태'] === '새 요청') f['상태'] = '처리 중'; }
+    if (!f['상태'] && s(f['처리메모'], 1000)) { const r = await db.prepare('SELECT "상태" FROM reqs WHERE "번호" = ?').bind(String(d.id)).first(); if (r && r['상태'] === '새 요청') f['상태'] = '처리 중'; }
     return rowUpdate(db, 'reqs', '번호', ['상태', '처리메모', '접수번호', '가게이름'], { 상태: REQ_STATES }, { ...d, fields: f });
   },
   // 서비스팀(Claude)이 요청을 맡을 때 부름: 접수일 때만 처리 중으로 바꾸고, 이미 처리 중·완료면 그대로
   async reqStart(db, d) {
-    const r = await db.prepare('UPDATE reqs SET "상태" = \'처리 중\', "최근수정" = ? WHERE "번호" = ? AND "상태" = \'새 요청\'').bind(now(), String(d.id)).run();
+    const id = String(d.id);
+    const r = /^N-\d+$/.test(id) ? await db.prepare('UPDATE notes SET "처리" = ? WHERE "번호" = ? AND ("처리" IS NULL OR "처리" = \'\')').bind('처리 중 ' + now(), id).run() // 사장님 글·사진: '처리 중 시각'을 적어 시작 표시
+      : await db.prepare('UPDATE reqs SET "상태" = \'처리 중\', "최근수정" = ? WHERE "번호" = ? AND "상태" = \'새 요청\'').bind(now(), id).run();
     return { ok: true, started: !!r.meta.changes };
   },
   async payAdd(db, d) {
