@@ -302,7 +302,7 @@ function addReq(f){
  toast('요청을 기록했어요');
 }
 function setReq(id,fields){
- const q=D.reqs.find(x=>x.번호===id);if(q)Object.assign(q,fields);draw();
+ const q=D.reqs.find(x=>x.번호===id);if(q){Object.assign(q,fields);if(!fields.상태&&q.상태==='새 요청'){q.상태='처리 중';toast('손대기 시작해서 처리 중으로 바꿨어요')}}draw(); // 서버도 같은 규칙(작업 시작 = 처리 중)
  bg('요청 '+id,{action:'reqUpdate',id,fields},true);
 }
 

@@ -40,4 +40,13 @@ assert.equal(sql.prepare(`SELECT "내용" FROM reqs WHERE "경로" = '수정 요
 r = await own({ action: 'reqFix', ref: 'R-0003', kind: '바꾸기', text: '바꿔 줘' }); assert.ok(!r.ok);
 r = await own({ action: 'reqFix', ref: 'R-0002', kind: '바꾸기', text: '' }); assert.ok(!r.ok);
 assert.equal(row('R-0003')['내용'], '남의 요청');
+// 작업 시작 = 자동 처리 중: 접수 요청에 메모만 적어도 처리 중, 서비스팀 reqStart도 처리 중(접수일 때만)
+sql.exec(`INSERT INTO reqs("번호","받은시각","접수번호","가게이름","경로","내용","상태") VALUES('R-0101','2026-12-25 10:00','GN-T-1','시험떡집','카톡','A','새 요청'),('R-0102','2026-12-25 10:00','GN-T-1','시험떡집','카톡','B','새 요청'),('R-0103','2026-12-25 10:00','GN-T-1','시험떡집','카톡','C','완료')`);
+r = await call({ action: 'reqUpdate', id: 'R-0101', fields: { 처리메모: '보는 중' } }); assert.ok(r.ok, JSON.stringify(r)); assert.equal(row('R-0101')['상태'], '처리 중');
+Object.assign(env, { BOT_KEY: 'bot-1' });
+const bot = d => api(JSON.stringify({ key: 'bot-1', ...d }), env, ctx);
+r = await bot({ action: 'reqStart', id: 'R-0102' }); assert.ok(r.ok && r.started); assert.equal(row('R-0102')['상태'], '처리 중');
+r = await bot({ action: 'reqStart', id: 'R-0103' }); assert.ok(r.ok && !r.started); assert.equal(row('R-0103')['상태'], '완료');
+// 처리 중이 된 뒤 사장님 수정은 새 수정 요청
+r = await own({ action: 'reqFix', ref: 'R-0102', kind: '바꾸기', text: 'B2로' }); assert.equal(r.mode, 'after'); assert.equal(row('R-0102')['내용'], 'B');
 await settle(); console.log('모두 통과');
