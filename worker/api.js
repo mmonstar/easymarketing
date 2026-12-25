@@ -597,7 +597,11 @@ export async function api(raw, env, ctx, auth = '') {
   let d; try { d = JSON.parse(raw); } catch (e) { return err('형식 오류'); }
   if (!d || typeof d !== 'object') return err('형식 오류');
   // Claude 전용 열쇠는 머리글(Authorization: Bearer)로도 받음: 열쇠를 Claude 설정의 '네트워크 비밀값'에 두면 Claude도 값을 볼 수 없음. 관리자 비밀번호는 머리글로 받지 않음
-  if (d.key === undefined && env.BOT_KEY && auth === 'Bearer ' + env.BOT_KEY) d.key = env.BOT_KEY;
+  if (d.key === undefined && env.BOT_KEY && auth) {
+    const v = auth.replace(/^(\s*Bearer\b\s*)+/i, '').trim(); // 붙여 넣을 때 빈칸이나 Bearer가 빠지거나 겹쳐도 열쇠가 같으면 받음
+    if (v === env.BOT_KEY) d.key = env.BOT_KEY;
+    else console.log('Claude 열쇠가 다름: 길이', v.length, '(맞는 길이 ' + env.BOT_KEY.length + ')', /^[0-9a-f]*$/.test(v) ? '글자 종류 맞음' : '다른 글자 섞임'); // 값은 남기지 않음
+  }
   if (!Object.hasOwn(MOVE, d.action) && !await isLive(env).catch(() => false)) {
     const r = await fetch(env.FILES_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: raw });
     return r.json().catch(() => err('서버 오류'));
