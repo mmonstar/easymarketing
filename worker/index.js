@@ -91,10 +91,22 @@ async function openPages(env, ctx) {
 // 저장된 주소가 옛 주소여도 지금 쓰는 주소로 알림
 const at = (u, env) => home(env) + u.slice(u.indexOf('/store/'));
 const text = (s, type) => new Response(s, { headers: { 'Content-Type': type + '; charset=utf-8', 'Cache-Control': 'public, max-age=3600' } });
+const PAGES = ['/', '/how/', '/pricing/', '/plus/']; // 가게나와 소개 화면. 검색에 나올 화면만 적음
+const wrap = s => text('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + s + '</urlset>\n', 'application/xml');
+const own = env => PAGES.map(p => '<url><loc>' + home(env) + p + '</loc></url>\n').join('');
+// 공개한 가게 주소는 서버가 알고 있어서 받아다 뒤에 붙임. 서버가 멈춰도 소개 화면 주소는 나감
+async function edgeSitemap(env) {
+  let s = '';
+  try {
+    const r = await fetch(env.BACKEND + '/sitemap.xml', { signal: AbortSignal.timeout(10000) });
+    if (r.ok) s = ((await r.text()).match(/<url>.*?<\/url>/gs) || []).filter(u => u.includes('/store/')).map(u => u + '\n').join('');
+  } catch (e) { console.error('사이트맵', String(e)); }
+  return wrap(own(env) + s);
+}
 async function sitemap(env, ctx) {
   try {
     const L = await openPages(env, ctx);
-    return text('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + L.map(p => '<url><loc>' + at(p.url, env) + '</loc>' + (/^\d{4}-\d\d-\d\d$/.test(p.done) ? '<lastmod>' + p.done + '</lastmod>' : '') + '</url>\n').join('') + '</urlset>\n', 'application/xml');
+    return wrap(own(env) + L.map(p => '<url><loc>' + at(p.url, env) + '</loc>' + (/^\d{4}-\d\d-\d\d$/.test(p.done) ? '<lastmod>' + p.done + '</lastmod>' : '') + '</url>\n').join(''));
   } catch (e) { return new Response('', { status: 503 }); }
 }
 async function ping(now, env, ctx) {
@@ -136,7 +148,7 @@ async function backend(request, env, ctx, url) {
     return new Response('잠깐 연결이 안 돼요. 잠시 뒤 다시 열어 주세요', { status: 503, headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store', 'Retry-After': '60' } });
   }
 }
-const FAR = p => /^\/(api|api\/tmap|kakao|sitemap\.xml)$/.test(p);
+const FAR = p => /^\/(api|api\/tmap|kakao)$/.test(p);
 
 export default {
   // 5분마다: 못 보낸 메일·파일을 다시 보내고 시트에 백업. 하루 한 번(밤 10시): 새로 공개한 홈페이지를 검색 사이트에 알림
@@ -145,6 +157,7 @@ export default {
     const url = new URL(request.url);
     if ((OLD.includes(url.hostname) || (url.hostname === 'gagenawa.co.kr' && url.protocol === 'http:')) && /^(GET|HEAD)$/.test(request.method) && !/^\/(api|kakao|assets)(\/|$)/.test(url.pathname)) return move(url);
     if (url.pathname.startsWith('/assets/video/')) return video(request, env);
+    if (env.BACKEND && url.pathname === '/sitemap.xml') return edgeSitemap(env);
     if (env.BACKEND && FAR(url.pathname)) return backend(request, env, ctx, url);
     if (url.pathname === '/api/tmap') return tmap(request, env, ctx);
     if (url.pathname === '/api') return json(request.method === 'POST' ? await api(await request.text(), env, ctx) : { ok: true, service: '가게나와 접수' });
