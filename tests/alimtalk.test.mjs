@@ -10,7 +10,8 @@ class St { constructor(q, a = []) { this.q = q; this.a = a; } bind(...a) { retur
   x() { const s = sql.prepare(this.q); if (s.columns().length) return { results: s.all(...this.a).map(r => ({ ...r })), meta: { changes: 0 } }; return { results: [], meta: { changes: Number(s.run(...this.a).changes) } }; }
   async all() { return this.x(); } async run() { return this.x(); } async first() { return this.x().results[0] ?? null; } }
 const DB = { prepare: q => new St(q), async batch(L) { sql.exec('BEGIN'); try { const r = L.map(s => s.x()); sql.exec('COMMIT'); return r; } catch (e) { sql.exec('ROLLBACK'); throw e; } } };
-const env = { DB, ADMIN_KEY: 'admin-test' }, ctx = { waitUntil() {} };
+const env = { DB, ADMIN_KEY: 'admin-test' }, bg = [], ctx = { waitUntil(p) { bg.push(p); } };
+const settle = async () => { while (bg.length) await bg.shift(); };
 const call = d => api(JSON.stringify(d), env, ctx);
 let sent = [], list = {}; globalThis.fetch = async (u, o) => { if (String(u).includes('/messages/v4/list')) return new Response(JSON.stringify({ messageList: list }), { status: 200 }); sent.push({ u, o }); return new Response(JSON.stringify(mode === 'fail' ? { failedMessageList: [{ statusCode: '3104', statusMessage: '템플릿 불일치' }], groupInfo: {} } : { failedMessageList: [], groupInfo: { groupId: 'G1' } }), { status: 200 }); };
 let mode = 'ok';
@@ -86,4 +87,28 @@ const before = sent.length;
 assert.ok((await alimSend(env, { ...base, a: { 접수번호: 'Z2', 가게이름: 'a', 상태: '체험 중', 휴대폰: '01011112222', 현황키: 'aaaaaaaaaaaa' }, ref: 'q' })).held);
 assert.equal(sent.length, before);
 assert.ok(!JSON.stringify(sql.prepare('SELECT * FROM alimtalk').all()).includes('0101111'));
+// 9) 자동 자리: 5번(확인 필요)은 할 일이 생기면 한 번만, 시험 가게에는 안 보냄, 카드 작업은 5번에서 뺌
+sql.exec(`DELETE FROM meta WHERE k = 'at_day'; UPDATE meta SET v = '{"weekly":"KA01TPWEEKLY01","ask":"KA01TPASK0001","card":"KA01TPCARD001","made":"KA01TPMADE001"}' WHERE k = 'at_tpl';
+INSERT INTO tasks("작업번호","접수번호","가게이름","종류","제목","단계","마감일") VALUES('T-0009','GN-T-1','두번째방앗간','지도 3곳 맞추기','네이버 지도 본인 확인','할 일','2027-01-15'), ('T-0010','GN-T-1','두번째방앗간','내 가게 카드','','사장님 확인','');`);
+await settle(); let n0 = sent.length;
+await call({ action: 'taskUpdate', key: 'admin-test', id: 'T-0009', fields: { 단계: '사장님 확인' } }); await settle();
+assert.equal(sent.length, n0 + 1, '5번 한 건');
+const v5 = JSON.parse(sent.at(-1).o.body).messages[0].kakaoOptions;
+assert.equal(v5.templateId, 'KA01TPASK0001'); assert.equal(v5.variables['#{할일}'], '네이버 지도 본인 확인'); assert.equal(v5.variables['#{기한}'], '1월 15일까지');
+await call({ action: 'taskUpdate', key: 'admin-test', id: 'T-0009', fields: { 메모: 'x' } }); await settle();
+assert.equal(sent.length, n0 + 1, '같은 할 일은 다시 안 감');
+// 시험 가게: 5번 안 감, 3번(카드)은 (시험)을 붙여 감
+sql.exec(`INSERT INTO meta(k,v) VALUES('teststores','GN-T-1'); UPDATE tasks SET "단계" = '할 일' WHERE "작업번호" = 'T-0009'; DELETE FROM alimtalk WHERE "종류" = 'ask'`);
+await call({ action: 'taskUpdate', key: 'admin-test', id: 'T-0009', fields: { 단계: '사장님 확인' } }); await settle();
+assert.equal(sent.length, n0 + 1, '시험 가게에 5번');
+sql.exec(`INSERT INTO homes("접수번호","전화","영업시간") VALUES('GN-T-1','031-000-0000','매일 09:00~19:00'); UPDATE apply SET "대표상품" = '참기름, 들기름'`);
+await call({ action: 'sentAdd', key: 'admin-test', fields: { 접수번호: 'GN-T-1', 가게이름: '두번째방앗간', 종류: '내 가게 카드 완성', 내용: '글' } }); await settle();
+const v3 = JSON.parse(sent.at(-1).o.body).messages[0].kakaoOptions;
+assert.equal(v3.templateId, 'KA01TPCARD001'); assert.ok(v3.variables['#{가게이름}'].startsWith('(시험)')); assert.equal(v3.variables['#{전화}'], '031-000-0000');
+// 8번: 홈페이지 작업 넘김 완료
+sql.exec(`INSERT INTO tasks("작업번호","접수번호","가게이름","종류","제목","단계") VALUES('T-0011','GN-T-1','두번째방앗간','홈페이지 업그레이드','','만드는 중')`);
+await call({ action: 'taskUpdate', key: 'admin-test', id: 'T-0011', fields: { 단계: '넘김 완료' } }); await settle();
+assert.equal(JSON.parse(sent.at(-1).o.body).messages[0].kakaoOptions.variables['#{서비스}'], '맞춤 홈페이지');
+// 템플릿 번호가 없는 종류(join 등)는 안 감
+const n1 = sent.length; await call({ action: 'noteDone', key: 'admin-test', id: 'N-0001', done: true }); await settle(); assert.equal(sent.length, n1);
 console.log('모두 통과');

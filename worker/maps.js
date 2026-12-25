@@ -130,5 +130,5 @@ export async function up(db, a, d, { env, now, throttle, taskAdd }) {
   const memo = String(t['메모'] || '').split(' / ').filter(m => m && !m.includes('고객 양식 받음')).concat('고객 양식 받음 ' + at.slice(0, 10) + (d.fee ? ' (요금 안내 확인)' : '')).join(' / ');
   await db.prepare('UPDATE tasks SET "메모" = ?, "최근수정" = ? WHERE "작업번호" = ?').bind(memo, at, t['작업번호']).run();
   await later(db, 'mail', { subject: '홈페이지 신청 ' + (again ? '고침' : '도착') + ': ' + a['가게이름'], body: id + '\n\n' + text + (x['폴더'] ? '\n\n사진 폴더: ' + x['폴더'] : '') });
-  return { ok: true, sentAt: at };
+  return { ok: true, sentAt: at, first: !again, store: id }; // first·store: 알림톡 7번(신청 접수)용
 }

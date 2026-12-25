@@ -1,10 +1,10 @@
 import { START_AT } from './store-page.js';
 import { stash, queue, photoGet } from './photos.js';
-import { alimProblems } from './alimtalk.js';
+import { alimProblems, alimOn, alimSend } from './alimtalk.js';
 // 가게나와 신청·관리 서버 (Cloudflare Workers + D1)
 // 구글 Apps Script Code.gs 버전 24와 같은 요청·응답 형식. 사진·메일·시트 백업은 files.js, 지도등록·업그레이드 양식은 maps.js.
 // 설정: ADMIN_KEY(비밀값), FILES_URL(Apps Script 주소), HOST(가게 홈페이지 주소)
-import { makePage, homeUpdate, page, openPages } from './pages.js';
+import { makePage, homeUpdate, page, openPages, isTest } from './pages.js';
 import { gas, later, flush, backup, importAll, compare } from './files.js';
 import { login, pinSet, pinPut, loginWays, kakaoLogin, smsSend, smsCheck, loginOf } from './login.js';
 import { foundOut, foundOk, foundSet, foundFromKakao } from './found.js';
@@ -378,10 +378,70 @@ const setLive = (db, v) => db.prepare("INSERT INTO meta (k, v) VALUES ('live', ?
 const MOVE = { moveIn: 1, moveBack: 1, compare: 1 };
 const READ = ['photoGet', 'codeTake', 'reportList', 'passSet', 'loginWays', 'cardGet', 'page', 'pages', 'status', 'list', 'mapGet', 'mapList', 'upGet', 'compare', 'moveIn', 'moveBack'];
 // 저장한 뒤 메일·파일 보내기는 뒤에서 하고, 시트 백업이 필요하다고 표시
-async function after(env, ctx, action, r) {
+// 알림톡 자동 발송 자리 (대표 12-25 문구 8종 '이대로 심사 준비'). 스위치·열쇠·템플릿 번호가 없으면 아무것도 안 함(alimOn).
+// 같은 안내는 alimtalk 표의 키로 한 번만. 시험 가게에는 5번(확인 필요)을 보내지 않음. 3번(카드 확인)과 겹치는 카드 작업은 5번에서 뺌
+const md = v => { const m = /^(\d{4})-(\d\d)-(\d\d)/.exec(String(v || '')); return m ? +m[2] + '월 ' + +m[3] + '일' : ''; };
+async function autoAlim(env, action, d, r) {
+  const db = env.DB, A = id => db.prepare('SELECT * FROM apply WHERE "접수번호" = ?').bind(String(id)).first();
+  const ins = f => insert(db, 'sent', '번호', 'S-', 5, { 보낸시각: now(), ...f });
+  const go = async (kind, a, vars, ref) => { if (!a || !await alimOn(env, kind)) return null; if (b.test) vars.가게이름 = '(시험) ' + a['가게이름']; return alimSend(env, { kind, a, vars: { 가게이름: a['가게이름'], ...vars }, ref, insertSent: ins }); };
+  const b = { test: false }, mark = async a => { b.test = !!a && await isTest(db, a['접수번호']); return a; };
+  // 1 가입 완료
+  if (action === 'apply' && d.source === '가입' && r.id) { const a = await mark(await A(r.id)); return go('join', a, { 완료예정: md(day(1)) + ' 오후 6시' }, 'join'); }
+  // 2 첫 점검 결과 (그 가게의 첫 노출 점검 기록일 때)
+  if (action === 'exposeAdd') {
+    const f = d.fields || {}, a = await mark(await A(f['접수번호'])); if (!a) return;
+    const n = (await db.prepare('SELECT count(*) AS n FROM exposes WHERE "접수번호" = ?').bind(a['접수번호']).first()).n; if (n !== 1) return;
+    const ok = ['카카오맵', '네이버', '구글', '티맵'].filter(k => f[k] === '나와요').length;
+    return go('first', a, { 나온수: f['AI'] === '' || f['AI'] == null ? '' : +f['AI'], 맞는수: ok, 다음할일: ok < 4 ? '지도 ' + (4 - ok) + '곳 바로잡기' : '카드 소개 다듬기' }, 'first');
+  }
+  // 3 카드 확인 부탁 (관리페이지에서 '내 가게 카드 완성'을 보낼 때)
+  if (action === 'sentAdd' && (d.fields || {})['종류'] === '내 가게 카드 완성') {
+    const a = await mark(await A(d.fields['접수번호'])); if (!a) return;
+    const c = await cardOut(db, a['접수번호']) || {}, h = await db.prepare('SELECT * FROM homes WHERE "접수번호" = ?').bind(a['접수번호']).first() || {};
+    const items = (c.items || []).map(i => i.n || i).filter(Boolean).join(', ') || a['대표상품'];
+    return go('card', a, { 영업시간: c.hours || h['영업시간'] || '', 전화: c.tel || h['전화'] || '', 대표상품: items }, 'card');
+  }
+  // 6 답변 처리 완료 (사장님이 보낸 사진·글, 사장님 답변 요청을 처리했을 때)
+  if (action === 'noteDone' && d.done) {
+    const n = await db.prepare('SELECT * FROM notes WHERE "번호" = ?').bind(String(d.id)).first(); if (!n) return;
+    const a = await mark(await db.prepare('SELECT * FROM apply WHERE "휴대폰" = ? ORDER BY seq DESC LIMIT 1').bind(n['휴대폰']).first());
+    const k = n['사진'] ? n['사진'].split('\n').length : 0;
+    return go('done', a, { 요청내용: n['문구'] || (k ? '사진 ' + k + '장' : ''), 처리결과: '반영했어요' }, 'note:' + n['번호']);
+  }
+  if (action === 'reqUpdate' && (d.fields || {})['상태'] === '완료') {
+    const q = await db.prepare('SELECT * FROM reqs WHERE "번호" = ?').bind(String(d.id)).first();
+    if (!q || !['사장님 답변', '카드 확인'].includes(q['경로'])) return;
+    const a = await mark(await A(q['접수번호']));
+    return go('done', a, { 요청내용: String(q['내용'] || '').replace(/^\[[^\]]*\]\s*/, ''), 처리결과: '처리했어요' }, 'req:' + q['번호']);
+  }
+  // 7 신청 접수 (홈페이지 만들기 신청을 처음 보낼 때)
+  if (action === 'upSave' && r.first) { const a = await mark(await A(r.store)); return go('apply', a, { 서비스: '맞춤 홈페이지', 다음안내: '몇 시간 뒤 시안을 보내 드려요' }, 'up'); }
+  // 8 신청하신 일 완성 (홈페이지·쇼츠 작업을 넘김 완료로)
+  if (action === 'taskUpdate' && (d.fields || {})['단계'] === '넘김 완료') {
+    const t = await db.prepare('SELECT * FROM tasks WHERE "작업번호" = ?').bind(String(d.id)).first();
+    const svc = t && ({ '홈페이지 업그레이드': '맞춤 홈페이지', '쇼츠': '가게 쇼츠' })[t['종류']]; if (!svc) return;
+    const a = await mark(await A(t['접수번호']));
+    return go('made', a, { 서비스: svc, 완성일: md(t['완료일'] || day()) }, 'made:' + t['작업번호']);
+  }
+  // 5 사장님 확인 필요: 할 일이 새로 생길 수 있는 저장 뒤에 그 가게의 할 일을 보고, 아직 안 보낸 것만
+  const sid = action === 'mapUpdate' ? d.id : ['taskUpdate', 'taskAdd'].includes(action) ? (d.fields || {})['접수번호'] || (d.id && ((await db.prepare('SELECT "접수번호" AS x FROM tasks WHERE "작업번호" = ?').bind(String(d.id)).first()) || {}).x) : '';
+  if (sid) {
+    const a = await mark(await A(sid)); if (!a || b.test || !await alimOn(env, 'ask')) return;
+    const tasks = rows(await db.prepare('SELECT * FROM tasks WHERE "접수번호" = ? ORDER BY seq').bind(a['접수번호']).all()).filter(t => t['종류'] !== CARD && t['종류'] !== '기본 홈페이지');
+    const reqs = rows(await db.prepare('SELECT * FROM reqs WHERE "접수번호" = ? ORDER BY seq').bind(a['접수번호']).all());
+    for (const x of asksOf(tasks, reqs, null, await mapAsks(db, a['접수번호']))) {
+      if (x.replied || /^W\d/.test(x.ref)) continue;
+      const t = tasks.find(y => y['작업번호'] === x.ref);
+      await go('ask', a, { 할일: x.t, 기한: t && t['마감일'] ? md(t['마감일']) + '까지' : '가능하실 때' }, 'ask:' + x.ref + ':' + (x.at || (t && t.seq) || ''));
+    }
+  }
+}
+async function after(env, ctx, action, r, d = {}) {
   if (!r.ok || READ.includes(action)) return r;
   await env.DB.prepare("INSERT INTO meta (k, v) VALUES ('dirty', ?1) ON CONFLICT(k) DO UPDATE SET v = ?1").bind(Date.now() + '-' + crypto.randomUUID()).run();
   ctx.waitUntil(flush(env));
+  ctx.waitUntil(autoAlim(env, action, d, r).catch(e => console.error('알림톡 자동', action, String(e))));
   return r;
 }
 // 옮기기 전(live가 아님)에는 받은 요청을 그대로 Apps Script로 넘기고, 옮긴 뒤에는 여기서 처리함
@@ -398,11 +458,11 @@ export async function api(raw, env, ctx) {
 export async function scheduled(env) { if (await isLive(env)) { await flush(env); await backup(env); } }
 async function handle(d, env, ctx) {
   try {
-    if (Object.hasOwn(open, d.action)) return await after(env, ctx, d.action, await open[d.action](env.DB, d, env));
+    if (Object.hasOwn(open, d.action)) return await after(env, ctx, d.action, await open[d.action](env.DB, d, env), d);
     if (Object.hasOwn(secured, d.action)) {
       const who = await admin(env, d.key, d.action);
       if (!who) return err('관리자 키가 맞지 않아요');
-      return await after(env, ctx, d.action, await secured[d.action](env.DB, { ...d, bot: who === 'bot' }, env));
+      return await after(env, ctx, d.action, await secured[d.action](env.DB, { ...d, bot: who === 'bot' }, env), d);
     }
     return err('알 수 없는 요청');
   } catch (e) { console.error(d.action, e); return err('서버 오류'); }
