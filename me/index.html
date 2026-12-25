@@ -466,11 +466,11 @@ function vGuide(){const g=GUIDE.find(x=>x.id===gsel)||GUIDE[0];
  <p class="muted" style="margin:0">그래도 어려우시면 ‘요청·사진’에 “전화 주세요”라고 남겨 주세요. 저희가 전화로 도와드려요.</p></div>`}
 const help=id=>`<button type="button" class="help" data-help="${id}">❓ 이 화면 쓰는 법 보기</button>`;
 function draw(){const r=R;if(VIEWS.indexOf(tab)<0)tab='home';
- if(!r.가입){$('tabs').innerHTML='';app.innerHTML=vJoin(r)+'<p class="foot">이 페이지 주소는 사장님만 아는 링크예요. 다른 사람에게 보내지 마세요.</p>';return bindJoin()}
+ if(!r.가입){$('tabs').innerHTML='';app.innerHTML=vJoin(r)+'<p class="foot">이 페이지 주소는 사장님만 아는 링크예요. 다른 사람에게 보내지 마세요.<br><a href="/privacy/" target="_blank" rel="noopener">개인정보처리방침</a></p>';return bindJoin()}
  const open=(r.reqs||[]).filter(x=>x.상태!=='완료').length+(r.notes||[]).filter(x=>!x.처리).length;
  const cur={card:'home',map:'home',more:'home',pay:'guide'}[tab]||tab;
  $('tabs').innerHTML='<div class="w" role="tablist">'+TABS.map(t=>`<button type="button" role="tab" aria-selected="${cur===t[0]}" data-go="${t[0]}">${t[1]}${t[0]==='req'&&open?'<b>'+open+'</b>':''}</button>`).join('')+'</div>';
- app.innerHTML=({home:vHome,report:vReport,req:vReq,map:vMap,pay:vPay,guide:vGuide,card:vCard,more:vMore})[tab](r)+KCARD+'<p class="foot">카톡으로 받은 내 가게 링크는 사장님만 쓰세요. 다른 사람에게 보내지 마세요. 전화번호는 이 화면에 나오지 않아요.</p>';
+ app.innerHTML=({home:vHome,report:vReport,req:vReq,map:vMap,pay:vPay,guide:vGuide,card:vCard,more:vMore})[tab](r)+KCARD+'<p class="foot">카톡으로 받은 내 가게 링크는 사장님만 쓰세요. 다른 사람에게 보내지 마세요. 전화번호는 이 화면에 나오지 않아요.<br><a href="/privacy/" target="_blank" rel="noopener">개인정보처리방침</a></p>';
  if(tab==='home')bindHome();if(tab==='req')bindForm();if(tab==='card')bindCard();if(tab==='more')bindMore();
 }
 function bindJoin(){const all=$('jall'),T=[...document.querySelectorAll('.jt')];

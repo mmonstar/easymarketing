@@ -124,7 +124,7 @@ done:()=>{const r=S.res||{};return `<div class="big">🎉</div><h1 class="center
  <p class="hint center" style="margin-top:12px">다음부터는 가게나와 첫 화면의 ‘내 가게 가기’를 누르면 바로 들어와요. 다른 휴대폰에서는 휴대폰 번호와 비밀번호 4자리로 들어와요.</p>`},
 blocked:()=>`${dots(2)}<h1>지금은 함께하기 어려워요</h1><div class="box">${esc(S.block)}</div><p class="hint">동네 독립 가게를 먼저 돕고 있어요. 나중에 열리면 알려 드릴게요.</p><button class="btn" type="button" data-step="find">다른 가게 등록하기</button>`
 };
-function render(){app.innerHTML=V[S.step]()+'<p class="foot">가게나와 · 엠몬스타</p>';const f=app.querySelector('input[type=text]');if(f&&!f.value&&S.step!=='done')f.focus({preventScroll:true})}
+function render(){app.innerHTML=V[S.step]()+'<p class="foot">가게나와 · (주)엠몬스타 · <a href="/privacy/" target="_blank" rel="noopener">개인정보처리방침</a></p>';const f=app.querySelector('input[type=text]');if(f&&!f.value&&S.step!=='done')f.focus({preventScroll:true})}
 function go(s){S.step=s;S.err={};render();scrollTo({top:0})}
 function blockOf(p){if(p.chain)return '카카오맵에 프랜차이즈 지점으로 나와요. 지금은 동네 독립 가게만 돕고 있어요.';const t=p.full+' '+p.name;for(const [re,m] of BLOCK)if(re.test(t)&&!/약국/.test(t))return m;return ''}
 // 고친 칸 바로 아래 오류 문구는 입력하면 지움
