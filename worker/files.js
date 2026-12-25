@@ -1,6 +1,7 @@
 // 드라이브 저장·알림 메일·구글 시트 백업은 기존 Apps Script의 'helper' 요청으로 맡김.
 // FILES_URL이 없으면(시험판) 실제로 보내지 않고 성공한 것처럼 답함
 import { sendPhoto, trashId, isLocal, sweep } from './photos.js';
+import { alimCheck } from './alimtalk.js';
 export async function gas(env, op, d) {
   if (!env.FILES_URL) return { ok: true, id: 'trial-' + crypto.randomUUID(), url: 'https://example.com/trial-photo', folder: 'https://example.com/trial-folder' };
   const r = await fetch(env.FILES_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ ...d, action: 'helper', op, key: env.ADMIN_KEY }) });
@@ -27,6 +28,7 @@ export async function flush(env) {
     } catch (e) { console.error('outbox', o.op, String(e)); }
   }
   await sweep(env).catch(e => console.error('사진 정리', String(e)));
+  await alimCheck(env).catch(e => console.error('알림톡 도착 확인', String(e)));
 }
 
 // 구글 시트 탭과 데이터베이스 표 짝. 번호 칸이 있는 표는 그 번호의 숫자를 순번으로 이어 씀

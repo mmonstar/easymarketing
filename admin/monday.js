@@ -65,6 +65,8 @@
       if (!s.ok || a === 'save') return load(o);
       let r = await run({ action: 'reportSend', id: x.report.id });
       if (!r.ok && r.need) { if (!confirm(r.error + '\n\n빈 숫자는 사장님 화면에 \'확인 중\'으로 보여요. 이대로 보낼까요?')) return; r = await run({ action: 'reportSend', id: x.report.id, force: true }); }
+      if (!r.ok && r.alimFail && confirm(r.error + '\n\n카톡 글을 복사해서 직접 보낼까요?')) r = await run({ action: 'reportSend', id: x.report.id, force: true, copy: true });
+      if (r.ok && r.alim) { o.toast('알림톡으로 보냈어요. 보낸 내역에 남겼어요'); load(o); return; }
       if (r.ok) { try { await navigator.clipboard.writeText(r.kakao || x.report.kakao); o.toast('카톡 글을 복사했어요. 카톡에 붙여서 보내 주세요'); } catch (e) { o.toast('보냈어요. 카톡 글은 위 상자에서 복사해 주세요'); } load(o); }
       return;
     }
