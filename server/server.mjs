@@ -37,7 +37,7 @@ const DB = {
 };
 
 // ---- 정적 파일. 아래 목록에 있는 것만 내보냄(서버 코드·설정은 밖에서 볼 수 없음)
-const OPEN = new Set(['index.html', 'admin', 'assets', 'check', 'how', 'join', 'me', 'plus', 'pricing', 'privacy', 'sample', 'store']);
+const OPEN = new Set(['index.html', 'admin', 'assets', 'care', 'check', 'how', 'join', 'me', 'plus', 'pricing', 'privacy', 'sample', 'store']);
 const TYPES = { html: 'text/html; charset=utf-8', css: 'text/css; charset=utf-8', js: 'text/javascript; charset=utf-8', json: 'application/json; charset=utf-8', svg: 'image/svg+xml', txt: 'text/plain; charset=utf-8',
   jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', webp: 'image/webp', gif: 'image/gif', ico: 'image/x-icon', mp4: 'video/mp4', woff2: 'font/woff2', woff: 'font/woff', pdf: 'application/pdf' };
 const files = new Map();
