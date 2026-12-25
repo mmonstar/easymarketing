@@ -71,9 +71,39 @@ export async function alimSend(env, { kind, a, vars, ref, insertSent }) {
     await log('알림톡 실패: ' + K.name, why + '\n' + shown);
     return { ok: false, error: '알림톡을 못 보냈어요: ' + why };
   }
+  // 솔라피가 받은 것까지만 확인됨. 실제 도착은 alimCheck가 뒤에서 확인함
   await db.prepare('UPDATE alimtalk SET "상태" = ?, "결과" = ? WHERE "키" = ?').bind('접수됨', (res.groupInfo && res.groupInfo.groupId) || '', key).run();
-  await log('알림톡: ' + K.name, shown);
+  await log('알림톡 접수됨: ' + K.name, shown);
   return { ok: true };
+}
+
+// 도착 확인 (outbox와 함께 5분마다): 접수된 지 1분 넘은 것을 솔라피 메시지 목록으로 확인.
+// 문자 대체 발송을 껐으므로 못 간 카톡은 여기서만 알 수 있음 → '도착 못 함'은 관리페이지 '할 일'에 띄움. 하루가 지나도 모르면 '확인 안 됨'
+export async function alimCheck(env, now = Date.now()) {
+  if (!env.SOLAPI_KEY || !env.SOLAPI_SECRET) return 0;
+  const db = env.DB, L = (await db.prepare(`SELECT * FROM alimtalk WHERE "상태" = '접수됨' AND "결과" <> '' ORDER BY "시각" LIMIT 20`).all()).results;
+  let n = 0;
+  for (const x of L) {
+    const age = now - Date.parse(x['시각']);
+    if (age < 6e4) continue;
+    let st = null, why = '';
+    try {
+      const r = await fetch('https://api.solapi.com/messages/v4/list?groupId=' + encodeURIComponent(x['결과']), { headers: { Authorization: await sign(env) }, signal: AbortSignal.timeout(15000) });
+      const j = await r.json().catch(() => ({})), m = Object.values(j.messageList || {})[0];
+      if (m && m.status === 'COMPLETE') { st = m.statusCode === '4000' ? '도착' : '도착 못 함'; why = m.reason || m.statusMessage || m.statusCode || ''; }
+    } catch (e) { console.error('알림톡 도착 확인', String(e)); }
+    if (!st && age > 864e5) { st = '확인 안 됨'; why = '하루가 지나도 도착 결과가 없어요'; }
+    if (!st) continue;
+    await db.prepare('UPDATE alimtalk SET "상태" = ?, "결과" = ? WHERE "키" = ?').bind(st, x['결과'] + (why ? ' · ' + why : ''), x['키']).run();
+    n++;
+  }
+  return n;
+}
+// 관리페이지 '할 일'에 띄울 것: 최근 14일 안에 못 갔거나 모르는 알림톡
+export async function alimProblems(db, now = Date.now()) {
+  return (await db.prepare(`SELECT l."접수번호", a."가게이름", l."종류", l."상태", l."결과", l."시각" FROM alimtalk l LEFT JOIN apply a ON a."접수번호" = l."접수번호"
+    WHERE l."상태" IN ('도착 못 함', '확인 안 됨', '실패') AND l."시각" > ? ORDER BY l."시각" DESC LIMIT 30`).bind(new Date(now - 14 * 864e5).toISOString()).all()).results
+    .map(x => ({ ...x, 종류: (KINDS[x['종류']] || {}).name || x['종류'], 시각: new Date(Date.parse(x['시각']) + 9 * 36e5).toISOString().slice(0, 16).replace('T', ' ') })); // 한국 시각
 }
 
 // 주간 리포트 내용 → 4번(주간 결과) 변수

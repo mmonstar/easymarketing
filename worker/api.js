@@ -1,5 +1,6 @@
 import { START_AT } from './store-page.js';
 import { stash, queue, photoGet } from './photos.js';
+import { alimProblems } from './alimtalk.js';
 // 가게나와 신청·관리 서버 (Cloudflare Workers + D1)
 // 구글 Apps Script Code.gs 버전 24와 같은 요청·응답 형식. 사진·메일·시트 백업은 files.js, 지도등록·업그레이드 양식은 maps.js.
 // 설정: ADMIN_KEY(비밀값), FILES_URL(Apps Script 주소), HOST(가게 홈페이지 주소)
@@ -316,7 +317,8 @@ const secured = {
     const T = d.bot ? BOT_COLS : { apply: '*', notes: '*', tasks: '*', pays: '*', sent: '*', reqs: '*', ups: '*', joins: '*', cards: '*', exposes: '*', consents: '*', plans: '*', reports: '*', changes: '*' };
     const K = Object.keys(T), r = await db.batch(K.map(t => db.prepare(`SELECT ${T[t] === '*' ? '*' : 'seq, ' + T[t].map(q).join(', ')} FROM ${t} ORDER BY seq`)));
     const stuck = d.bot ? null : await db.prepare("SELECT count(*) AS n, min(at) AS at FROM outbox WHERE op = 'photo' AND at < ?").bind(Date.now() - 36e5).first();
-    return { ok: true, states: STATES, ...(stuck && stuck.n ? { photoWait: { n: stuck.n, since: new Date(stuck.at + 9 * 36e5).toISOString().slice(0, 16).replace('T', ' ') } } : {}), ...Object.fromEntries(K.map((t, i) => [t, rows(r[i])])) };
+    const alimBad = d.bot ? [] : await alimProblems(db);
+    return { ok: true, states: STATES, ...(alimBad.length ? { alimBad } : {}), ...(stuck && stuck.n ? { photoWait: { n: stuck.n, since: new Date(stuck.at + 9 * 36e5).toISOString().slice(0, 16).replace('T', ' ') } } : {}), ...Object.fromEntries(K.map((t, i) => [t, rows(r[i])])) };
   },
   async update(db, d) {
     const f = { ...(d.fields || {}) }, month1 = v => { const [y, m, n] = v.split('-').map(Number); return new Date(Date.UTC(y, m, n)).toISOString().slice(0, 10); } /* 한 달 뒤 같은 날 (대표 12-24: 한 달 무료) */;

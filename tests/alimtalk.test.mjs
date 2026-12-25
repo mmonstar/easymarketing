@@ -12,7 +12,7 @@ class St { constructor(q, a = []) { this.q = q; this.a = a; } bind(...a) { retur
 const DB = { prepare: q => new St(q), async batch(L) { sql.exec('BEGIN'); try { const r = L.map(s => s.x()); sql.exec('COMMIT'); return r; } catch (e) { sql.exec('ROLLBACK'); throw e; } } };
 const env = { DB, ADMIN_KEY: 'admin-test' }, ctx = { waitUntil() {} };
 const call = d => api(JSON.stringify(d), env, ctx);
-let sent = []; globalThis.fetch = async (u, o) => { sent.push({ u, o }); return new Response(JSON.stringify(mode === 'fail' ? { failedMessageList: [{ statusCode: '3104', statusMessage: '템플릿 불일치' }], groupInfo: {} } : { failedMessageList: [], groupInfo: { groupId: 'G1' } }), { status: 200 }); };
+let sent = [], list = {}; globalThis.fetch = async (u, o) => { if (String(u).includes('/messages/v4/list')) return new Response(JSON.stringify({ messageList: list }), { status: 200 }); sent.push({ u, o }); return new Response(JSON.stringify(mode === 'fail' ? { failedMessageList: [{ statusCode: '3104', statusMessage: '템플릿 불일치' }], groupInfo: {} } : { failedMessageList: [], groupInfo: { groupId: 'G1' } }), { status: 200 }); };
 let mode = 'ok';
 sql.exec(`INSERT INTO meta(k,v) VALUES('live','1');
 INSERT INTO apply("접수번호","가게이름","동네","업종","사장님성함","휴대폰","상태","체험시작일","유료전환일","현황키") VALUES('GN-T-1','두번째방앗간판교본점참기름전문','판교동','방앗간','홍길동','01011112222','체험 중','2026-12-01','2027-01-01','aaaaaaaaaaaa');
@@ -40,7 +40,7 @@ assert.equal(sent[0].u, 'https://api.solapi.com/messages/v4/send-many/detail');
 assert.equal(body.kakaoOptions.disableSms, true); assert.equal(body.kakaoOptions.templateId, 'KA01TPWEEKLY01'); assert.equal(body.kakaoOptions.variables['#{키}'], 'aaaaaaaaaaaa');
 assert.match(sent[0].o.headers.Authorization, /^HMAC-SHA256 apiKey=k, date=\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ, salt=[0-9a-f]{32}, signature=[0-9a-f]{64}$/);
 const log = sql.prepare("SELECT * FROM sent").all();
-assert.ok(log.some(x => x['종류'] === '알림톡: 주간 결과')); assert.ok(!JSON.stringify(log).includes('01011112222'));
+assert.ok(log.some(x => x['종류'] === '알림톡 접수됨: 주간 결과')); assert.ok(!JSON.stringify(log).includes('01011112222'));
 // 4) 같은 안내는 두 번 안 나감
 sql.exec(`UPDATE reports SET "상태" = '보낼 준비 됨' WHERE "번호" = 'RP-0001'`);
 r = await call({ action: 'reportSend', key: 'admin-test', id: 'RP-0001' });
@@ -59,4 +59,21 @@ assert.ok(!r.ok && /템플릿 불일치/.test(r.error));
 assert.equal(sql.prepare("SELECT \"상태\" AS s FROM reports WHERE \"번호\" = 'RP-0003'").get().s, '보낼 준비 됨');
 mode = 'ok'; r = await call({ action: 'reportSend', key: 'admin-test', id: 'RP-0003' });
 assert.ok(r.ok && r.alim);
+// 7) 도착 확인: 4000이면 도착, 다른 코드면 '도착 못 함'으로 관리페이지 '할 일'에, 하루 넘게 모르면 '확인 안 됨'
+const { alimCheck } = await import('../worker/alimtalk.js');
+sql.exec(`UPDATE alimtalk SET "시각" = '${new Date(Date.now() - 12e4).toISOString()}' WHERE "상태" = '접수됨'`);
+const keys = sql.prepare(`SELECT "키" AS k FROM alimtalk WHERE "상태" = '접수됨' ORDER BY "키"`).all().map(x => x.k);
+assert.equal(keys.length, 2);
+list = { M1: { status: 'COMPLETE', statusCode: '3104', reason: '카카오톡 미사용자' } };
+assert.equal(await alimCheck(env), 2);
+let L = await call({ action: 'list', key: 'admin-test' });
+assert.equal(L.alimBad.length, 3, JSON.stringify(L.alimBad)); // 실패 1건 + 도착 못 함 2건
+assert.ok(L.alimBad.some(x => x.상태 === '도착 못 함' && /미사용자/.test(x.결과) && x.가게이름));
+sql.exec(`INSERT INTO alimtalk VALUES ('weekly:GN-T-1:X','GN-T-1','weekly','접수됨','G9','${new Date(Date.now() - 2 * 864e5).toISOString()}'), ('weekly:GN-T-1:Y','GN-T-1','weekly','접수됨','G8','${new Date(Date.now() - 12e4).toISOString()}')`);
+list = {};
+assert.equal(await alimCheck(env), 1);
+assert.equal(sql.prepare(`SELECT "상태" AS s FROM alimtalk WHERE "키" = 'weekly:GN-T-1:X'`).get().s, '확인 안 됨');
+list = { M2: { status: 'COMPLETE', statusCode: '4000' } };
+await alimCheck(env);
+assert.equal(sql.prepare(`SELECT "상태" AS s FROM alimtalk WHERE "키" = 'weekly:GN-T-1:Y'`).get().s, '도착');
 console.log('모두 통과');
