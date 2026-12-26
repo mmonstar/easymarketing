@@ -535,6 +535,13 @@ function bindCard(){const e=$('cedit');if(e){e.onclick=()=>{CE=true;CP=null;draw
   try{if(DEMO){R.card={...data,photos:v.photos,at:today()+' 지금'}}else{const x=await post({action:'cardSave',k,data});if(!x.ok)throw new Error(x.error);R.card=x.card;if(R.homepage)fetch(R.homepage+'?fresh',{mode:'no-cors'}).catch(()=>{})}
    CE=false;CP=null;draw();scrollTo({top:0})}
   catch(er){b.disabled=false;b.textContent='다시 저장하기';err((er.message&&/[가-힣]/.test(er.message)?er.message:'저장하지 못했어요')+'. 다시 눌러 주세요.')}})}
+// '내 가게 카드란?' 설명 (대표 12-26 14:01 '우리 가게 명함'으로, 홈페이지 /pricing/#card와 같은 말)
+const CARDWHAT=`<div class="lead2" id="cardwhat" style="font-size:17px;margin:4px 0 10px"><b>💡 내 가게 카드란?</b><br><b>AI와 손님이 함께 보는 우리 가게 명함</b>이에요. 주소, 영업시간, 전화, 대표 상품을 한 장에 정리해서 우리 가게를 쉽고 빠르게, 정확하게 알려 줘요.
+<details style="margin-top:8px;font-size:16px"><summary style="font-weight:700;color:var(--pink);cursor:pointer">궁금한 점 4가지</summary>
+<p style="margin:8px 0 4px"><b>Q. 누가 만드나요?</b><br>가게나와가 먼저 정보를 찾아 만들어요. 사장님은 맞는지 확인만 해 주세요.</p>
+<p style="margin:8px 0 4px"><b>Q. 틀린 정보가 있으면요?</b><br>아래에서 ‘고칠게요’를 누르거나 카톡으로 알려 주세요. 저희가 바꿔 드려요.</p>
+<p style="margin:8px 0 4px"><b>Q. 네이버 지도와 뭐가 달라요?</b><br>지도는 네이버 안에서 보이는 정보이고, 카드는 가게나와가 따로 만드는 우리 가게 소개 한 장이에요. 지도등록을 맡기시면 지도 정보도 카드와 똑같이 맞춰 드려요.</p>
+<p style="margin:8px 0 0"><b>Q. 홈페이지와 뭐가 달라요?</b><br>카드는 꼭 필요한 정보만 담은 한 장이고 기본 요금에 들어 있어요. 홈페이지는 업종에 맞춰 따로 꾸미는 추가 서비스예요.</p></details></div>`;
 // 사장님이 보는 내 가게 카드 (2026-12-24 대표 승인 시안): 가게나와가 찾은 정보를 '맞아요/고칠게요'로 확인하고, 빈 곳은 눌러서 채움
 const PARK=['가게 앞 잠깐 주차','건물 주차장','근처 공영주차장','주차 안 돼요'];
 // 업종 예시는 assets/cat-kit.js 한 곳에서만 (대표 2026-12-25). 사장님 카드 → 찾은 정보 → 가입 업종 순서
@@ -546,6 +553,7 @@ function ownerCard(r){const c=r.card||{},F=r.found||{},ok=F.ok||{},src=(F.src||'
  const it=(c.items||[]).length?c.items:(F.items||[]),its=it.map(x=>x.n+(x.p?' '+(/^\d+$/.test(x.p)?won(x.p)+'원':x.p):'')).join(' · ');
  const ph=(c.photos||[]),fields=[!!(c.hours||F.hours),!!(c.tel||F.tel),!!(F.addr||r.주소),it.length>0,!!(c.intro||F.intro),ph.length>0,!!c.parking,!!(c.cat||F.cat||r.업종)],n=fields.filter(Boolean).length,left=[ph.length?'':'사진',c.parking?'':'주차',it.length?'':'상품'].filter(Boolean);
  return `<div class="card"><h2>내 가게 카드</h2>
+ ${CARDWHAT}
  ${F.at&&!c.at?`<div class="fd"><b>가게나와가 찾은 정보예요. 맞는지 확인해 주세요</b>${esc(src)}에서 찾았어요. 사장님이 고친 값이 항상 먼저 보여요.</div>`:''}
  <div class="bar"><i style="width:${Math.round(n/8*100)}%"></i></div><p class="muted" style="font-size:14px;margin:0">카드 채움 ${n} / 8${left.length?' · 남은 칸: '+left.join(', '):' · 다 채웠어요'}</p>
  ${ph.length?`<div class="phs">${ph.map(p=>`<div><img src="${esc(p.url||p)}" alt="" referrerpolicy="no-referrer"></div>`).join('')}</div>`:`<div class="emp"><b>📷 가게 사진 올리기</b><p>사진이 있으면 손님이 가게를 더 쉽게 알아봐요. ${esc(CAT(r).photo.join(', '))} 사진이 좋아요. 가게나와가 예쁘게 보정해 드려요.</p><label class="btn p file" for="o-file" style="width:100%">사진 고르기</label><input type="file" id="o-file" accept="image/*" style="position:absolute;left:-9999px"><p class="muted" id="o-pm" style="font-size:15px;margin:6px 0 0"></p></div>`}
@@ -679,7 +687,7 @@ function vMap(r){let m=r.map;
  <button type="button" class="btn" data-help="call" style="width:100%;justify-content:space-between">📞 전화 인증 받기 (5분) <span>그림 보기 ›</span></button>
  <button type="button" class="btn" data-help="video" style="width:100%;justify-content:space-between;margin-top:8px">🎥 구글 영상 찍기 (30초) <span>그림 보기 ›</span></button></div>`}
 function vPay(r){const fee=r.월요금||19900,P=(r.pays||[]).slice().reverse();
- return `<div class="card"><h2>이용 요금</h2>${help('pay')}<dl><dt>월 요금</dt><dd><b>${won(fee)}원</b> (부가세 포함)</dd><dt>포함</dt><dd>AI 검색 점검·주간 리포트, 내 가게 카드, 지도등록 대행${r.부가서비스.length?'<br>부가: '+r.부가서비스.map(esc).join(', '):''}</dd>
+ return `<div class="card"><h2>이용 요금</h2>${help('pay')}<dl><dt>월 요금</dt><dd><b>${won(fee)}원</b> (부가세 포함)</dd><dt>포함</dt><dd>AI 검색 점검·주간 리포트, 내 가게 카드, 지도등록 대행${r.부가서비스.length?'<br>부가: '+r.부가서비스.map(esc).join(', '):''}<small style="display:block;color:#666;font-size:14px;line-height:1.45;margin:6px 0 0;padding:6px 8px;background:#fff7d6;border-radius:8px">💡 내 가게 카드: AI와 손님이 함께 보는 우리 가게 명함 <a href="#card" data-go="card" style="color:var(--pink)">자세히</a></small></dd>
  <dt>${r.상태==='유료'?'결제일':'무료 기간'}</dt><dd>${r.상태==='유료'?'매달 '+(+r.유료전환일.slice(8))+'일 · 계좌이체':(r.유료전환일?md(r.유료전환일)+'까지 무료 · 계속 쓰실 때만 따로 동의를 받아요':'내 가게 카드를 받은 날부터 한 달 무료')}</dd><dt>약정</dt><dd>없어요. 그만두실 땐 요청·사진 탭에 “그만”이라고 남겨 주세요.</dd></dl></div>
  <div class="card"><h2>입금 내역</h2>${P.length?`<table class="pay"><tr><th>결제일</th><th>합계</th><th>상태</th></tr>${P.map(p=>`<tr><td>${esc(p.결제예정일)}</td><td>${won(p.합계)}원</td><td>${esc(p.상태)}</td></tr>`).join('')}</table>`:'<p class="muted" style="margin:0">아직 없어요.</p>'}</div>`}
 const IMG='../assets/guide/';
