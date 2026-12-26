@@ -1,0 +1,85 @@
+/* 솥앞국밥: 돌빛 바탕, 간판 글씨, 뚝배기 한 그릇 */
+:root{--bg:#fff;--ink:#231815;--accent:#b3261e;--accent-dark:#8f1c16;--stone:#dcd7d2;--line:#d8d1cb;--top-bg:#dcd7d2;
+ --map-bg:#f3f0ed;--map-road:#fff;--map-line:#b9aea6;--map-pin:#b3261e}
+h1,h2,.logo,.big h3,.big b{font-family:"Black Han Sans",Pretendard,sans-serif;letter-spacing:-.02em}
+.logo{font-size:29px}
+.top .btn{min-height:46px;padding:0 24px}
+.hero{background:var(--stone);display:grid;overflow:hidden;height:calc(100svh - 110px);min-height:640px;max-height:940px}
+.hero>*{grid-area:1/1}
+.hero img{width:100%;height:78%;align-self:end;object-fit:cover;object-position:50% 78%;-webkit-mask:linear-gradient(transparent,#000 42%);mask:linear-gradient(transparent,#000 42%)}
+.copy{position:relative;z-index:1;text-align:center;padding:34px 24px 0}
+h1{font-size:clamp(40px,6.4vw,96px);line-height:1.08}
+.copy p{font-size:20px;margin:16px 0 22px}
+h2{font-size:52px;line-height:1.15}
+.menu{padding:128px 0 120px}
+.big{margin-top:44px;border-top:4px solid var(--ink)}
+.big li{display:grid;grid-template-columns:310px 1fr auto;gap:32px;align-items:baseline;padding:30px 0;border-bottom:1px solid var(--line)}
+.big h3{font-size:44px;line-height:1.1}
+.big b{font-size:44px;font-weight:400;line-height:1}
+.side{display:grid;grid-template-columns:7fr 5fr;gap:64px;margin-top:88px;align-items:center}
+.side img{width:100%}
+.side h3{font-weight:800;font-size:26px;margin-bottom:12px}
+.side dl div{display:flex;justify-content:space-between;padding:13px 0;border-bottom:1px solid var(--line);font-size:20px}
+.side dd{font-weight:700}
+.origin{margin-top:22px;color:#5f534c}
+.pot{display:grid;grid-template-columns:1fr 1fr;background:var(--soft)}
+.pot img{width:100%;height:100%;object-fit:cover}
+.pot>div{padding:104px 72px;max-width:680px}
+.pot ol{margin-top:40px}
+.pot li{display:grid;grid-template-columns:120px 1fr;gap:20px;padding:0 0 30px 28px;border-left:4px solid var(--accent);position:relative}
+.pot li::before{content:"";position:absolute;left:-11px;top:5px;width:18px;height:18px;border-radius:50%;background:var(--accent);border:4px solid var(--soft)}
+.pot li:last-child{border-color:transparent;padding-bottom:0}
+.pot li b{font-size:19px;font-weight:800}
+.visit{display:grid;grid-template-columns:1fr 1fr;gap:72px;padding:120px 0}
+.visit h2{font-size:44px}
+.visit-list{margin:34px 0 36px}
+.visit-list .icon{color:var(--accent)}
+footer{background:var(--soft);padding:36px 0;color:#5f534c}
+@media (max-width:900px){.pot,.visit,.side{grid-template-columns:1fr;gap:40px}.pot{gap:0}.pot img{aspect-ratio:3/2;height:auto}.big li{grid-template-columns:1fr auto;gap:4px 20px}.big p{grid-row:2;grid-column:1/-1}}
+@media (max-width:760px){
+ .hero{height:calc(100svh - 161px);min-height:520px;max-height:700px}
+ .hero img{height:66%;object-position:36% 100%}
+ h1{font-size:47px;max-width:7.2em;margin-inline:auto}.copy{padding-top:22px}.copy p{font-size:17px;margin:12px 0 18px}
+ h2,.visit h2{font-size:36px}.menu{padding:80px 0}.big h3,.big b{font-size:32px}.big li{padding:22px 0}.side{margin-top:56px}
+ .pot>div{padding:64px 22px}.pot li{grid-template-columns:1fr;gap:2px}.visit{padding:80px 0}}
+:root{--soft:#f3f0ed;--dim:#5f534c}
+/* 라멘집처럼 나뉜 페이지에서 쓰는 모양 */
+.ph{--ph-bg:var(--stone)}
+.trio h3,.cats .ct h2,.steps h3{font-family:"Black Han Sans",Pretendard,sans-serif;font-weight:400}
+.trio h3{font-size:32px}.trio h3 b{font:400 28px/1.2 "Black Han Sans",Pretendard,sans-serif}
+.steps h3{font-size:28px}
+.cta{--cta-bg:var(--accent);--cta-ink:#fff}.cta .btn{background:#fff;color:var(--accent)}
+.pot .more{margin-top:22px}
+@media (max-width:760px){.trio h3{font-size:27px}.trio h3 b{font-size:24px}.cats .trio h3{font-size:22px}.cats .trio h3 b{font-size:20px}.steps h3{font-size:24px}}
+@media (max-width:760px){.ph h1{max-width:none;margin:0}}
+/* 입체 아이콘과 둥근 카드가 들어간 새 구역 */
+:root{--k1:#fff;--k2:#fff;--dark:#231815;--kp:1/1;--tone2:#fff;--ring:#ffffff14}
+.kt h3,.why h3,.over span,.kp h4{font-family:"Black Han Sans",Pretendard,sans-serif;font-weight:400;letter-spacing:-.02em}
+.over span{font-size:31px;line-height:1.2}.over small{font-family:Pretendard,sans-serif;margin-bottom:6px}.why h3{font-size:27px}.kp h4{font-size:25px}
+.pot{border-radius:44px;overflow:hidden;width:min(1360px,100% - 48px);margin:auto}
+@media (max-width:760px){.pot{width:calc(100% - 24px);border-radius:30px}.why h3{font-size:21px}.kp h4{font-size:21px}.over span{font-size:26px}}
+.pot{margin-bottom:112px}@media (max-width:760px){.pot{margin-bottom:76px}}
+
+/* 간판처럼 큰 줄: 첫 그릇을 크게, 이용 안내는 한 줄씩, 가게 앞 사진은 넓게 */
+.tray h3,.tray i{font-family:"Black Han Sans",Pretendard,sans-serif;font-weight:400}.tray h3{font-size:30px}.tray i{font-size:32px}
+:root{--map-road:#fff;--map-bg:#ebe6e1;--map-line:#a3968c}
+@media (min-width:1001px){
+ .hero h1{font-size:clamp(76px,7.9vw,122px)}.hero .copy p{font-size:23px}
+ h2{font-size:60px}
+ .hd+.trio{grid-template-columns:7fr 5fr;gap:28px 40px}
+ .hd+.trio li:first-child{grid-row:1/3}
+ .hd+.trio li:first-child img{aspect-ratio:auto;height:708px;object-fit:cover}
+ .hd+.trio li:first-child h3{font-size:46px}.hd+.trio li:first-child h3 b{font-size:42px}
+ .hd+.trio li:nth-child(n+2) img{height:276px;aspect-ratio:auto;object-fit:cover}
+ .why .wrap{display:grid;grid-template-columns:5fr 7fr;gap:72px;align-items:start}
+ .why .hd{text-align:left;position:sticky;top:130px;margin:0}
+ .why ul{grid-template-columns:1fr;gap:0}
+ .why li{display:grid;grid-template-columns:104px 270px 1fr;gap:32px;align-items:center;text-align:left;background:none;border-radius:0;padding:22px 0;border-top:1px solid #ffffff2b}
+ .why li:last-child{border-bottom:1px solid #ffffff2b}
+ .why .ti{width:104px;margin:0}.why h3{font-size:31px}.why li p{margin:0}
+ .come .wrap{grid-template-columns:5fr 6fr;gap:28px;align-items:stretch}
+ .cm{display:contents}.cm img{grid-column:1/-1;order:-1;height:600px}
+ .come .ci{background:var(--soft);border-radius:var(--panel-r);padding:56px 52px}
+ .cm .map{height:auto;min-height:560px}
+}
+@media (min-width:1001px){.hero h1{font-size:clamp(70px,7.1vw,112px)}}

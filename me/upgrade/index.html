@@ -103,12 +103,14 @@ const q=new URLSearchParams(location.search).get('k')||'',k=q||GN.myKey();
 if(q){GN.saveKey(q);history.replaceState(null,'',location.pathname+location.hash)}
 const post=b=>fetch(GN_API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({k,...b})}).then(r=>r.json());
 // 샘플. 공개해도 되는 시안이 오면 ready:true 와 pc·m(전체 화면 그림), url 을 넣음. ready가 아니면 '준비하고 있어요'로 보임
-const A='/assets/sample/';
+const A='/assets/sample/',F=A+'food/';
 const SAM=[
- {id:'ramen',type:'라멘집',name:'라멘집 홈페이지',img:A+'home/ramen-top.jpg',ready:true,pc:A+'home/ramen-pc.jpg',m:A+'home/ramen-m.jpg',url:'/sample/ramen/',d:'큰 사진으로 대표 메뉴부터 보이게 만들었어요.'},
- {id:'law',type:'법률사무소',name:'법률사무소 홈페이지',ico:'menu',d:'하는 일과 상담 방법을 차례로 보여 줘요.'},
- {id:'banchan',type:'반찬가게',name:'반찬가게 홈페이지',img:A+'home/banchan-top.jpg',ready:true,pc:A+'home/banchan-pc.jpg',m:A+'home/banchan-m.jpg',url:'/sample/banchan/',d:'오늘의 반찬과 가격, 주문 전화를 앞에 뒀어요.'}];
-SAM.sort((a,b)=>!!b.ready-!!a.ready); // 볼 수 있는 샘플부터
+ {id:'gukbap',type:'국밥집',name:'국밥집 홈페이지',img:F+'gukbap-top.webp',ready:true,pc:F+'gukbap-pc.jpg',m:F+'gukbap-m.jpg',url:'/sample/gukbap/',d:'뚝배기 한 그릇과 굵은 간판 글씨로 만들었어요.'},
+ {id:'bunsik',type:'분식집',name:'분식집 홈페이지',img:F+'bunsik-top.webp',ready:true,pc:F+'bunsik-pc.jpg',m:F+'bunsik-m.jpg',url:'/sample/bunsik/',d:'메뉴 사진이 한눈에 보이게 만들었어요.'},
+ {id:'cafe',type:'카페',name:'카페 홈페이지',img:F+'cafe-top.webp',ready:true,pc:F+'cafe-pc.jpg',m:F+'cafe-m.jpg',url:'/sample/cafe/',d:'창가 사진과 자리마다 볕 드는 시간을 앞에 뒀어요.'},
+ {id:'banchan',type:'반찬가게',name:'반찬가게 홈페이지',img:F+'banchan-top.webp',ready:true,pc:F+'banchan-pc.jpg',m:F+'banchan-m.jpg',url:'/sample/banchan/',d:'요일마다 달라지는 반찬을 앞에 뒀어요.'},
+ {id:'grill',type:'숯불구이집',name:'숯불구이집 홈페이지',img:F+'grill-top.webp',ready:true,pc:F+'grill-pc.jpg',m:F+'grill-m.jpg',url:'/sample/grill/',d:'검은 바탕에 숯불 사진과 굽는 법을 담았어요.'},
+ {id:'dinner',type:'파스타집',name:'파스타집 홈페이지',img:F+'dinner-top.webp',ready:true,pc:F+'dinner-pc.jpg',m:F+'dinner-m.jpg',url:'/sample/dinner/',d:'저녁 코스와 예약 안내를 앞에 뒀어요.'}];
 let STORE={name:'내 가게',ad:'',tel:'',hr:'',kind:'그 밖의 가게'},sentAt='',state='load',busy=0;
 const kindOf=c=>/미용|헤어|네일|이발|바버/.test(c)?'미용실':/반찬/.test(c)?'반찬가게':/방앗간|기름|떡|제분/.test(c)?'방앗간·기름집':/법률|변호|세무|회계|노무|법무|사무소|부동산|중개/.test(c)?'사무소·전문직':/음식|식당|한식|일식|중식|양식|분식|카페|커피|주점|술집|치킨|피자|라멘|국밥|고기|횟집/.test(c)?'음식점':'그 밖의 가게';
 const DAYS=[['mon','월'],['tue','화'],['wed','수'],['thu','목'],['fri','금'],['sat','토'],['sun','일']];
@@ -150,7 +152,7 @@ const HOME=()=>`<main>
  <div class="pic" role="img" aria-label="휴대폰으로 찍은 반찬 사진과 메모가 반찬가게 홈페이지로 바뀐 그림"><div class="win"><div class="url"><i></i><i></i><span>나와반찬.com</span></div><div class="mini"><img src="/assets/sample/banchan.jpg" alt=""><div><b>오늘 아침에 만든 반찬만 팝니다</b><span>전화로 주문</span><span>오시는 길</span></div></div></div>
  <div class="snap"><img src="/assets/sample/banchan.jpg" alt="">사장님이 찍은 사진</div><div class="memo">매일 아침 만들어요<br>제사 음식도 해요</div></div>
 </div></div></header>
-<section id="samples"><div class="w"><h2>이렇게 만들었어요</h2><p class="why">가게나와가 만든 샘플이에요. 사장님 홈페이지는 업종에 따라 가게나와 AI가 맞춤형으로 설정해 드려요.</p>
+<section id="samples"><div class="w"><h2>이렇게 만들었어요</h2><p class="why">가상의 가게로 만든 샘플이에요. 가게 이름과 메뉴, 가격은 지어낸 예시이고 음식 사진은 AI로 만든 예시 사진이에요. 사장님 홈페이지는 업종에 따라 가게나와 AI가 맞춤형으로 설정해 드려요.</p>
  <ul class="sam">${SAM.map(s=>`<li><button type="button" class="shotb ${s.ready?'':'soon'}" data-see="${s.id}" ${s.ready?'':'disabled'} aria-label="${s.name} 크게 보기">${pic(s)}<em class="${s.ready?'':'w8'}">${s.ready?s.type:'준비하고 있어요'}</em></button><div class="cap"><h3>${s.name}</h3><p>${s.d}</p>${s.ready?`<div><button type="button" class="btn s" data-see="${s.id}">크게 보기</button></div>`:''}</div></li>`).join('')}</ul></div></section>
 <section class="yel"><div class="w"><h2>사진과 장점만 보내 주세요</h2><ol class="how"><li><b>1</b><h3>가게 사진은 꼭 찍어서</h3><p>휴대폰으로 찍어서 올려 주세요. 가게나와가 예쁘게 보정해 드려요.</p></li><li><b>2</b><h3>우리 가게 장점은 글로</h3><p>예) 매일 아침 끓이는 육수, 고기를 듬뿍 넣은 김치찌개</p></li><li><b>3</b><h3>홈페이지는 맞춤형으로</h3><p>업종과 장점에 맞춰 가게나와 AI가 바로 만들어요. 몇 시간 뒤면 볼 수 있어요.</p></li></ol></div></section>
 <section class="end"><div class="w fee"><div><h2 style="font-size:26px">홈페이지 만들기</h2><strong>${fee}</strong></div><ul><li>내 가게에 맞춘 새 디자인, 홈과 메뉴 등 다섯 페이지까지</li><li>우리가게.com 같은 내 주소 (주소 사는 비용은 별도)</li><li>부가세 포함</li><li>요금은 첫 화면을 보고 좋다고 하신 날부터 시작돼요</li></ul></div></section>
