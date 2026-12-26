@@ -188,6 +188,7 @@ const open = {
       upgrade: { need: all.some(r => /내 도메인|업그레이드/.test(r['부가서비스'])) || tasks.some(t => t['종류'] === '홈페이지 업그레이드'), sentAt: u ? u['보낸시각'] : '' },
       card: await cardOut(db, id), found: await foundOut(db, id), expose: await exposeOut(db, id),
       asks: asksOf(tasks, reqs, pui ? await planOut(db, a, day()) : null, await mapAsks(db, id)), planUi: pui, test: await isTest(db, a['접수번호']), checks: await checksOut(db, id),
+      tips: rows(await db.prepare('SELECT "번호" FROM tips WHERE "접수번호" = ? ORDER BY "번호"').bind(id).all()).map(t => +t['번호']),
       plan: await planOut(db, a, day()), firstReport: a['체험시작일'] ? firstMonday(a['체험시작일']) : '',
       // 이번 주(지난 7일)에 끝낸 일과 하고 있는 일. 가게나와 안의 일 이름만
       week: tasks.filter(t => t['완료일'] >= day(-7) || (!t['완료일'] && ['만드는 중', '자료 받는 중', '사장님 확인'].includes(t['단계']))).slice(-5)
@@ -247,6 +248,15 @@ const open = {
     return { ok: true, next: NEXT_SAY };
   },
   async checkAnswer(db, d, env) { const a = await byKey(db, d.k); return a ? checkAnswer(db, a, d, { env, now, throttle, setCard, stash, queue, later, wake: o => wakeClaude(env, o, '가게나와 사장님 확인 답') }) : err(LINK); },
+  // 우리 가게 알리기 TIP '했어요' (대표 2026-12-26 시안 v2): 번호만 기록. 할 일 완료나 알림에는 쓰지 않음
+  async tipDone(db, d) {
+    const a = await byKey(db, d.k); if (!a) return err(LINK);
+    const no = Math.round(+d.no);
+    if (!(no >= 1 && no <= 12)) return err('형식 오류');
+    if (!await throttle(db, 'tp' + a['접수번호'], 30)) return err('잠시 뒤 다시 눌러 주세요');
+    await db.prepare('INSERT OR IGNORE INTO tips ("접수번호","번호","시각") VALUES (?,?,?)').bind(a['접수번호'], no, now()).run();
+    return { ok: true };
+  },
   // 개선 요청 (대표 2026-12-25 "문의 배너에 개선요청사항을 추가해줘 시스템이나 기능 요청 등"): 요청 표에 '개선 요청'으로 들어가고 대표 메일
   async idea(db, d, env) {
     const a = await byKey(db, d.k); if (!a) return err(LINK);
