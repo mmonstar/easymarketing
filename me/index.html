@@ -427,6 +427,7 @@ function vToday(r){const p=tdPre||{},kind=p.kind||'알려요',t=today(),opt=[['�
  <label class="f">한 줄 <small>40자까지</small><input id="tdt" maxlength="40" style="display:block;width:100%;box-sizing:border-box;font-size:18px;padding:12px;margin-top:6px;border:2px solid #111;border-radius:10px" value="${esc(p.text||'')}" placeholder="${esc((TD_KINDS.find(x=>x[0]===kind)||TD_KINDS[3])[2])}"></label>
  <p class="sec">언제까지 보일까요?</p><div class="tseg" style="grid-template-columns:repeat(4,1fr);margin-top:10px">${opt.map((o,i)=>`<label><input type="radio" name="tdu" value="${addD(t,o[1])}"${i===({'쉬어요':1,'다 팔렸어요':0,'새로 나왔어요':2}[kind]??3)?' checked':''}> ${o[0]}</label>`).join('')}</div>
  <p class="muted" style="font-size:14px;margin:8px 0 0">날짜가 지나면 저절로 내려가요.</p>
+ <div class="alert" style="margin:10px 0 0;font-size:15px">카드에 올린 한 줄은 <b>한 달에 두 번까지</b>인 카드 수정에 함께 세요. 이번 달 올린 한 줄 ${+r.lineUsed||0}번.</div>
  <p id="tde" class="err" style="color:#c00;margin:8px 0 0"></p>
  <button class="btn p" type="submit" style="width:100%;margin-top:8px">보내기</button></form>`}
 function bindToday(){const f=$('tdf');if(!f)return;

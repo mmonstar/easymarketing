@@ -331,7 +331,7 @@ function todos(){
   else if(c.상태==='모아 둠')by[c.접수번호]=(by[c.접수번호]||0)+1});
   Object.keys(by).forEach(id=>L.push({k:'확인 보내기',a:store(id),t:'사장님께 확인할 것 '+by[id]+'가지 · 가게 창에서 한 번에 보내기',due:today()}))}
  // 오늘의 한 줄 (대표 12-26): 사장님이 적은 한 줄을 읽고 카드에 올리기. 끝날이 지나면 저절로 빠짐
- (D.todays||[]).forEach(x=>{if(x.상태!=='확인 전'||x.끝날<today()||off(x.접수번호))return;L.push({k:'오늘의 한 줄',a:store(x.접수번호)||{접수번호:x.접수번호,가게이름:x.가게이름},t:'['+x.종류+'] '+x.글+' · '+md(x.끝날)+'까지 · 맞으면 카드 맨 위에 올려요',due:String(x.받은시각||'').slice(0,10)||today(),td:x})});
+ (D.todays||[]).forEach(x=>{if(x.상태!=='확인 전'||x.끝날<today()||off(x.접수번호))return;L.push({k:'오늘의 한 줄',a:store(x.접수번호)||{접수번호:x.접수번호,가게이름:x.가게이름},t:'['+x.종류+'] '+x.글+' · '+md(x.끝날)+'까지 · 맞으면 카드 맨 위에 올려요 · 올리면 월 2회 수정 중 이번 달 '+((D.todays||[]).filter(y=>y.접수번호===x.접수번호&&String(y.올린시각||'').slice(0,7)===today().slice(0,7)).length+1)+'번째',due:String(x.받은시각||'').slice(0,10)||today(),td:x})});
  D.reqs.forEach(x=>{if(x.상태==='완료'||off(x.접수번호))return;L.push({k:x.경로==='사장님 답변'?'사장님 답변':x.경로==='개선 요청'?'개선 요청':x.경로==='수정 요청'?'수정 요청':'요청',a:store(x.접수번호)||{접수번호:'',가게이름:x.가게이름},t:x.경로+' · '+x.내용+(x.처리메모?' · '+x.처리메모:''),due:x.받은시각.slice(0,10),req:x})});
  D.notes.forEach(n=>{if(noteDone(n))return;const a=D.apply.find(y=>y.휴대폰===n.휴대폰)||{접수번호:'',가게이름:n.가게이름};L.push({k:'사진·문구',a,t:'사장님 페이지·채팅 · '+n.문구,due:n.받은시각.slice(0,10),note:n})});
  D.tasks.forEach(x=>{if(x.단계==='넘김 완료'||off(x.접수번호))return;L.push({k:x.종류,a:store(x.접수번호)||{접수번호:x.접수번호,가게이름:x.가게이름},t:(x.제목?x.제목+' · ':'')+x.단계+(x.메모?' · '+x.메모:''),due:x.마감일,task:x})});
@@ -644,7 +644,8 @@ document.addEventListener('click',async e=>{
   const r=await call({action:'checkUpdate',id,op,toCard:card==='card'});if(!r.ok)return toast(r.error||'안 됐어요');toast(op==='again'?'다시 모아 뒀어요. 내일 함께 보내 주세요':'표시했어요');return load(true)}
  if(b=g('[data-cqpic]')){const w=window.open('','_blank');const r=await call({action:'photoGet',id:b.dataset.cqpic});if(!r.ok){w&&w.close();return toast(r.error||'사진을 못 열었어요')}if(r.url){w.location=r.url;return}const i=w.document.createElement('img');i.src=/^data:/.test(r.b)?r.b:'data:image/jpeg;base64,'+r.b;i.style.maxWidth='100%';w.document.body.appendChild(i);return}
  if(b=g('[data-tdpost]')){const [seq,on]=b.dataset.tdpost.split('|');const x=(D.todays||[]).find(y=>String(y.seq)===seq);
-  if(DEMO){if(x)x.상태=on==='1'?'올림':'안 올림';toast(on==='1'?'카드 맨 위에 올렸어요':'올리지 않았어요');return draw()}
+  if(on==='1'&&x){const n=(D.todays||[]).filter(y=>y.접수번호===x.접수번호&&String(y.올린시각||'').slice(0,7)===today().slice(0,7)).length;if(n>=2&&!confirm('이 가게는 이번 달 한 줄을 이미 '+n+'번 올렸어요(월 2회 수정). 그래도 올릴까요?'))return}
+  if(DEMO){if(x){x.상태=on==='1'?'올림':'안 올림';x.올린시각=on==='1'?nowT():''}toast(on==='1'?'카드 맨 위에 올렸어요':'올리지 않았어요');return draw()}
   b.disabled=true;const r=await call({action:'todayPost',seq:+seq,on:on==='1'});b.disabled=false;if(!r.ok)return toast(r.error||'안 됐어요');toast(on==='1'?'카드 맨 위에 올렸어요. 끝날이 지나면 저절로 내려가요':'올리지 않았어요');return load(true)}
  if(b=g('[data-run]')){if(DEMO)return toast('예시 화면이에요');b.disabled=true;const r=await call({action:'runNow',job:b.dataset.run});b.disabled=false;if(!r.ok)return toast(r.error||'안 됐어요');D.auto=r.auto;toast('했어요. 서비스팀에도 남겼어요');return draw()}
  if(b=g('[data-autoset]')){const [job,v]=b.dataset.autoset.split('|');if(DEMO)return toast('예시 화면이에요');
