@@ -33,4 +33,7 @@ assert.equal(decodeURIComponent(G.kakaoUrl(u).split('url=')[1]), u);
 // 그림을 단추로 알고 누르지 않게(대표 12-27): 테두리·바탕 없음, 진짜 단추 쪽을 가리킴
 assert.doesNotMatch(fs.readFileSync(new URL('../assets/home-icon.js', import.meta.url), 'utf8').match(/\.hi-p\{[^}]*\}/)[0], /border|background/);
 assert.equal(G.pointFor({ os: 'ios', inapp: '', br: 'safari' })[0], 'down'); assert.equal(G.pointFor({ os: 'android', inapp: '', br: 'chrome' })[0], 'up'); assert.equal(G.pointFor({ os: 'ios', inapp: 'kakao', br: '' }), null);
+// 사파리 판마다 다른 단추(대표 아이폰 12-27 00:45: 점 세 개 없음). 판을 모르면 가장 새것 기준
+for (const [v, t, side] of [['27.0', /왼쪽의 줄 세 개/, 'left'], ['26.1', /오른쪽의 점 세 개/, 'right'], ['18.6', /가운데 ‘공유’/, 'mid']]) { const x = G.where(P + 'Version/' + v + ' Mobile/15E148 Safari/604.1', 5); assert.match(G.stepsFor(x)[0][0], t); assert.equal(G.pointFor(x)[1], side); }
+assert.equal(G.stepsFor({ os: 'ios', inapp: '', br: 'safari', v: 0 }), G.STEPS.safari27);
 console.log('모두 통과');
