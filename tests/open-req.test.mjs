@@ -25,7 +25,7 @@ let r1 = sql.prepare('SELECT * FROM opens').get(); assert.equal(r1['업종'], '�
 assert.equal((await pub({ action: 'openReq', cat: '' })).ok, false);
 // 1년 지난 요청은 저절로 지움
 at('2027-12-28T10:01:00'); await scheduled(env); assert.equal(sql.prepare('SELECT count(*) n FROM opens').get().n, 0);
-at('2027-01-03T10:00:00');
+at('2027-01-03T10:00:00'); sql.exec("INSERT INTO meta(k,v) VALUES('open_phone_from','2027-01-03 00:10')");
 // 빈칸·동의 없음은 받지 않음
 assert.equal((await pub({ ...ok, store: '' })).ok, false);
 assert.equal((await pub({ ...ok, cat: '' })).ok, false);

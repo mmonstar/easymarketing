@@ -452,7 +452,7 @@ function vTasks(){
 function opensBox(){
  const O=D.opens||[];if(!O.length)return `<div class="box"><h3>우리 업종 오픈 요청</h3><p class="small">아직 없어요. 음식점이 아닌 사장님이 가입 화면에서 ‘우리 업종도 열어 주세요’를 남기면 여기에 업종별로 모여요.</p></div>`;
  const n={};O.forEach(o=>{n[o.업종]=(n[o.업종]||0)+1});const R=Object.entries(n).sort((a,b)=>b[1]-a[1]),max=R[0][1];
- return `<div class="box"><h3>우리 업종 오픈 요청 ${O.length}건</h3><p class="small">많은 업종부터 열 때 참고해요. 열리면 안내를 보내기 전에 문구를 확인해 주세요(자동으로 보내지 않아요). 안내를 마친 업종은 ‘안내 마침 · 지우기’를 눌러 주세요. 1년 지난 요청은 저절로 지워져요. 1월 2일 전 요청은 업종만 있어요.</p>
+ return `<div class="box"><h3>우리 업종 오픈 요청 ${O.length}건</h3><p class="small">많은 업종부터 열 때 참고해요. 열리면 안내를 보내기 전에 문구를 확인해 주세요(자동으로 보내지 않아요). 안내를 마친 업종은 ‘안내 마침 · 지우기’를 눌러 주세요. 1년 지난 요청은 저절로 지워져요. 번호 받기를 열기 전 요청은 업종만 있어요.</p>
  <table><thead><tr><th>업종</th><th>요청</th><th style="width:40%"></th><th></th></tr></thead><tbody>${R.map(r=>`<tr><td>${esc(r[0])}</td><td>${r[1]}곳</td><td><span style="display:block;height:10px;border-radius:5px;background:#ff2e88;width:${Math.max(6,Math.round(r[1]/max*100))}%"></span></td><td><button class="btn" type="button" data-opclear="${esc(r[0])}" title="이 업종을 열고 안내를 마쳤을 때">안내 마침 · 지우기</button></td></tr>`).join('')}</tbody></table>
  <details><summary>요청 목록 보기</summary><table><thead><tr><th>받은 때</th><th>가게</th><th>업종</th><th>동네</th><th>휴대폰</th><th>바라는 점</th></tr></thead><tbody>${O.slice().sort((a,b)=>a.받은시각<b.받은시각?1:-1).map(o=>`<tr><td>${esc(String(o.받은시각).slice(0,16))}</td><td>${esc(o.가게이름)}</td><td>${esc(o.업종)}</td><td>${esc(o.동네||'')}</td><td>${esc(o.휴대폰||'-')}</td><td>${esc(o.바라는점||'')}</td></tr>`).join('')}</tbody></table></details></div>`;
 }
