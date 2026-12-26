@@ -157,7 +157,7 @@ ol.tdo{margin:6px 0 10px;padding-left:24px}ol.tdo li{margin:4px 0}.say{backgroun
 <script src="../assets/gn-api.js?v=1224b"></script>
 <script>
 // 쇼츠 대신 올리기 동의: 처리방침 안내 8일 뒤 0시 10분부터 받음. 빈 값이면 아직 안 받고 영상만 보내 드림
-const SHORTS_CONSENT_FROM='';const SHORTS_CONSENT_VER='v1';
+const SHORTS_CONSENT_FROM='2027-01-03T00:10:00+09:00';const SHORTS_CONSENT_VER='v1';
 const shortsConsentOpen=()=>(SHORTS_CONSENT_FROM&&Date.now()>=new Date(SHORTS_CONSENT_FROM).getTime())||(/[?&]demo/.test(location.search)&&/[?&]consent/.test(location.search));
 const KAKAO_CHAT='https://pf.kakao.com/_xlHEkX/chat'; // 가게나와 카카오톡 채널 채팅방
 const Q=i=>document.getElementById(i),noteDone=n=>!!n.처리&&!/^처리 중/.test(n.처리); // 사장님 글·사진이 끝났는지
