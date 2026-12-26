@@ -154,7 +154,7 @@ const HOME=()=>`<main>
 <section id="samples"><div class="w"><h2>이렇게 만들었어요</h2><p class="why">가게나와가 만든 샘플이에요. 사장님 홈페이지는 업종에 따라 가게나와 AI가 맞춤형으로 설정해 드려요.</p>
  <ul class="sam">${SAM.map(s=>`<li><button type="button" class="shotb ${s.ready?'':'soon'}" data-see="${s.id}" ${s.ready?'':'disabled'} aria-label="${s.name} 크게 보기">${pic(s)}<em class="${s.ready?'':'w8'}">${s.ready?s.type:'준비하고 있어요'}</em></button><div class="cap"><h3>${s.name}</h3><p>${s.d}</p>${s.ready?`<div><button type="button" class="btn s" data-see="${s.id}">크게 보기</button></div>`:''}</div></li>`).join('')}</ul></div></section>
 <section class="yel"><div class="w"><h2>사진과 장점만 보내 주세요</h2><ol class="how"><li><b>1</b><h3>가게 사진은 꼭 찍어서</h3><p>휴대폰으로 찍어서 올려 주세요. 가게나와가 예쁘게 보정해 드려요.</p></li><li><b>2</b><h3>우리 가게 장점은 글로</h3><p>예) 국내산 100% 참기름, 3배 느린 저온압착</p></li><li><b>3</b><h3>홈페이지는 맞춤형으로</h3><p>업종과 장점에 맞춰 가게나와 AI가 바로 만들어요. 몇 시간 뒤면 볼 수 있어요.</p></li></ol></div></section>
-<section class="end"><div class="w fee"><div><h2 style="font-size:26px">홈페이지 만들기</h2><strong>${fee}</strong></div><ul><li>내 가게에 맞춘 새 디자인, 한 페이지 기준</li><li>우리가게.com 같은 내 주소 (주소 사는 비용은 별도)</li><li>부가세 별도, 합계 월 53,900원</li><li>요금은 첫 화면을 보고 좋다고 하신 날부터 시작돼요</li></ul></div></section>
+<section class="end"><div class="w fee"><div><h2 style="font-size:26px">홈페이지 만들기</h2><strong>${fee}</strong></div><ul><li>내 가게에 맞춘 새 디자인, 한 페이지 기준</li><li>우리가게.com 같은 내 주소 (주소 사는 비용은 별도)</li><li>부가세 포함</li><li>요금은 첫 화면을 보고 좋다고 하신 날부터 시작돼요</li></ul></div></section>
 <div class="stick" id="hs" hidden><div class="w n">${CTA()}</div></div></main>`;
 
 const V=[
@@ -175,7 +175,7 @@ const V=[
  (S.dom[0]&&S.dom[0]!=='추천해 주세요'?field('d1',S.dom[0]==='이미 가지고 있어요'?'가지고 있는 주소':'쓰고 싶은 주소','예) nawabanchan.com',S.dom[0]==='이미 가지고 있어요'?'비밀번호는 적지 마세요.':''):'')+
  field('ref','마음에 든 다른 홈페이지 (선택)','주소를 붙여 넣어 주세요','','url')+
  `<h3>신청 전에 확인해 주세요</h3><label class="ok" for="a1"><input type="checkbox" id="a1" ${S.a1?'checked':''}><span>제가 써도 되는 사진이고, 내 가게 홈페이지에 넣어도 좋아요.</span></label>
- <label class="ok" for="a2"><input type="checkbox" id="a2" ${S.a2?'checked':''}><span>${fee}(부가세 별도, 합계 53,900원)과 주소 사는 비용이 따로 드는 것을 확인했어요. 요금은 첫 화면을 보고 제가 좋다고 한 날부터 시작돼요.</span></label><p class="err" id="aerr" role="alert"></p>`];
+ <label class="ok" for="a2"><input type="checkbox" id="a2" ${S.a2?'checked':''}><span>${fee}(부가세 포함)과 주소 사는 비용이 따로 드는 것을 확인했어요. 요금은 첫 화면을 보고 제가 좋다고 한 날부터 시작돼요.</span></label><p class="err" id="aerr" role="alert"></p>`];
 const J=(...a)=>a.flat().filter(Boolean).join(', '),n=k=>(P[k]||[]).length;
 const rows=()=>[['내 가게',J(STORE.name,STORE.ad,S.kind[0]),-1],['사진',J(SHOTS.filter(x=>n(x[0])).map(x=>x[1]+' '+n(x[0])+'장'),S.later),0],['우리 가게 장점',J(S.say.trim().split('\n').filter(Boolean).join(' / '),S.good),1],[KIND[S.kind[0]].m,J(S.menu.trim().split('\n').filter(Boolean).join(' / '),!S.menu.trim()&&n('menu')&&'가격표 사진으로 받음'),1],[KIND[S.kind[0]].q.includes('예약')?'예약 방법':S.kind[0].includes('사무소')?'상담 방법':'손님이 오는 방법',J(S.way),1]];
 const FORM=()=>`<header class="top"><div class="w n"><p>${esc(STORE.name)} 사장님, ${T.length}단계 중 ${S.step+1}번째 ${T[S.step]}</p><div class="bar" aria-hidden="true">${T.map((_,i)=>`<i class="${i<=S.step?'on':''}"></i>`).join('')}</div></div></header><main class="w n form">${V[S.step]()}</main><div class="stick nav"><div class="w n"><button type="button" class="btn" id="back">이전</button><button type="button" class="btn p" id="next">${busy?'사진 올리는 중이에요':S.step===LAST?(sentAt?'고친 내용 보내기':'신청하기'):'다음'}</button></div></div>`;
