@@ -73,14 +73,21 @@ assert.match(sql.prepare('SELECT "사진" AS p FROM notes').get().p, /^https:\/\
 await flush(env);
 assert.equal(sql.prepare('SELECT "사진" AS p FROM notes').get().p, 'https://example.com/trial-photo');
 assert.equal(files.size, 0);
-// 8) 오래 못 옮긴 사진: 계속 다시 보내고(횟수 제한 없음) 관리페이지에 표시, 지우지 않음
+// 8) 드라이브로 보내는 도중에 지운 사진은 드라이브에서도 지움
+const r4 = await call({ action: 'cardPhoto', k: 'aaaaaaaaaaaa', b: B }), get0 = PHOTOS.get;
+PHOTOS.get = async id => { const b = files.get(id); await call({ action: 'cardDrop', k: 'aaaaaaaaaaaa', id }); return b; };
+await sendPhoto(env, { id: r4.id, t: 'cards', key: 'GN-T-1', args: {}, from: r4.url }); PHOTOS.get = get0;
+const drive4 = sql.prepare('SELECT "드라이브" AS d FROM photos WHERE "번호" = ?').get(r4.id).d;
+assert.ok(outbox('trash').some(o => JSON.parse(o.d).id === drive4), '드라이브에 지운 사진이 남음');
+assert.ok(!files.has(r4.id));
+// 9) 오래 못 옮긴 사진: 계속 다시 보내고(횟수 제한 없음) 관리페이지에 표시, 지우지 않음
 hold = true;
 const r8 = await call({ action: 'cardPhoto', k: 'aaaaaaaaaaaa', b: B });
 sql.exec(`UPDATE outbox SET tries = 5000, lock = 0, at = ${Date.now() - 2 * 36e5} WHERE op = 'photo'`);
 await flush(env);
 assert.ok(files.has(r8.id)); assert.equal(sql.prepare("SELECT tries FROM outbox WHERE op = 'photo'").get().tries, 5001);
 assert.equal((await call({ action: 'list', key: 'admin-test' })).photoWait.n, 1);
-// 9) 어디에도 없는 하루 넘은 파일만 정리 (보낼 목록에 있는 사진은 남김)
+// 10) 어디에도 없는 하루 넘은 파일만 정리 (보낼 목록에 있는 사진은 남김)
 const { sweep } = await import('../worker/photos.js');
 PHOTOS.list = async () => [...files.keys()].map(id => ({ id, at: 0 }));
 files.set('Lx' + 'a'.repeat(32), B);

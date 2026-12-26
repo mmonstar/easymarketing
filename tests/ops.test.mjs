@@ -47,6 +47,6 @@ log = sql.prepare('SELECT * FROM opslog ORDER BY seq').all();
 assert.equal(log.length, 6, JSON.stringify(log));
 assert.ok(log.every(x => !/010|성함|사장님/.test(JSON.stringify(x))));
 // 봇은 기록을 읽을 수 있음
-r = await api(JSON.stringify({ action: 'list', key: 'b', bot: 1 }), env, ctx);
+{ const real = Date.now; Date.now = () => Date.parse('2027-01-03T00:00:00+09:00'); r = await api(JSON.stringify({ action: 'list', key: 'b', bot: 1 }), env, ctx); Date.now = real; } // 알린 날 뒤에는 모두 보임
 assert.ok(r.ok && Array.isArray(r.opslog) && r.opslog.length === 6, JSON.stringify(r).slice(0, 300));
 console.log('모두 통과');

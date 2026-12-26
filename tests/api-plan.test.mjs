@@ -11,15 +11,15 @@ class St { constructor(q, a = []) { this.q = q; this.a = a; } bind(...a) { retur
 const DB = { prepare: q => new St(q), async batch(L) { sql.exec('BEGIN'); try { const r = L.map(s => s.x()); sql.exec('COMMIT'); return r; } catch (e) { sql.exec('ROLLBACK'); throw e; } } };
 const env = { DB, ADMIN_KEY: 'admin-test', BOT_KEY: 'bot-test' }, ctx = { waitUntil() {} };
 const call = d => api(JSON.stringify(d), env, ctx);
-sql.exec(`INSERT INTO meta(k,v) VALUES('live','1');
+sql.exec(`INSERT INTO meta(k,v) VALUES('live','1'),('teststores','GN-T-1');
 INSERT INTO apply("접수번호","가게이름","동네","업종","사장님성함","휴대폰","상태","체험시작일","유료전환일","현황키") VALUES('GN-T-1','시험방앗간','판교동','방앗간','홍길동','01011112222','체험 중','2026-12-21','2027-01-21','aaaaaaaaaaaa');
 INSERT INTO tasks("작업번호","접수번호","가게이름","종류","제목","단계","결과물링크") VALUES('T-0001','GN-T-1','시험방앗간','내 가게 카드','','넘김 완료','https://x/store/%EC%8B%9C%ED%97%98');
 INSERT INTO tasks("작업번호","접수번호","가게이름","종류","제목","단계") VALUES('T-0002','GN-T-1','시험방앗간','지도 3곳 맞추기','네이버 인증번호 받기','사장님 확인');`);
 
 // 봇 키: 성함·휴대폰·현황키·결제·가입 기록이 없어야 함
 const L = await call({ action: 'list', key: 'bot-test' });
-assert.ok(L.ok);
-const txt = JSON.stringify(L);
+assert.ok(L.ok && L.apply.length === 1);
+const txt = JSON.stringify(L); sql.exec(`DELETE FROM meta WHERE k = 'teststores'`);
 for (const w of ['홍길동', '01011112222', 'aaaaaaaaaaaa']) assert.ok(!txt.includes(w), '봇에 ' + w + ' 노출');
 for (const t of ['pays', 'joins', 'sent']) assert.equal(L[t], undefined, '봇에 ' + t);
 assert.equal((await call({ action: 'update', key: 'bot-test', id: 'GN-T-1', fields: { 상태: '해지' } })).ok, false);

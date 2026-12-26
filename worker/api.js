@@ -1,6 +1,7 @@
 import { START_AT } from './store-page.js';
 import { stash, queue, photoGet } from './photos.js';
 import { alimProblems, alimOn, alimSend } from './alimtalk.js';
+import { checkAdd, checkSend, checksOut, checkAnswer, checkUpdate } from './checks.js';
 // 가게나와 신청·관리 서버 (Cloudflare Workers + D1)
 // 구글 Apps Script Code.gs 버전 24와 같은 요청·응답 형식. 사진·메일·시트 백업은 files.js, 지도등록·업그레이드 양식은 maps.js.
 // 설정: ADMIN_KEY(비밀값), FILES_URL(Apps Script 주소), HOST(가게 홈페이지 주소)
@@ -15,7 +16,7 @@ const STATES = ['새 신청', '연락 완료', '체험 중', '유료', '보류',
 const CARD = '내 가게 카드', KINDS = [CARD, '기본 홈페이지', '지도 3곳 맞추기', '주간 리포트', '홈페이지 업그레이드', '쇼츠', '블로그', '기타'];
 const STAGES = ['할 일', '자료 받는 중', '만드는 중', '사장님 확인', '넘김 완료'];
 const PAY_STATES = ['예정', '입금 확인', '미입금'];
-const REQ_STATES = ['새 요청', '처리 중', '완료'];
+const REQ_STATES = ['새 요청', '답변 대기', '처리 중', '완료']; // 답변 대기: 결정할 것이 있거나 사장님 확인이 필요할 때만 (대표 2026-12-25)
 const LINK = '링크가 맞지 않아요. 카톡으로 받은 링크를 다시 눌러 주세요';
 const kst = (t = Date.now()) => new Date(t + 9 * 36e5).toISOString();
 const now = () => kst().slice(0, 16).replace('T', ' ');
@@ -34,6 +35,13 @@ const insert = (db, t, idCol, pre, pad, o) => {
     db.prepare(`UPDATE ${t} SET ${q(idCol)} = ? || printf('%0${pad}d', seq) WHERE seq = last_insert_rowid() RETURNING ${q(idCol)} AS id`).bind(pre)
   ]).then(r => r[1].results[0].id);
 };
+// 내 가게 카드 한 칸 바꾸기 (사장님 확인 답 반영). 칸 이름은 checks.js FIELDS의 값만 옴
+const CARD_COLS = ['전화', '영업시간', '쉬는날', '주차', '소개', '업종'];
+async function setCard(db, a, col, v) {
+  if (!CARD_COLS.includes(col)) throw new Error('카드 칸 오류');
+  await db.prepare('INSERT OR IGNORE INTO cards ("접수번호","가게이름","최근수정") VALUES (?,?,?)').bind(a['접수번호'], a['가게이름'], now()).run();
+  await db.prepare(`UPDATE cards SET "${col}" = ?, "최근수정" = ? WHERE "접수번호" = ?`).bind(String(v).slice(0, 120), now(), a['접수번호']).run();
+}
 async function throttle(db, k, max) {
   const t = Date.now();
   const r = await db.prepare('INSERT INTO throttle (k, n, exp) VALUES (?1, 1, ?2) ON CONFLICT(k) DO UPDATE SET n = CASE WHEN exp < ?3 THEN 1 ELSE n + 1 END, exp = CASE WHEN exp < ?3 THEN ?2 ELSE exp END RETURNING n').bind(k, t + 6e5, t).first();
@@ -72,9 +80,10 @@ const BOT_COLS = {
   changes: ['번호', '접수번호', '가게이름', '칸', '지금', '바꿀문장', '이유', '사실', '사장님확인', '상태', '제안일', '바꾼날'],
   plans: ['접수번호', '주차', '제목', '설명', '사장님할일'],
   reports: ['번호', '접수번호', '가게이름', '주차', '월요일', '상태', '내용'],
-  opslog: ['시각', '일', '접수번호', '내용'] // 대표가 수동으로 처리한 기록
+  opslog: ['시각', '일', '접수번호', '내용'], // 대표가 수동으로 처리한 기록
+  checks: ['번호', '접수번호', '팀', '질문', '방식', '칸', '팀할일', '상태', '기한', '답', '답시각', '반영메모'] // 사장님 확인 요청
 };
-const BOT_OK = ['list', 'taskUpdate', 'reqUpdate', 'changeAdd', 'reportList', 'reportMake'];
+const BOT_OK = ['list', 'taskUpdate', 'reqUpdate', 'reqStart', 'changeAdd', 'reportList', 'reportMake', 'checkAdd']; // checkAdd: 다른 팀 질문을 서비스팀이 넣기만(보내기·반영은 대표)
 async function admin(env, key, action) {
   if (env.BOT_KEY && key === env.BOT_KEY) return BOT_OK.includes(action) ? 'bot' : false;
   if (await count(env.DB, 'adminbad') >= 20) return false;
@@ -98,6 +107,7 @@ const fee = t => 19900 + (/내 도메인|업그레이드/.test(t) ? 49000 : 0) +
 
 const joinAdd = (db, id, how, t) => db.prepare('INSERT INTO joins ("접수번호","가입시각","방법","서비스약관","대행위임","개인정보","소식받기") VALUES (?,?,?,?,?,?,?)').bind(id, now(), how, '동의', '동의', '동의', t.ad ? '동의' : '안 함').run();
 
+const IDEA_KINDS = ['불편해요', '이런 기능이 있으면', '기타'];
 const open = {
   page, // 가게 홈페이지에 보일 내용
   pages: openPages, // 검색에 공개한 홈페이지 목록
@@ -170,14 +180,14 @@ const open = {
     const pick = (o, ks) => Object.fromEntries(ks.map(k => [k, o[k]])), j = joins.pop();
     return { ok: true, ...pick(a, ['접수번호', '접수시각', '가게이름', '동네', '주소', '업종', '대표상품', '홈페이지디자인', '상태', '체험시작일', '유료전환일']),
       부가서비스: all.map(r => r['부가서비스']).filter(Boolean),
-      notes: notes.map(n => ({ 받은시각: n['받은시각'], 문구: n['문구'], 사진수: n['사진'] ? n['사진'].split('\n').length : 0, 처리: n['처리'] })),
+      notes: notes.map(n => ({ 번호: n['번호'], 받은시각: n['받은시각'], 문구: n['문구'], 사진수: n['사진'] ? n['사진'].split('\n').length : 0, 처리: n['처리'] })),
       reports: sent.filter(r => r['종류'] === '주간 리포트').map(r => pick(r, ['보낸시각', '내용'])),
       이름: a['사장님성함'] || '', 전화끝: a['휴대폰'].slice(-4), 월요금: fee(all.map(r => r['부가서비스']).join(' ')),
-      homepage: (tasks.filter(t => (t['종류'] === CARD || /홈페이지/.test(t['종류'])) && /^https:\/\//.test(t['결과물링크'])).pop() || {})['결과물링크'] || '',
-      reqs: reqs.map(r => pick(r, ['받은시각', '경로', '내용', '상태', '처리메모'])), pays: pays.map(r => pick(r, ['결제예정일', '합계', '상태'])),
+      homepage: ((tasks.filter(t => (t['종류'] === CARD || /홈페이지/.test(t['종류'])) && /^https:\/\//.test(t['결과물링크'])).pop() || {})['결과물링크'] || '').replace(/^https:\/\/(gagenawa\.oposs\.workers\.dev|gagenawa\.pages\.dev|www\.gagenawa\.co\.kr)(?=\/)/, 'https://gagenawa.co.kr'),
+      reqs: reqs.map(r => pick(r, ['번호', '받은시각', '경로', '내용', '상태', '처리메모'])), pays: pays.map(r => pick(r, ['결제예정일', '합계', '상태'])),
       upgrade: { need: all.some(r => /내 도메인|업그레이드/.test(r['부가서비스'])) || tasks.some(t => t['종류'] === '홈페이지 업그레이드'), sentAt: u ? u['보낸시각'] : '' },
       card: await cardOut(db, id), found: await foundOut(db, id), expose: await exposeOut(db, id),
-      asks: asksOf(tasks, reqs, pui ? await planOut(db, a, day()) : null, await mapAsks(db, id)), planUi: pui, test: await isTest(db, a['접수번호']),
+      asks: asksOf(tasks, reqs, pui ? await planOut(db, a, day()) : null, await mapAsks(db, id)), planUi: pui, test: await isTest(db, a['접수번호']), checks: await checksOut(db, id),
       plan: await planOut(db, a, day()), firstReport: a['체험시작일'] ? firstMonday(a['체험시작일']) : '',
       // 이번 주(지난 7일)에 끝낸 일과 하고 있는 일. 가게나와 안의 일 이름만
       week: tasks.filter(t => t['완료일'] >= day(-7) || (!t['완료일'] && ['만드는 중', '자료 받는 중', '사장님 확인'].includes(t['단계']))).slice(-5)
@@ -235,6 +245,58 @@ const open = {
     await later(db, 'mail', { subject: '사장님 답변: ' + a['가게이름'] + (label ? ' · ' + label : ''), body: id + '\n' + body + '\n\n관리페이지 요청 탭에서 이어서 처리해 주세요.' });
     await wakeClaude(env, { 접수번호: id, 가게이름: a['가게이름'], 작업: ref, 할일: label, 답변: body, 받은시각: now() });
     return { ok: true, next: NEXT_SAY };
+  },
+  async checkAnswer(db, d, env) { const a = await byKey(db, d.k); return a ? checkAnswer(db, a, d, { env, now, throttle, setCard, stash, queue, later, wake: o => wakeClaude(env, o, '가게나와 사장님 확인 답') }) : err(LINK); },
+  // 개선 요청 (대표 2026-12-25 "문의 배너에 개선요청사항을 추가해줘 시스템이나 기능 요청 등"): 요청 표에 '개선 요청'으로 들어가고 대표 메일
+  async idea(db, d, env) {
+    const a = await byKey(db, d.k); if (!a) return err(LINK);
+    const kind = IDEA_KINDS.includes(d.kind) ? d.kind : '기타', text = s(d.text, 1000);
+    if (text.length < 2) return err('어떤 점인지 적어 주세요');
+    if (!await throttle(db, 'id' + a['접수번호'], 5)) return err('잠시 뒤 다시 보내 주세요');
+    const no = await insert(db, 'reqs', '번호', 'R-', 4, { 받은시각: now(), 접수번호: a['접수번호'], 가게이름: a['가게이름'], 경로: '개선 요청', 내용: '[' + kind + '] ' + text, 상태: '새 요청', 최근수정: now() });
+    await later(db, 'mail', { subject: '개선 요청: ' + a['가게이름'], body: '[' + kind + '] ' + text });
+    await wakeClaude(env, { 접수번호: a['접수번호'], 번호: no, 종류: kind, 내용: text }, '가게나와 개선 요청');
+    return { ok: true };
+  },
+  // 수정 요청 (대표 2026-12-25 "그 리스트에서 수정 요청 그러면 그아래 수정 요청 리스트가 만들어져서 이력관리를 고객이 보게"): 보낸 요청 하나에 덧붙는 요청. 내용 앞 [번호]로 이어짐
+  async reqFix(db, d, env) {
+    const a = await byKey(db, d.k); if (!a) return err(LINK);
+    const ref = String(d.ref || '').slice(0, 30), cancel = d.kind === '취소', text = s(d.text, 1000), at = now();
+    if (!cancel && text.length < 2) return err('고칠 내용을 적어 주세요');
+    if (!await throttle(db, 'rf' + a['접수번호'], 10)) return err('잠시 뒤 다시 보내 주세요');
+    // 상태 기준 (대표 2026-12-25 "접수중일 때는 바로 수정으로 넘기고 … 처리중부터는 완료 후 수정이 진행"): 접수면 원래 요청을 바로 고치고, 처리 중·완료면 새 수정 요청으로 이어 받음
+    const r = /^R-\d+$/.test(ref) ? await db.prepare('SELECT "상태","내용","경로" FROM reqs WHERE "번호" = ? AND "접수번호" = ?').bind(ref, a['접수번호']).first() : null;
+    const n = /^N-\d+$/.test(ref) ? await db.prepare('SELECT "처리","문구" FROM notes WHERE "번호" = ? AND "휴대폰" = ?').bind(ref, a['휴대폰']).first() : null;
+    const ok = r || n || (/^CQ-\d+$/.test(ref) ? await db.prepare('SELECT 1 FROM checks WHERE "번호" = ? AND "접수번호" = ?').bind(ref, a['접수번호']).first()
+      : /^[A-Za-z0-9-]{2,30}$/.test(ref) && !/^[RN]-\d+$/.test(ref)); // 그 밖은 가게나와가 여쭌 일(작업·계획·지도 번호): 이 가게 링크로만 들어오므로 번호 모양만 봄
+    if (!ok) return err('그 요청을 찾지 못했어요');
+    const mail = (t, b) => later(db, 'mail', { subject: t + ': ' + a['가게이름'] + ' (' + ref + ')', body: b });
+    const st = r ? r['상태'] : n ? (!n['처리'] ? '새 요청' : /^처리 중/.test(n['처리']) ? '처리 중' : '완료') : '완료';
+    // 취소는 접수·답변 대기에서만 (대표 2026-12-25 "취소는 접수중 답변대기만 가능")
+    if (cancel && st !== '새 요청' && st !== '답변 대기') return err('처리 중이거나 끝난 요청은 취소할 수 없어요. 바꿀 내용을 적어 주세요');
+    if (r && st === '답변 대기') { // 사장님 답 → 원래 요청에 붙이고 다시 처리 중
+      if (cancel) await db.prepare('UPDATE reqs SET "상태" = \'완료\', "처리메모" = ?, "최근수정" = ? WHERE "번호" = ?').bind('사장님이 취소했어요' + (text ? ' · ' + text : ''), at, ref).run();
+      else await db.prepare('UPDATE reqs SET "내용" = ?, "상태" = \'처리 중\', "최근수정" = ? WHERE "번호" = ?').bind(r['내용'] + '\n↳ 사장님 답 (' + at.slice(5, 16) + '): ' + text, at, ref).run();
+      await mail(cancel ? '요청 취소' : '사장님 답 옴', cancel ? text || '취소' : text);
+      if (!cancel) await wakeClaude(env, { 접수번호: a['접수번호'], 번호: ref, 답: text }, '가게나와 요청 답변');
+      return { ok: true, mode: cancel ? 'now' : 'answer' };
+    }
+    if (r && st === '새 요청') {
+      const pre = r['경로'] === '수정 요청' ? (/^\[[A-Za-z0-9-]{2,30}\] ?/.exec(r['내용']) || [''])[0] : ''; // 어느 요청에 딸린 수정인지 잇는 번호는 남김
+      if (cancel) await db.prepare('UPDATE reqs SET "상태" = \'완료\', "처리메모" = ?, "최근수정" = ? WHERE "번호" = ?').bind('사장님이 취소했어요' + (text ? ' · ' + text : ''), at, ref).run();
+      else await db.prepare('UPDATE reqs SET "내용" = ?, "최근수정" = ? WHERE "번호" = ?').bind(pre + text + ' (사장님 수정 ' + at.slice(5, 16) + ')', at, ref).run();
+      await mail(cancel ? '요청 취소' : '요청 바뀜', cancel ? text || '취소' : '전: ' + r['내용'] + '\n후: ' + text);
+      return { ok: true, mode: 'now' };
+    }
+    if (n && !n['처리']) {
+      if (cancel) await db.prepare('UPDATE notes SET "처리" = ? WHERE "번호" = ?').bind('사장님 취소 ' + at, ref).run();
+      else await db.prepare('UPDATE notes SET "문구" = ? WHERE "번호" = ?').bind(text + ' (사장님 수정 ' + at.slice(5, 16) + ')', ref).run();
+      await mail(cancel ? '요청 취소' : '요청 바뀜', cancel ? text || '취소' : '전: ' + n['문구'] + '\n후: ' + text);
+      return { ok: true, mode: 'now' };
+    }
+    await insert(db, 'reqs', '번호', 'R-', 4, { 받은시각: at, 접수번호: a['접수번호'], 가게이름: a['가게이름'], 경로: '수정 요청', 내용: '[' + ref + '] ' + (cancel ? '취소해 주세요' + (text ? ' · ' + text : '') : text), 상태: '새 요청', 최근수정: at });
+    await mail(cancel ? '취소 요청' : '수정 요청', text || '취소');
+    return { ok: true, mode: 'after' };
   },
   async changeAnswer(db, d) { const a = await byKey(db, d.k); return a ? changeAnswer(db, a, d, { now, throttle, later }) : err(LINK); },
   async foundOk(db, d) { const a = await byKey(db, d.k); return a ? foundOk(db, a, d, throttle) : err(LINK); },
@@ -348,11 +410,27 @@ const secured = {
   reportList: (db, d) => reportList(db, d, { day }),
   reportMake: (db, d, env) => reportMake(db, d, { now, day, host: env.HOST }),
   reportSave: (db, d, env) => reportSave(db, d, { now, host: env.HOST }),
+  // 사장님 확인 요청: 넣기(관리자·서비스팀) / 묶어 보내기(하루 한 번, 알림톡이 켜져 있으면 5번으로, 아니면 복사) / 반영
+  checkAdd: (db, d) => checkAdd(db, d, { now, insert }),
+  checkUpdate: (db, d) => checkUpdate(db, d, { now, setCard }),
+  async checkSend(db, d, env) {
+    const test = await isTest(db, s(d.id, 30));
+    const r = await checkSend(db, d, { now, day, host: env.HOST, test });
+    if (!r.ok) return r;
+    const insertSent = f => insert(db, 'sent', '번호', 'S-', 5, { 보낸시각: now(), ...f });
+    let alim = null;
+    if (await alimOn(env, 'ask')) alim = await alimSend(env, { kind: 'ask', a: r.a, vars: { 가게이름: (test ? '(시험) ' : '') + r.a['가게이름'], 할일: '가게 정보 ' + r.n + '가지 확인', 기한: r.due ? md(r.due) + '까지' : '가능하실 때' }, ref: 'cq:' + r.ids.join(','), insertSent });
+    if (!alim || !alim.ok) await insertSent({ 접수번호: r.a['접수번호'], 가게이름: r.a['가게이름'], 종류: '확인 부탁', 내용: r.kakao });
+    return { ok: true, n: r.n, kakao: r.kakao, alim: !!(alim && alim.ok) };
+  },
   reportSend: (db, d, env) => reportSend(db, d, { now, env, insertSent: f => insert(db, 'sent', '번호', 'S-', 5, { 보낸시각: now(), ...f }) }),
   async list(db, d, env) {
     // Claude 예약 작업(봇 키)에는 필요한 칸만: 성함·휴대폰·현황키·결제·가입 동의·보낸 카톡·카카오 구분값은 주지 않음 (처리방침 약속)
-    const T = d.bot ? BOT_COLS : { apply: '*', notes: '*', tasks: '*', pays: '*', sent: '*', reqs: '*', ups: '*', joins: '*', cards: '*', exposes: '*', consents: '*', plans: '*', reports: '*', changes: '*' };
-    const K = Object.keys(T), r = await db.batch(K.map(t => db.prepare(`SELECT ${T[t] === '*' ? '*' : 'seq, ' + T[t].map(q).join(', ')} FROM ${t} ORDER BY seq`)));
+    const T = d.bot ? BOT_COLS : { apply: '*', notes: '*', tasks: '*', pays: '*', sent: '*', reqs: '*', ups: '*', joins: '*', cards: '*', exposes: '*', consents: '*', plans: '*', reports: '*', changes: '*', checks: '*' };
+    // 처리방침에 알린 날(START_AT) 전에는 Claude 열쇠로 시험 가게(meta teststores) 것만 보임
+    const T1 = `"접수번호" <> '' AND instr(',' || replace(COALESCE((SELECT v FROM meta WHERE k = 'teststores'), ''), ' ', '') || ',', ',' || "접수번호" || ',') > 0`;
+    const W = t => !d.bot || Date.now() >= START_AT ? '' : t === 'notes' ? ` WHERE "휴대폰" IN (SELECT "휴대폰" FROM apply WHERE ${T1})` : ` WHERE ${T1}`;
+    const K = Object.keys(T), r = await db.batch(K.map(t => db.prepare(`SELECT ${T[t] === '*' ? '*' : 'seq, ' + T[t].map(q).join(', ')} FROM ${t}${W(t)} ORDER BY seq`)));
     const stuck = d.bot ? null : await db.prepare("SELECT count(*) AS n, min(at) AS at FROM outbox WHERE op = 'photo' AND at < ?").bind(Date.now() - 36e5).first();
     const alimBad = d.bot ? [] : await alimProblems(db);
     // 관리페이지 '자동으로 하는 일': 실제로 켜져 있는 것만 자동으로 표시 (대표 12-25 "자동처리는 자동으로 표기하고, 내가 할일만 따로")
@@ -373,7 +451,19 @@ const secured = {
   taskAdd,
   taskUpdate: (db, d) => rowUpdate(db, 'tasks', '작업번호', ['종류', '제목', '단계', '마감일', '결과물링크', '메모', '완료일'], { 단계: STAGES, 종류: KINDS }, d),
   payUpdate: (db, d) => rowUpdate(db, 'pays', '결제번호', ['상태', '입금일', '메모'], { 상태: PAY_STATES }, d),
-  reqUpdate: (db, d) => rowUpdate(db, 'reqs', '번호', ['상태', '처리메모', '접수번호', '가게이름'], { 상태: REQ_STATES }, d),
+  // 작업 시작 = 자동 '처리 중' (대표 2026-12-25 "접수중일때 너가 작업을 시작하면 바로 자동으로 처리중으로 바꿔"): 접수(새 요청)에 메모를 적는 등 상태 없이 손대면 처리 중으로. 이 뒤의 사장님 수정은 새 수정 요청이 됨
+  async reqUpdate(db, d) {
+    const f = { ...(d.fields || {}) };
+    if (!f['상태'] && s(f['처리메모'], 1000)) { const r = await db.prepare('SELECT "상태" FROM reqs WHERE "번호" = ?').bind(String(d.id)).first(); if (r && r['상태'] === '새 요청') f['상태'] = '처리 중'; }
+    return rowUpdate(db, 'reqs', '번호', ['상태', '처리메모', '접수번호', '가게이름'], { 상태: REQ_STATES }, { ...d, fields: f });
+  },
+  // 서비스팀(Claude)이 요청을 맡을 때 부름: 접수일 때만 처리 중으로 바꾸고, 이미 처리 중·완료면 그대로
+  async reqStart(db, d) {
+    const id = String(d.id);
+    const r = /^N-\d+$/.test(id) ? await db.prepare('UPDATE notes SET "처리" = ? WHERE "번호" = ? AND ("처리" IS NULL OR "처리" = \'\')').bind('처리 중 ' + now(), id).run() // 사장님 글·사진: '처리 중 시각'을 적어 시작 표시
+      : await db.prepare('UPDATE reqs SET "상태" = \'처리 중\', "최근수정" = ? WHERE "번호" = ? AND "상태" = \'새 요청\'').bind(now(), id).run();
+    return { ok: true, started: !!r.meta.changes };
+  },
   async payAdd(db, d) {
     const f = d.fields || {}, amt = Math.max(0, Math.round(+f['금액'] || 0));
     if (!date(f['결제예정일'])) return err('결제일 오류');
@@ -465,6 +555,13 @@ async function autoAlim(env, action, d, r) {
     const a = await mark(await A(q['접수번호']));
     return go('done', a, { 요청내용: String(q['내용'] || '').replace(/^\[[^\]]*\]\s*/, ''), 처리결과: '처리했어요' }, 'req:' + q['번호']);
   }
+  // 6 답변 처리 완료: 사장님 확인 요청을 대표·팀이 반영했을 때 (자동 반영은 화면에서 바로 알려 드려서 보내지 않음)
+  if (action === 'checkUpdate' && ['apply', 'teamDone'].includes(d.op)) {
+    const c = await db.prepare('SELECT * FROM checks WHERE "번호" = ?').bind(String(d.id)).first();
+    if (!c || c['상태'] !== '반영함') return;
+    const a = await mark(await A(c['접수번호']));
+    return go('done', a, { 요청내용: c['질문'], 처리결과: '반영했어요' }, 'cq:' + c['번호']);
+  }
   // 7 신청 접수 (홈페이지 만들기 신청을 처음 보낼 때)
   if (action === 'upSave' && r.first) { const a = await mark(await A(r.store)); return go('apply', a, { 서비스: '맞춤 홈페이지', 다음안내: '몇 시간 뒤 시안을 보내 드려요' }, 'up'); }
   // 8 신청하신 일 완성 (홈페이지·쇼츠 작업을 넘김 완료로)
@@ -496,22 +593,39 @@ async function after(env, ctx, action, r, d = {}) {
 }
 // 옮기기 전(live가 아님)에는 받은 요청을 그대로 Apps Script로 넘기고, 옮긴 뒤에는 여기서 처리함
 export const isLive = async env => !!(await env.DB.prepare("SELECT 1 AS x FROM meta WHERE k = 'live' AND v = '1'").first());
-export async function api(raw, env, ctx) {
+export async function api(raw, env, ctx, auth = '') {
   let d; try { d = JSON.parse(raw); } catch (e) { return err('형식 오류'); }
   if (!d || typeof d !== 'object') return err('형식 오류');
+  // Claude 전용 열쇠는 머리글(Authorization: Bearer)로도 받음: 열쇠를 Claude 설정의 '네트워크 비밀값'에 두면 Claude도 값을 볼 수 없음. 관리자 비밀번호는 머리글로 받지 않음
+  if (d.key === undefined && env.BOT_KEY && auth) {
+    const v = auth.replace(/^(\s*Bearer\b\s*)+/i, '').trim(); // 붙여 넣을 때 빈칸이나 Bearer가 빠지거나 겹쳐도 열쇠가 같으면 받음
+    if (v === env.BOT_KEY) d.key = env.BOT_KEY;
+    else console.log('Claude 열쇠가 다름: 길이', v.length, '(맞는 길이 ' + env.BOT_KEY.length + ')', /^[0-9a-f]*$/.test(v) ? '글자 종류 맞음' : '다른 글자 섞임'); // 값은 남기지 않음
+  }
   if (!Object.hasOwn(MOVE, d.action) && !await isLive(env).catch(() => false)) {
     const r = await fetch(env.FILES_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: raw });
     return r.json().catch(() => err('서버 오류'));
   }
   return handle(d, env, ctx);
 }
-export async function scheduled(env) { if (await isLive(env)) { await flush(env); await backup(env); } }
+export async function scheduled(env) { if (await isLive(env)) { await env.DB.prepare('DELETE FROM codes WHERE exp < ?').bind(Date.now()).run(); /* 안 꺼낸 인증번호도 10분 뒤 지움 */ await flush(env); await backup(env); } }
+// 처리방침에 알린 날(START_AT) 전에는 Claude 열쇠로 시험 가게 것만 보고 고침 (list는 안에서 거름)
+async function botReach(db, d) {
+  if (Date.now() >= START_AT || d.action === 'list') return true;
+  const get = async (sql, id) => ((await db.prepare(sql).bind(String(id)).first()) || {}).x, f = d.fields || {};
+  const to = f['접수번호'] === undefined ? null : String(f['접수번호']);
+  const own = { changeAdd: () => to, checkAdd: () => to, reportMake: () => d.id, taskUpdate: () => get('SELECT "접수번호" AS x FROM tasks WHERE "작업번호" = ?', d.id), reqUpdate: () => get('SELECT "접수번호" AS x FROM reqs WHERE "번호" = ?', d.id),
+    reqStart: () => /^N-/.test(String(d.id)) ? get('SELECT a."접수번호" AS x FROM notes n JOIN apply a ON a."휴대폰" = n."휴대폰" WHERE n."번호" = ? ORDER BY a.seq DESC LIMIT 1', d.id) : get('SELECT "접수번호" AS x FROM reqs WHERE "번호" = ?', d.id) }[d.action];
+  const id = own && await own(); // reportList는 여러 가게가 섞여 있어 그날까지 막음
+  return !!id && await isTest(db, id) && (to === null || await isTest(db, to));
+}
 async function handle(d, env, ctx) {
   try {
     if (Object.hasOwn(open, d.action)) return await after(env, ctx, d.action, await open[d.action](env.DB, d, env), d);
     if (Object.hasOwn(secured, d.action)) {
       const who = await admin(env, d.key, d.action);
       if (!who) return err('관리자 키가 맞지 않아요');
+      if (who === 'bot' && !await botReach(env.DB, d)) return err('1월 2일 전에는 시험 가게만 볼 수 있어요');
       return await after(env, ctx, d.action, await secured[d.action](env.DB, { ...d, bot: who === 'bot' }, env), d);
     }
     return err('알 수 없는 요청');

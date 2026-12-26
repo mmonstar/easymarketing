@@ -29,7 +29,7 @@
       <label>머리말<br><input data-mh value="${esc(b.headline || '')}" ${sent ? 'disabled' : ''} style="width:100%"></label>
       <h4>이번 주에 한 일</h4>${(b.done || []).length ? '<ul>' + b.done.map(d => `<li>${d.wait ? '⏳ ' : '✓ '}${esc(d.t)}${d.sub ? ' <span class="small">' + esc(d.sub) + '</span>' : ''}</li>`).join('') + '</ul>' : '<p class="small">끝낸 작업이 없어요. 작업 탭에서 완료일을 넣었는지 확인해 주세요.</p>'}
       <h4>AI 확인</h4>${ai ? `<p>질문 ${ai.of}개 중 <b>${ai.hit}개</b> (확인 ${ai.checks}번${ai.prev != null ? ', 지난주 ' + ai.prev + '개' : ''})</p><ul>${ai.qs.map(q => `<li>${esc(q.q)} · ${q.n}번 중 ${q.hit}번</li>`).join('')}</ul>` : '<p class="hot">이번 주 점검 기록이 없어요. 고객 창에서 노출 점검을 넣고 다시 채워 주세요.</p>'}
-      <h4>손님 반응 (카드 방문)</h4>${v.state === 'before' ? '<p class="small">방문 세기 시작(' + esc(S.measureFrom) + ') 전 주예요. 사장님 화면에는 \'아직 세기 전\'으로 보여요.</p>' : ''}${num('view', '본 사람')}${num('call', '전화')}${num('way', '길찾기')}${num('order', '주문')}
+      <h4>손님 반응 (카드 방문)</h4>${v.state === 'before' ? '<p class="small">방문 세기 시작(' + esc(S.measureFrom) + ') 전 주예요. 사장님 화면에는 \'아직 세기 전\'으로 보여요.</p>' : ''}${num('view', '본 사람')}${num('call', '전화')}${num('way', '길찾기')}${num('order', '주문 (store_order)')}${num('site', '홈페이지 (store_site)')}
       <h4>다음 주에 바꿀 것</h4>${b.next && b.next.text ? `<p>${b.next.change ? '<b>' + esc(b.next.change) + '</b> ' : ''}${b.next.now != null && b.next.change ? '지금: ' + esc(b.next.now) + '<br>바꿀 문장: ' : ''}<b>${esc(b.next.text)}</b></p>` : '<p class="small">없어요</p>'}
       <label>사장님 할 일 (하나만)<br><input data-mo value="${esc((b.owner || {}).t || '')}" ${sent ? 'disabled' : ''} style="width:100%"></label>
       <h4>보낼 카톡</h4><pre style="white-space:pre-wrap;background:#f6f6f6;padding:8px;border-radius:6px">${esc(r.kakao)}</pre>

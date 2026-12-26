@@ -44,3 +44,6 @@ CREATE TABLE IF NOT EXISTS alimtalk ("키" TEXT PRIMARY KEY, "접수번호" TEXT
 
 -- 대표가 자동 일을 수동으로 바꾸거나 직접 처리한 기록 (가게나와 서비스팀·예약 작업이 읽음). 성함·전화·답변 글은 적지 않음
 CREATE TABLE IF NOT EXISTS opslog (seq INTEGER PRIMARY KEY AUTOINCREMENT, "시각" TEXT, "일" TEXT, "접수번호" TEXT DEFAULT '', "내용" TEXT DEFAULT '');
+-- 사장님 확인 요청 (worker/checks.js)
+CREATE TABLE IF NOT EXISTS checks (seq INTEGER PRIMARY KEY AUTOINCREMENT, "번호" TEXT UNIQUE, "접수번호" TEXT, "팀" TEXT DEFAULT '', "질문" TEXT DEFAULT '', "설명" TEXT DEFAULT '', "지금값" TEXT DEFAULT '', "방식" TEXT DEFAULT '', "보기" TEXT DEFAULT '[]', "칸" TEXT DEFAULT '', "팀할일" TEXT DEFAULT '', "상태" TEXT DEFAULT '모아 둠', "기한" TEXT DEFAULT '', "답" TEXT DEFAULT '', "답사진" TEXT DEFAULT '', "답시각" TEXT DEFAULT '', "보낸시각" TEXT DEFAULT '', "반영메모" TEXT DEFAULT '', "반영시각" TEXT DEFAULT '', "만든시각" TEXT DEFAULT '', "만든이" TEXT DEFAULT '');
+CREATE INDEX IF NOT EXISTS checks_store ON checks("접수번호");
