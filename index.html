@@ -20,6 +20,7 @@
 <link rel="icon" href="/assets/art/logo.svg" type="image/svg+xml">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Noto+Sans+KR:wght@400;500;700;800;900&display=swap">
 <link rel="stylesheet" href="/assets/site.css?v=1226s">
+<link rel="stylesheet" href="/assets/event/event.css?v=2">
 <script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "WebSite", "@id": "https://gagenawa.co.kr/#site", "name": "가게나와", "url": "https://gagenawa.co.kr/", "inLanguage": "ko", "publisher": {"@id": "https://gagenawa.co.kr/#org"}}, {"@type": "Organization", "@id": "https://gagenawa.co.kr/#org", "name": "가게나와", "legalName": "(주)엠몬스타", "url": "https://gagenawa.co.kr/", "logo": "https://gagenawa.co.kr/assets/art/logo.svg", "sameAs": ["https://www.youtube.com/@gagenawa_official", "https://www.instagram.com/gagenawa_official/", "https://pf.kakao.com/_xlHEkX"], "email": "oposs@mmonstar.co.kr", "address": {"@type": "PostalAddress", "addressCountry": "KR", "addressRegion": "경기도", "addressLocality": "성남시 수정구", "streetAddress": "금토동 422-1 판교이노베이션랩 601~604호"}}, {"@type": "Service", "@id": "https://gagenawa.co.kr/#service", "name": "가게나와 기본", "url": "https://gagenawa.co.kr/pricing/", "provider": {"@id": "https://gagenawa.co.kr/#org"}, "serviceType": "음식점 홍보", "description": "AI가 읽는 우리 가게 정보 노트(맛집 AI노트)에 매주 새 정보 더하기, 지도 정보 맞추기, 3일마다 AI 노출 확인, 매주 카톡 리포트", "offers": {"@type": "Offer", "url": "https://gagenawa.co.kr/pricing/", "price": 19900, "priceCurrency": "KRW", "description": "한 달 무료, 그다음 월 19,900원(부가세 포함). 약정 없음. 동의하실 때만 요금이 시작돼요.", "priceSpecification": {"@type": "UnitPriceSpecification", "price": 19900, "priceCurrency": "KRW", "unitCode": "MON", "valueAddedTaxIncluded": true}}}]}</script>
 <!-- 방문 측정(구글 애널리틱스). 주소에 개인 링크가 들어가는 /me/와 가입 화면에는 넣지 않는다. 광고용 기능은 끈다 -->
 <script async src="https://www.googletagmanager.com/gtag/js?id=G-ZJSXFFFZJG"></script>
@@ -34,6 +35,8 @@
  <p class="pay">준비는 가게나와가 대신해요</p>
  <div class="join"><a class="cta incta" href="/join/">내 가게 등록하기</a><p>한 달 무료, 그다음 월 19,900원<br>부가세 포함</p></div>
 </div></section>
+<!-- 1월 홈페이지 이벤트 띠: event.js가 이벤트 동안에만 보여 줌. 이벤트가 끝나면 이 줄과 event.css, event.js 줄을 지워도 됨 -->
+<section class="evstrip" data-ev-strip hidden><div class="w"><div><div><em class="evk">10곳 한정 이벤트</em><b>1월에 신청하면 홈페이지 6개월 무료</b><span>디자인비 없이 다섯 페이지까지, 음식점 선착순. 기본 요금과 도메인 구매비는 따로예요.</span></div><a href="/event/">이벤트 보기</a></div></div></section>
 <section id="words"><div class="w half">
  <div class="hd"><h2 class="h">좁은 말부터<br>하나씩 넓혀 가요</h2><ol class="lv"><li><b class="n">먼저</b><div><h3>운중동 고기 많은 김치찌개</h3><p>동네와 메뉴에 우리 집 장점을 더해요</p></div></li><li><b class="n">다음</b><div><h3>운중동 점심 맛집</h3><p>동네에서 손님이 자주 물어요</p></div></li><li><b class="n">도전</b><div><h3>판교 맛집</h3><p>가장 넓고 경쟁이 많아요</p></div></li></ol></div>
  <div class="ringw"><div class="ring" role="img" aria-label="동그라미 세 개가 겹쳐 있어요. 가장 안쪽 '운중동 고기 많은 김치찌개'는 나왔고, 바깥의 '운중동 점심 맛집'과 '판교 맛집'은 도전 중이에요."><p class="r3" aria-hidden="true"><b>판교 맛집</b>도전 중</p><p class="r2" aria-hidden="true"><b>운중동 점심 맛집</b>도전 중</p><p class="r1" aria-hidden="true"><b>운중동 고기 많은<br>김치찌개</b>나왔어요</p></div><p class="small">예시 화면이에요. 나온 말만 색을 칠해요.<br>노출이나 순위를 보장하지는 않아요.</p></div>
@@ -54,6 +57,7 @@
 </main>
 <footer><div class="w"><div><p class="fl">가게나와</p><p>동네 음식점 10곳과 함께하는 베타 서비스예요. 화면 속 가게 이름과 숫자는 이해를 돕기 위한 예시예요.</p></div><nav aria-label="아래 메뉴"><a href="/" aria-current="page">처음</a><a href="/how/">하는 일</a><a href="/care/">매주 관리</a><a href="/pricing/">요금</a><a href="/plus/">더 알리기</a><a href="/guide/ai-search/">AI에 안 나올 때</a></nav><div class="biz"><p><b>(주)엠몬스타</b><span>대표 장한필</span><span>사업자등록번호 792-81-00850</span><span>통신판매업신고 2022-성남수정-0891</span></p><p><span>경기도 성남시 수정구 금토동 422-1 판교이노베이션랩 601~604호</span></p><p><span>개인정보 보호책임자 장한필</span><span>이메일 <a href="mailto:oposs@mmonstar.co.kr">oposs@mmonstar.co.kr</a></span></p><p><a class="pv" href="/privacy/">개인정보처리방침</a><span>© M.MONSTAR. All rights reserved.</span></p></div></div></footer>
 <div class="bar"><span class="bt1">먼저 한 달 무료로 써 보세요</span><a class="cta" href="/join/">내 가게 등록하기</a><button class="fab" id="fab" type="button" aria-expanded="false" aria-controls="cb" aria-label="Store 매니저 채팅 열기"><svg viewBox="0 0 28 28" aria-hidden="true"><path d="M4 5h20v14H13l-5 5v-5H4z" fill="#ffe14d"/><g fill="#141414"><circle cx="9.5" cy="12" r="1.7"/><circle cx="14" cy="12" r="1.7"/><circle cx="18.5" cy="12" r="1.7"/></g></svg><span>채팅</span></button></div>
+<script src="/assets/event/event.js?v=1"></script>
 <script src="/assets/gn-api.js"></script>
 <script src="/assets/site.js?v=1226s"></script>
 </body>
