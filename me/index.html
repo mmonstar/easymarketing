@@ -144,6 +144,7 @@ ol.tdo{margin:6px 0 10px;padding-left:24px}ol.tdo li{margin:4px 0}.say{backgroun
 .stg{list-style:none;margin:12px 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:4px 20px}.stg li{display:flex;gap:8px;justify-content:space-between}.sw{margin-top:14px;padding-top:14px;border-top:1.5px solid #e6e1d6}.sw span{display:block;font-size:15px;color:#5c564c}.sw>b{display:block;font-size:19px;line-height:1.5;margin:2px 0 10px}.sw label{font-weight:700}.sw textarea{display:block;width:100%;box-sizing:border-box;margin-top:6px;padding:12px;border:2px solid #111;border-radius:10px;font:inherit;font-size:18px;resize:none}
 .nnx{background:#141414;color:#fff}.nnx span{color:#FFD43B;font-weight:700;font-size:15px}.nnx b{display:block;font-family:"Black Han Sans",sans-serif;font-weight:400;font-size:24px;margin:6px 0}.nnx p{margin:0 0 12px;color:#ddd}
 .scon{border:2px solid var(--ink);border-radius:14px;padding:12px;margin:8px 0;background:#fffdf3}.scon ul{margin:8px 0 0;padding-left:20px;font-size:15px;line-height:1.55}.scon li{margin:4px 0}
+.sug{margin:8px 0 4px;padding:10px;border-radius:12px;background:#fff8d6;border:1.5px dashed #c9a400}.sug>span{display:block;font-weight:900;font-size:15px;margin-bottom:6px}.sug small{font-weight:400;color:#555}.sug button{display:block;width:100%;text-align:left;border:1.5px solid #bbb;border-radius:10px;background:#fff;padding:9px 12px;margin:5px 0 0;font:inherit;font-size:16px;cursor:pointer}
 </style>
 </head>
 <body>
@@ -322,11 +323,11 @@ function saysHome(r){const S=r.says;if(!S||!r.homepage)return '';const w=S.list.
  if(!S.n&&!S.wait)return `<div class="card sayc"><h2>손님 한마디</h2><p style="margin:0">식탁이나 계산대에 큐알 카드를 두면 손님이 휴대폰으로 한마디를 남겨요. 맛집 AI노트에 손님 말 그대로 실려요.</p>${card}</div>`;
  return `<div class="card sayc"><h2>손님 한마디</h2><p style="margin:0">${S.week?'이번 주에 손님 한마디가 '+S.week+'개 실렸어요.':'이번 주에는 아직 없어요.'} 지금까지 모두 ${S.n}개예요.${S.wait?' '+S.wait+'개는 가게나와가 확인하고 있어요.':''}</p>
  ${S.tags.length?`<ul class="stg">${S.tags.map(t=>`<li>${esc(t[0])} <b>${t[1]}번</b></li>`).join('')}</ul>`:''}
- ${w?`<div class="sw"><span>${md(w.date)}${w.menu?', '+esc(w.menu):''}${w.perk?', 혜택을 받고 남긴 글':''}</span><b>${esc(w.text)}</b><label for="syr">사장님 답 <small>(150자까지)</small></label><textarea id="syr" rows="3" maxlength="150" placeholder="${w.tags.some(t=>/기다|세요|좁|시끄|적어|없었/.test(t))?'예) 말씀 고맙습니다. 덜 붐비는 시간을 알려 드릴게요.':'예) 맛있게 드셔 주셔서 고맙습니다.'}"></textarea><button class="btn p" type="button" data-syr="${esc(w.no)}" style="width:100%;margin-top:8px">답 보내기</button><p class="err" id="sye" role="alert"></p></div>`:''}
+ ${w?`<div class="sw"><span>${md(w.date)}${w.menu?', '+esc(w.menu):''}${w.perk?', 혜택을 받고 남긴 글':''}</span><b>${esc(w.text)}</b><label for="syr">사장님 답 <small>(150자까지)</small></label><textarea id="syr" rows="3" maxlength="150" placeholder="${w.tags.some(t=>/기다|세요|좁|시끄|적어|없었/.test(t))?'예) 말씀 고맙습니다. 덜 붐비는 시간을 알려 드릴게요.':'예) 맛있게 드셔 주셔서 고맙습니다.'}"></textarea>${sugBox('syr',replySugs(w))}<button class="btn p" type="button" data-syr="${esc(w.no)}" style="width:100%;margin-top:8px">답 보내기</button><p class="err" id="sye" role="alert"></p></div>`:''}
  ${S.list.some(x=>x.reply)?`<details class="it"><summary>답을 단 글 ${S.list.filter(x=>x.reply).length}개</summary>${S.list.filter(x=>x.reply).map(x=>`<div class="sw"><span>${md(x.date)}</span><b>${esc(x.text)}</b><p style="margin:4px 0 0">답: ${esc(x.reply)}${x.rs==='공개'?'':' (가게나와가 확인하고 있어요)'}</p></div>`).join('')}</details>`:''}
  ${S.top?`<div class="why2" style="margin-top:12px">손님이 ‘${esc(S.top)}’를 많이 골랐어요. 까닭을 카톡으로 알려 주시면 노트에 더 적어 둘게요.</div>`:''}
  <p class="muted" style="font-size:15px;margin:10px 0 0">아쉬운 말도 지우지 않고 답을 달아요. 욕설, 개인정보, 다른 가게나 광고, 같은 글 반복만 가게나와가 내려요.</p>${card}</div>`}
-async function sayReply(b){const t=$('syr').value.trim(),er=$('sye');er.textContent='';if(t.length<2){er.textContent='답을 적어 주세요';return}b.disabled=true;
+async function sayReply(b){const t=$('syr').value.trim(),er=$('sye');er.textContent='';if(t.length<2){er.textContent='답을 적어 주세요';return}if(hasBlank(t)){er.textContent=BLANK_MSG;return}b.disabled=true;
  try{if(DEMO){const x=R.says.list.find(y=>y.no===b.dataset.syr);x.reply=t;x.rs='확인 전'}else{const x=await post({action:'sayReply',k,no:b.dataset.syr,text:t});if(!x.ok)throw new Error(x.error||'저장이 안 됐어요');R.says=x.says}draw()}
  catch(e){b.disabled=false;er.textContent=/[가-힣]/.test(e.message)?e.message:'다시 눌러 주세요'}}
 function ladderHome(r){const L=r.ladder;if(!L||!(L.qs||[]).length)return '';
@@ -401,13 +402,13 @@ function consentBox(r){if(!(r.planUi||DEMO))return '';const c=r.consent||{};
  <button class="btn ${c.ok?'on':''}" type="button" data-cs="ok" data-v="${c.ok?0:1}" style="width:100%">${c.ok?'✓ 내용이 맞아요 · '+md(c.ok.slice(0,10)):'내용이 맞아요'}</button>
  <button class="btn ${c.pub?'on':'p'}" type="button" data-cs="pub" data-v="${c.pub?0:1}" style="width:100%;margin-top:8px">${c.pub?'✓ 검색에 공개해도 돼요 · '+md(c.pub.slice(0,10)):'검색에 공개해도 돼요'}</button>
  ${c.pub?'<p class="muted" style="font-size:14px;margin:6px 0 0">공개를 멈추고 싶으시면 위 버튼을 한 번 더 누르세요.</p>':''}
- <label class="fld" for="cs-more" style="margin-top:14px">노트에 더 넣고 싶은 내용이 있으세요?</label><textarea id="cs-more" maxlength="1000" rows="5" style="min-height:140px" placeholder="${esc('자랑할 점, 새 상품, 행사 등 무엇이든 적어 주세요. 없으면 비워 두셔도 돼요.')}"></textarea>
+ <label class="fld" for="cs-more" style="margin-top:14px">노트에 더 넣고 싶은 내용이 있으세요?</label><textarea id="cs-more" maxlength="1000" rows="5" style="min-height:140px" placeholder="${esc('자랑할 점, 새 상품, 행사 등 무엇이든 적어 주세요. 없으면 비워 두셔도 돼요.')}"></textarea>${sugBox('cs-more',moreSugs(r))}
  <p class="err" id="cs-err" role="alert"></p><button class="btn" type="button" id="cs-send" style="width:100%">보내기</button><p class="muted" style="font-size:14px;margin:6px 0 0">짧고 읽기 쉽게 다듬어서, 공개 전에 다시 보여 드려요.</p></div>`}
 function bindPlan(){
  document.querySelectorAll('[data-cs]').forEach(b=>b.onclick=async()=>{b.disabled=true;const which=b.dataset.cs,v=b.dataset.v==='1';
   try{if(DEMO){R.consent={...(R.consent||{}),[which]:v?today()+' 지금':''}}else{const x=await post({action:'consent',k,which,v});if(!x.ok)throw new Error(x.error);R.consent=x.consent}draw()}
   catch(er){b.disabled=false;const e=$('cs-err');if(e)e.textContent=er.message||'다시 눌러 주세요'}});
- const s=$('cs-send');s&&(s.onclick=async()=>{const t=$('cs-more').value.trim(),e=$('cs-err');if(!t){e.textContent='적을 내용이 없으면 그냥 두셔도 돼요';return}s.disabled=true;
+ const s=$('cs-send');s&&(s.onclick=async()=>{const t=$('cs-more').value.trim(),e=$('cs-err');if(!t){e.textContent='적을 내용이 없으면 그냥 두셔도 돼요';return}if(hasBlank(t)){e.textContent=BLANK_MSG;return}s.disabled=true;
   try{if(!DEMO){const x=await post({action:'cardMore',k,text:t});if(!x.ok)throw new Error(x.error)}$('cs-more').value='';s.textContent='잘 받았어요';e.textContent=''}
   catch(er){s.disabled=false;e.textContent=er.message||'보내지 못했어요'}});
  document.querySelectorAll('[data-ch]').forEach(b=>b.onclick=async()=>{b.disabled=true;
@@ -459,6 +460,26 @@ document.addEventListener('click',e=>{const no=e.target.closest('[data-cqno]');i
 document.addEventListener('change',async e=>{const f=e.target.closest('[data-cqf]');if(!f||!f.files[0])return;try{const b=DEMO?'demo':await GN.shrink(f.files[0]);cqSend(f.dataset.cqf,{b})}catch(x){const er=$('cq-err');if(er)er.textContent='사진을 다시 골라 주세요'}});
 // ===== 동네 장사 달력·오늘의 한 줄 (대표 2026-12-26 차별화 전략 "진행 해") =====
 // 달력: 업종에 맞는 대목 3주 전부터 홈에 하나. 오늘의 한 줄: 사장님이 적으면 가게나와가 확인하고 노트 맨 위에 올림(끝날 지나면 저절로 내려감)
+// 추천 먼저 드리기(대표 12-26 19:23): 가게에서 확인된 값(메뉴 이름 등)만 넣고, 모르는 자리는 ○○로 비워 사장님이 채우게 함. 누르면 칸에 들어가고 고쳐 쓸 수 있음
+const BLANK='○○';
+const sugItems=r=>((r.card||{}).items||[]).map(x=>x.n).filter(Boolean);
+function sugBox(id,L){L=[...new Set(L.filter(Boolean))].slice(0,3);if(!L.length)return '';
+ return `<div class="sug" data-sugfor="${id}"><span>이렇게 써 보세요 <small>누르면 칸에 들어가요. ${BLANK}는 사장님이 채워 주세요</small></span>${L.map(x=>`<button type="button" data-sug="${esc(x)}">${esc(x)}</button>`).join('')}</div>`}
+const eun=w=>{const c=w.charCodeAt(w.length-1)-44032;return w+(c>=0&&c<11172&&c%28?'은':'는')};
+const hasBlank=t=>t.includes(BLANK);
+const BLANK_MSG=BLANK+' 자리를 우리 가게에 맞게 바꿔 주세요';
+function tdSugs(r,kind){const m=sugItems(r),a=m[0]||BLANK,b=m[1]||m[0]||BLANK,s=window.GN_SEASON&&GN_SEASON.next(CAT(r).id,sDay());
+ return kind==='쉬어요'?['내일은 쉬어요. 모레 다시 열어요','오늘은 '+BLANK+'시까지만 열어요',BLANK+'월 '+BLANK+'일은 쉬어요']
+ :kind==='다 팔렸어요'?['오늘 '+a+' 다 팔렸어요. 내일 다시 만들어요','오늘 '+b+' 재료가 다 떨어졌어요','오늘 준비한 것이 다 팔렸어요. 일찍 닫아요']
+ :kind==='새로 나왔어요'?['새 메뉴 '+BLANK+' 나왔어요',BLANK+' 다시 시작했어요','이번 주부터 '+BLANK+' 팔아요']
+ :[s?s.t:'',BLANK+' 예약 받아요','단체 손님은 하루 전에 전화 주세요']}
+function moreSugs(r){const c=r.card||{},m=sugItems(r),L=[];
+ if(m[0])L.push(eun(m[0])+' '+BLANK+'(으)로 만들어요');
+ if(!c.parking)L.push('주차는 '+BLANK+'에 할 수 있어요');
+ L.push('단체 손님은 '+BLANK+'명까지 앉을 수 있어요','포장은 '+BLANK+'(돼요/안 돼요)','손님이 많이 묻는 것: '+BLANK);return L}
+function replySugs(w){const bad=(w.tags||[]).some(t=>/기다|세요|좁|시끄|적어|없었/.test(t)),m=w.menu;
+ return bad?['말씀 고맙습니다. '+BLANK+' 고쳐 볼게요','불편하게 해 드려 죄송해요. 다음에는 '+BLANK+' 신경 쓸게요','알려 주셔서 고맙습니다. 덜 붐비는 시간은 '+BLANK+'이에요']
+ :[(m?m+' ':'')+'맛있게 드셔 주셔서 고맙습니다. 또 오세요','찾아 주셔서 고맙습니다. 다음에도 정성껏 준비할게요',(m?eun(m)+' ':'')+BLANK+' 정성 들여 만들어요. 고맙습니다']}
 const TD_KINDS=[['쉬어요','🚪','예) 내일은 쉬어요'],['다 팔렸어요','✅','예) 오늘 재료가 다 떨어졌어요'],['새로 나왔어요','✨','예) 새 메뉴가 나왔어요'],['알려요','📢','예) 설 선물세트 예약 받아요']];
 const tdIcon=k=>(TD_KINDS.find(x=>x[0]===k)||TD_KINDS[3])[1],sDay=()=>DEMO&&(/[?&]day=(\d{4}-\d\d-\d\d)/.exec(location.search)||[])[1]||today();
 let tdPre={};
@@ -477,15 +498,16 @@ function vToday(r){const p=tdPre||{},kind=p.kind||'알려요',t=today(),opt=[['�
  return `<div class="row" style="margin-top:14px"><button class="btn" type="button" data-go="home" style="min-height:44px">‹ 내 가게</button></div>
  <form class="card" id="tdf"><h2>오늘의 한 줄</h2><p class="muted" style="margin:0 0 10px">손님이 가장 먼저 보는 맛집 AI노트 맨 위에 보여요. 가게나와가 확인하고 올려 드려요.</p>
  <p class="sec">무엇을 알릴까요?</p><div class="tseg" style="grid-template-columns:1fr 1fr;margin-top:10px">${TD_KINDS.map(x=>`<label><input type="radio" name="tdk" value="${x[0]}"${x[0]===kind?' checked':''}> ${x[1]} ${x[0]}</label>`).join('')}</div>
- <label class="f">한 줄 <small>40자까지</small><input id="tdt" maxlength="40" style="display:block;width:100%;box-sizing:border-box;font-size:18px;padding:12px;margin-top:6px;border:2px solid #111;border-radius:10px" value="${esc(p.text||'')}" placeholder="${esc((TD_KINDS.find(x=>x[0]===kind)||TD_KINDS[3])[2])}"></label>
+ <label class="f">한 줄 <small>40자까지</small><input id="tdt" maxlength="40" style="display:block;width:100%;box-sizing:border-box;font-size:18px;padding:12px;margin-top:6px;border:2px solid #111;border-radius:10px" value="${esc(p.text||'')}" placeholder="${esc((TD_KINDS.find(x=>x[0]===kind)||TD_KINDS[3])[2])}"></label><div id="tdsug">${sugBox('tdt',tdSugs(r,kind))}</div>
  <p class="sec">언제까지 보일까요?</p><div class="tseg" style="grid-template-columns:repeat(4,1fr);margin-top:10px">${opt.map((o,i)=>`<label><input type="radio" name="tdu" value="${addD(t,o[1])}"${i===({'쉬어요':1,'다 팔렸어요':0,'새로 나왔어요':2}[kind]??3)?' checked':''}> ${o[0]}</label>`).join('')}</div>
  <p class="muted" style="font-size:14px;margin:8px 0 0">날짜가 지나면 저절로 내려가요.</p>
  <div class="alert" style="margin:10px 0 0;font-size:15px">노트에 올린 한 줄은 노트 수정과 함께 <b>한 주에 한 번까지</b>예요(월~일). 이번 주 올린 한 줄 ${+r.lineUsed||0}번. 저희가 매주 여쭤보고 더하는 정보는 세지 않아요.</div>
  <p id="tde" class="err" style="color:#c00;margin:8px 0 0"></p>
  <button class="btn p" type="submit" style="width:100%;margin-top:8px">보내기</button></form>`}
 function bindToday(){const f=$('tdf');if(!f)return;
- f.addEventListener('change',e=>{if(e.target.name==='tdk')$('tdt').placeholder=(TD_KINDS.find(x=>x[0]===e.target.value)||TD_KINDS[3])[2]});
+ f.addEventListener('change',e=>{if(e.target.name==='tdk'){$('tdt').placeholder=(TD_KINDS.find(x=>x[0]===e.target.value)||TD_KINDS[3])[2];$('tdsug').innerHTML=sugBox('tdt',tdSugs(R,e.target.value))}});
  f.addEventListener('submit',e=>{e.preventDefault();const g=n=>(f.querySelector(`input[name=${n}]:checked`)||{}).value;
+  if(hasBlank($('tdt').value)){const er=$('tde');if(er)er.textContent=BLANK_MSG;return}
   todaySave({kind:g('tdk'),text:$('tdt').value.trim(),until:g('tdu')},f.querySelector('button[type=submit]'))})}
 async function todaySave(o,b){if(b)b.disabled=true;const er=$('tde');if(er)er.textContent='';
  try{if(!o.off&&(o.text||'').length<2)throw new Error('한 줄을 적어 주세요');
@@ -870,6 +892,8 @@ function bindForm(){let files=[];
   $('ns').disabled=true;$('ns').textContent='보내는 중…';
   try{if(DEMO){R.notes.push({받은시각:today()+' 지금',문구:t,사진수:files.length,처리:''});return draw()}const x=await GN.note({k,text:t,files});if(!x.ok)throw new Error(x.error);await load()}
   catch(err){$('ne').textContent=(err.message||'보내지 못했어요')+'. 다시 눌러 주세요.';$('ns').disabled=false;$('ns').textContent='보내기'}})}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-sug]');if(!b)return;const box=b.closest('[data-sugfor]'),t=box&&$(box.dataset.sugfor);if(!t)return;
+ const v=b.dataset.sug;t.value=t.tagName==='TEXTAREA'&&t.value.trim()&&!t.value.includes(v)?t.value.trim()+'\n'+v:v;t.focus();const i=t.value.indexOf(BLANK);if(i>=0)t.setSelectionRange(i,i+BLANK.length)});
 document.addEventListener('click',async e=>{const b=e.target.closest('[data-go],[data-copy],[data-g],[data-help],[data-tip],[data-tipdone],[data-tdpre],[data-tdoff],[data-syr]');if(!b)return;
  if(b.dataset.syr)return sayReply(b);
  if(b.dataset.tdpre!=null){tdPre=JSON.parse(b.dataset.tdpre||'{}');tab='today';history.replaceState(null,'','#today');draw();return scrollTo({top:0})}
