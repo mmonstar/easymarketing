@@ -29,6 +29,9 @@ async function noteOf(db, id, start) { const c = await cardOut(db, id); return n
 // 오픈 요청 번호 받기 시작: 처리방침 안내를 올린 날에서 8일 뒤 0시 10분(플랜 스레드). 안내가 실제 화면에 보인 뒤에 정함.
 // 정하기 전에는 번호를 받지 않음. meta open_phone_from('YYYY-MM-DD HH:MM')으로 정하고, check/index.html의 OPEN_PHONE_FROM도 같은 때로
 export const OPEN_PHONE_FROM = '2027-01-03 00:10'; // 방침 안내 ③ 12-26 18:51 화면 확인(플랜 스레드)
+// 쇼츠 대신 올리기 동의(대표 12-26 19:19 승인, 방침 안내 ⑤ 19:20 화면 확인). 이때 전에는 동의를 받지 않고 영상만 보내 드리는 신청으로 바꿈. me/index.html SHORTS_CONSENT_FROM과 같은 때로
+export const SHORTS_CONSENT_FROM = '2027-01-03 00:10';
+export const shortsText = (t, at = now()) => at < SHORTS_CONSENT_FROM && /^\[쇼츠 신청\]/.test(t) ? t.replace(/ · 가게나와가 올림 · 대신 올리기 동의\([^)]*\)/, ' · 영상만 받음') : t;
 // 오픈 요청 보관: 안내를 마친 업종은 관리페이지에서 지우고, 늦어도 1년 뒤에는 저절로 지움(처리방침)
 export const dropOldOpens = async db => { // 지운 줄이 있으면 시트 백업도 다시(시트에서도 지워지게)
   const r = await db.prepare('DELETE FROM opens WHERE "받은시각" < ?').bind(kst(Date.now() - 365 * 864e5).slice(0, 16).replace('T', ' ')).run();
@@ -194,6 +197,7 @@ const open = {
     return { ok: true, id, k };
   },
   async note(db, d, env) {
+    d = { ...d, text: shortsText(String(d.text || '')) };
     let phone = String(d.phone || '').replace(/\D/g, ''), store = s(d.store, 60), who = d.k ? await byKey(db, d.k) : null;
     if (who) { phone = who['휴대폰']; store = store || who['가게이름']; }
     if (!/^01[016789]\d{7,8}$/.test(phone)) return err('휴대폰 번호를 확인해 주세요');
