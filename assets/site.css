@@ -120,7 +120,7 @@ em.b{font-style:normal;font-weight:700;font-size:14px;line-height:1.3;border-rad
 .last{display:flex;justify-content:space-between;align-items:flex-end;gap:24px 40px}.last .cta{flex:none}.last b{color:var(--ink)}.opt{border-top:2px solid var(--ink);padding-top:20px}.opt a{color:var(--ink);font-weight:700;text-underline-offset:4px;display:inline-block;padding:4px 0}
 .mth{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}.mth li{padding:26px 24px 24px;display:flex;flex-direction:column;gap:8px}.mth .n{font-size:22px;color:var(--pinkt)}.mth .you{margin-top:auto;padding-top:12px;font-weight:700;font-size:16px}
 .bar.slim{left:auto;right:20px;transform:none;padding:6px}.bar.slim .bt1,.bar.slim .cta{display:none}
-/* 맛집 노트 예시 */
+/* 맛집 AI노트 예시 */
 .nt{width:100%;max-width:340px;justify-self:center;background:var(--paper);border:3px solid var(--ink);border-radius:22px;overflow:hidden;text-align:left}.nh{background:var(--y);padding:16px 18px 14px;display:grid;gap:6px;border-bottom:3px solid var(--ink)}.nh b{font-size:15px}.nh strong{font:400 26px/1.22 var(--hf)}.nh img{width:170px;height:auto;justify-self:center;margin-top:4px}.nb2{padding:14px 18px 18px;display:grid;gap:4px;font-size:16px}.nb2 b{font:400 18px/1.3 var(--hf);margin-top:8px}.nb2 b:first-child{margin-top:0}.nb2 p{color:var(--ink);line-height:1.45}.chips{display:flex;flex-wrap:wrap;gap:6px}.chips span{background:var(--rose);border-radius:9px;padding:4px 10px;font-weight:700;font-size:15px}.pr{display:flex;justify-content:space-between;font-weight:700}.af2 .nt{background:#fff}.af2 .nh{background:var(--butter)}
 .sams.two{grid-template-columns:1fr 1fr}.vids.one{grid-template-columns:240px}
 /* 매주 관리 */
