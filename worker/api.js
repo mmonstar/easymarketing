@@ -22,7 +22,7 @@ const kst = (t = Date.now()) => new Date(t + 9 * 36e5).toISOString();
 const now = () => kst().slice(0, 16).replace('T', ' ');
 // 오픈 요청 번호 받기 시작: 처리방침 안내를 올린 날에서 8일 뒤 0시 10분(플랜 스레드). 안내가 실제 화면에 보인 뒤에 정함.
 // 정하기 전에는 번호를 받지 않음. meta open_phone_from('YYYY-MM-DD HH:MM')으로 정하고, check/index.html의 OPEN_PHONE_FROM도 같은 때로
-export const OPEN_PHONE_FROM = '9999-12-31 00:00';
+export const OPEN_PHONE_FROM = '2027-01-03 00:10'; // 방침 안내 ③ 12-26 18:51 화면 확인(플랜 스레드)
 // 오픈 요청 보관: 안내를 마친 업종은 관리페이지에서 지우고, 늦어도 1년 뒤에는 저절로 지움(처리방침)
 export const dropOldOpens = db => db.prepare('DELETE FROM opens WHERE "받은시각" < ?').bind(kst(Date.now() - 365 * 864e5).slice(0, 16).replace('T', ' ')).run();
 const day = (n = 0) => kst(Date.now() + n * 864e5).slice(0, 10);
