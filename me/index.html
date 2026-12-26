@@ -428,7 +428,7 @@ document.addEventListener('click',e=>{const no=e.target.closest('[data-cqno]');i
 document.addEventListener('change',async e=>{const f=e.target.closest('[data-cqf]');if(!f||!f.files[0])return;try{const b=DEMO?'demo':await GN.shrink(f.files[0]);cqSend(f.dataset.cqf,{b})}catch(x){const er=$('cq-err');if(er)er.textContent='사진을 다시 골라 주세요'}});
 // ===== 동네 장사 달력·오늘의 한 줄 (대표 2026-12-26 차별화 전략 "진행 해") =====
 // 달력: 업종에 맞는 대목 3주 전부터 홈에 하나. 오늘의 한 줄: 사장님이 적으면 가게나와가 확인하고 노트 맨 위에 올림(끝날 지나면 저절로 내려감)
-const TD_KINDS=[['쉬어요','🚪','예) 내일은 쉬어요'],['다 팔렸어요','✅','예) 오늘 들기름 다 팔렸어요'],['새로 나왔어요','✨','예) 햇참기름 새로 짰어요'],['알려요','📢','예) 설 선물세트 예약 받아요']];
+const TD_KINDS=[['쉬어요','🚪','예) 내일은 쉬어요'],['다 팔렸어요','✅','예) 오늘 들기름 다 팔렸어요'],['새로 나왔어요','✨','예) 새 메뉴가 나왔어요'],['알려요','📢','예) 설 선물세트 예약 받아요']];
 const tdIcon=k=>(TD_KINDS.find(x=>x[0]===k)||TD_KINDS[3])[1],sDay=()=>DEMO&&(/[?&]day=(\d{4}-\d\d-\d\d)/.exec(location.search)||[])[1]||today();
 let tdPre={};
 function seasonHome(r){const s=window.GN_SEASON&&GN_SEASON.next(CAT(r).id,sDay());if(!s)return '';
