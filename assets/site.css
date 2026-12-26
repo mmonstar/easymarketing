@@ -234,3 +234,10 @@ footer{padding:36px 0 130px}.biz{flex:none;width:100%}.doc h2{font-size:22px}.do
 
 /* 카톡 문의 버튼 (카카오 노랑) */
 .kbtn{display:inline-flex;align-items:center;gap:8px;margin-top:18px;min-height:54px;padding:0 22px;border-radius:14px;background:#fee500;color:#191919;font-weight:700;font-size:17px;text-decoration:none}.kbtn svg{width:24px;height:24px}.kbtn:hover{filter:brightness(.96)}.kbtn.s{margin-top:8px;min-height:46px;font-size:16px}.kn{font-size:14px!important;margin-top:8px}
+/* 첫 화면 슬로건(대표 12-26 20:18: 2안 문구와 구성, 1안 노란 색상) */
+.hero .w.slo{display:grid;justify-items:center;text-align:center;gap:24px}.slo .brand{margin-bottom:14px}.hero .slo h1{font-size:92px;line-height:1.1}.slo .lead{font-size:23px;line-height:1.5}
+.slo .ask{width:min(760px,100%);display:flex;align-items:center;gap:16px;background:#fff;border:3px solid var(--ink);border-radius:99px;box-shadow:6px 6px 0 var(--ink);padding:9px 9px 9px 30px;font-weight:700;font-size:22px;color:var(--ink);text-align:left}.slo .ask span{flex:1}.slo .ask b{flex:none;background:#ff2e7e;color:#111;border-radius:99px;padding:12px 24px;font-size:18px}
+.slo .pay{background:var(--ink);color:var(--y);font:400 32px/1.3 var(--hf);border-radius:14px;padding:9px 22px 11px}.slo .join p{text-align:left}
+@media(max-width:1000px){.hero .slo h1{font-size:74px}}
+@media(max-width:820px){.hero .w.slo{gap:17px}.hero .slo h1{font-size:50px}.slo .lead{font-size:18px}.slo .ask{font-size:17px;padding:6px 6px 6px 20px;gap:8px;box-shadow:4px 4px 0 var(--ink)}.slo .ask b{font-size:16px;padding:10px 16px}.slo .pay{font-size:24px;padding:8px 16px 9px}.slo .join{width:100%;text-align:left}}
+@media(max-width:374px){.hero .slo h1{font-size:45px}.slo .pay{font-size:22px}}
