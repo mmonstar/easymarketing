@@ -162,7 +162,7 @@ ol.tdo{margin:6px 0 10px;padding-left:24px}ol.tdo li{margin:4px 0}.say{backgroun
 <script src="../assets/tips.js?v=1226"></script>
 <script src="../assets/season.js?v=1226"></script>
 <script src="../assets/gn-api.js?v=1224b"></script>
-<script src="../assets/home-icon.js?v=1227b"></script>
+<script src="../assets/home-icon.js?v=1227c"></script>
 <script>
 // 쇼츠 대신 올리기 동의: 처리방침 안내 8일 뒤 0시 10분부터 받음. 빈 값이면 아직 안 받고 영상만 보내 드림
 const SHORTS_CONSENT_FROM='2027-01-03T00:10:00+09:00';const SHORTS_CONSENT_VER='v1';
@@ -441,7 +441,10 @@ function fab(r){const A=(r.asks||[]).filter(x=>!x.replied);if(!r.가입||!(r.ask
  <p class="err" id="fab-err" role="alert"></p><button class="btn" type="button" id="fab-close" style="width:100%">닫기</button>
  <p class="muted" style="font-size:14px;margin:8px 0 0">어려우시면 <a href="${KAKAO_CHAT}" target="_blank" rel="noopener">카톡으로 물어보세요</a>.</p></div></div>`}
 const AF={};
-function bindFab(){document.querySelectorAll('[data-af]').forEach(f=>f.onchange=()=>{AF[f.dataset.af]=[...f.files].slice(0,3);const n=document.querySelector(`[data-afn="${f.dataset.af}"]`);if(n)n.textContent=AF[f.dataset.af].length?'사진 '+AF[f.dataset.af].length+'장':''});
+// 여쭌 것을 고르는 칸이 화면에 있는 동안은 떠 있는 버튼을 숨김(고르는 칸을 가렸음, 대표 화면 12-27 00:43)
+let FABIO=null;function fabClear(){if(FABIO){FABIO.disconnect();FABIO=null}const f=$('fab-open'),L=document.querySelectorAll('#check .cq:not(.done)');if(!f||!L.length||!window.IntersectionObserver)return;
+ const on=new Set();FABIO=new IntersectionObserver(E=>{E.forEach(e=>e.isIntersecting?on.add(e.target):on.delete(e.target));f.style.visibility=on.size?'hidden':''});L.forEach(x=>FABIO.observe(x))}
+function bindFab(){fabClear();document.querySelectorAll('[data-af]').forEach(f=>f.onchange=()=>{AF[f.dataset.af]=[...f.files].slice(0,3);const n=document.querySelector(`[data-afn="${f.dataset.af}"]`);if(n)n.textContent=AF[f.dataset.af].length?'사진 '+AF[f.dataset.af].length+'장':''});
  const o=$('fab-open');o&&(o.onclick=()=>{SHEET=true;draw()});const c=$('fab-close');c&&(c.onclick=()=>{SHEET=false;ASKF='';try{sessionStorage.removeItem('gn_ask')}catch(e){}draw()});
  document.querySelectorAll('[data-ans]').forEach(b=>b.onclick=async()=>{const ref=b.dataset.ans,x=(R.asks||[]).find(a=>a.ref===ref),ta=document.querySelector(`[data-at="${ref}"]`),text=ta?ta.value.trim():'',done=!!b.dataset.done;
   const cin=document.querySelector(`[data-code="${ref}"]`),code=b.dataset.sendcode&&cin?cin.value.replace(/\D/g,''):'';if(b.dataset.sendcode&&!/^\d{4,8}$/.test(code)){$('fab-err').textContent='문자로 온 숫자를 적어 주세요';return}
@@ -568,8 +571,8 @@ function vHome(r){const c=r.card,last=(r.reports||[]).slice(-1)[0],up=upApplied(
   :c&&c.at?`<div class="todo"><span class="n">1</span><h3>맛집 AI노트 등록 <span class="st ok" style="font-size:13px">완료</span></h3><p>${r.homepage?'AI가 읽는 맛집 AI노트가 있어요':'가게나와가 AI 언어로 노트를 만들고 있어요'}</p><div class="row"><button class="btn" type="button" data-go="card">맛집 AI노트 보기</button></div></div>`
   :`<div class="todo now"><span class="n">1</span><h3>맛집 AI노트 등록</h3><p>지금 해 주세요 · 1분이면 돼요</p><button class="btn p" type="button" data-go="card" style="width:100%;margin-top:10px">맛집 AI노트 등록하기</button></div>`;
  return `<div class="card" style="margin-bottom:0"><div class="store">${esc(r.가게이름)}</div><div class="muted">${esc(r.동네)}${(c&&c.cat||r.업종)?' · '+esc(c&&c.cat||r.업종):''}</div><p style="margin:8px 0 0;font-weight:700">${esc(planLine(r)||trialLine(r))}</p></div>
- ${checkHome(r)}
  ${GN_ICON.card()}
+ ${checkHome(r)}
  ${planHome(r)}
  ${seasonHome(r)}
  ${todayHome(r)}

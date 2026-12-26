@@ -31,7 +31,7 @@
     ioschrome: [['주소가 적힌 줄에서 ‘공유’ 그림을 눌러요', 'share', '네모에 화살표가 있는 그림이에요'], ['‘홈 화면에 추가’를 눌러요', 'plus', '안 보이면 목록을 위로 밀어요'], ['‘추가’를 눌러요', '']],
     samsung: [['휴대폰 맨 아래 줄 세 개를 눌러요', 'menu', '화면 맨 아래 오른쪽에 있어요'], ['‘현재 페이지 추가’를 눌러요', 'plus'], ['‘홈 화면’을 눌러요', ''], ['‘추가’를 눌러요', '', '한 번 더 나오면 또 눌러요']],
     chrome: [['휴대폰 오른쪽 맨 위 점 세 개를 눌러요', 'vdots', '주소가 적힌 줄 옆에 있어요'], ['‘홈 화면에 추가’를 눌러요', ''], ['‘설치’를 눌러요', '', '‘추가’라고 나오면 ‘추가’를 눌러요']],
-    out_ios: [['휴대폰 맨 아래 ‘공유’ 그림을 눌러요', 'share', '네모에 화살표가 있는 그림이에요'], ['목록에서 ‘Safari’를 눌러요', '']],
+    out_ios: [['휴대폰 맨 아래 오른쪽 ‘공유’ 그림을 눌러요', 'share', '네모에 화살표가 있는 그림이에요'], ['목록에서 ‘Safari’를 눌러요', '']],
     out_android: [['점 세 개를 눌러요', 'vdots', '휴대폰 화면 맨 아래나 맨 위에 있어요'], ['‘다른 브라우저로 열기’를 눌러요', '']],
   };
   // 진짜 단추가 있는 쪽을 가리키는 띠: [위·아래, 왼쪽·오른쪽, 그림, 글]
@@ -50,7 +50,8 @@
   addEventListener('beforeinstallprompt', e => { e.preventDefault(); ready = e; });
   addEventListener('appinstalled', () => { ready = null; put('9999'); const d = document.getElementById('hi-done'); if (d) d.hidden = false; });
   const css = document.createElement('style');
-  css.textContent = '.hi-h{display:flex;gap:14px;align-items:center}.hi-h img{flex:none;width:72px;height:72px;border-radius:16px}.hi-h h2{margin:0;font-size:24px;line-height:1.3}.hi-later{display:block;margin:6px auto 0;min-height:48px;border:0;background:none;font-weight:700;font-size:17px;text-decoration:underline;cursor:pointer}'
+  css.textContent = '.hi-c{margin:16px 0 0;padding:14px}.hi-c .hi-h img{width:56px;height:56px;border-radius:13px}.hi-c .hi-h h2{font-size:21px}.hi-c .hi-h p{margin:2px 0 0;font-size:16px}.hi-b{display:flex;gap:8px;align-items:center;margin-top:12px}.hi-b .btn{flex:1}.hi-b .hi-later{margin:0;padding:0 10px}'
+    + '.hi-h{display:flex;gap:14px;align-items:center}.hi-h img{flex:none;width:72px;height:72px;border-radius:16px}.hi-h h2{margin:0;font-size:24px;line-height:1.3}.hi-later{display:block;margin:6px auto 0;min-height:48px;border:0;background:none;font-weight:700;font-size:17px;text-decoration:underline;cursor:pointer}'
     + '.hi-s{list-style:none;margin:0;padding:0}.hi-s li{display:flex;gap:12px;align-items:center;padding:14px 0;border-top:1.5px solid #eee5c9}.hi-s li:first-child{border-top:0}.hi-s li>div{flex:1}.hi-s li>div>b{display:block;font-weight:900;line-height:1.4}.hi-s small{display:block;font-size:16px;line-height:1.45;color:#444}'
     + '.hi-n{flex:none;width:38px;height:38px;border-radius:50%;background:var(--ink);color:#fff;text-align:center;line-height:38px;font-weight:900}.hi-p{flex:none;width:40px}.hi-p svg{display:block;width:40px;height:40px;fill:none;stroke:#141414;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}'
     + '.hi-at{position:fixed;left:0;right:0;z-index:6;background:var(--ink);color:#fff;display:flex;align-items:center;justify-content:flex-end;gap:12px;padding:12px 18px;font-weight:900;font-size:19px;line-height:1.35;text-align:right}.hi-at small{display:block;font-weight:500;font-size:16px}.hi-at.down{bottom:0}.hi-at.up{top:0}.hi-at svg{flex:none;width:44px;height:44px;fill:none;stroke:var(--y);stroke-width:3;stroke-linecap:round;stroke-linejoin:round;animation:hi-b 1s ease-in-out infinite alternate}.hi-at.up svg{rotate:180deg}@keyframes hi-b{to{transform:translateY(5px)}}.hi-at.hit{background:var(--pinkt)}@media(prefers-reduced-motion:reduce){.hi-at svg{animation:none}}'
@@ -58,15 +59,15 @@
   document.head.appendChild(css);
   const link = document.querySelector('link[rel=manifest]');
   const IMG = '<img src="/assets/icon/app-192.png" alt="가게나와 아이콘" width="72" height="72">';
-  let K = '', DEMO = false;
+  let K = '', DEMO = false, hidden = false; // hidden: 예시 가게는 이 화면에서만 숨기고, 다시 열면 또 보임
   Object.assign(root.GN_ICON, {
     app,
     // 지금 보는 가게에 맞춰 앱 설정 주소를 바꿈
     set(k, demo, tab) { K = k; DEMO = demo; const P = tab === 'icon' && !app() && pointFor(W); document.body.classList.toggle('hi-on', !!P); document.body.classList.toggle('hi-up', !!P && P[0] === 'up'); const u = manifestUrl(W.os, k, demo); if (link && link.getAttribute('href') !== u) link.setAttribute('href', u); },
     // '내 가게' 첫 화면 카드. 이미 아이콘으로 열었거나, 두었거나, 나중에 한다고 하면 안 보임
     card() {
-      if (!(OPEN || DEMO) || !W.os || app() || get() > new Date().toISOString()) return '';
-      return `<div class="card" id="hi-card"><div class="hi-h">${IMG}<h2>휴대폰 첫 화면에<br>내 가게 두기</h2></div><p style="margin:12px 0 14px">다음부터는 아이콘만 누르면 바로 열려요.</p><button class="btn p" type="button" data-hi="go" style="width:100%">첫 화면에 두기</button><button class="hi-later" type="button" data-hi="later">다음에 할게요</button></div>`;
+      if (!(OPEN || DEMO) || !W.os || app() || (DEMO ? hidden : get() > new Date().toISOString())) return '';
+      return `<div class="card hi-c" id="hi-card"><div class="hi-h">${IMG}<div><h2>내 가게를 첫 화면에</h2><p>아이콘만 누르면 바로 열려요</p></div></div><div class="hi-b"><button class="btn p" type="button" data-hi="go">첫 화면에 두기</button><button class="hi-later" type="button" data-hi="later">다음에</button></div></div>`;
     },
     help() { return !(OPEN || DEMO) || !W.os || app() ? '' : `<div class="card"><div class="hi-h">${IMG}<h2>휴대폰 첫 화면에<br>내 가게 두기</h2></div><button class="btn" type="button" data-hi="go" style="width:100%;margin-top:14px">두는 방법 보기</button></div>`; },
     view() {
@@ -85,15 +86,15 @@
   document.addEventListener('click', e => { const at = e.target.closest('.hi-s') && document.getElementById('hi-at'); if (!at) return; at.classList.add('hit'); setTimeout(() => at.classList.remove('hit'), 1500); });
   document.addEventListener('click', async e => {
     const b = e.target.closest('[data-hi]'); if (!b) return; const a = b.dataset.hi;
-    if (a === 'later') { put('9999'); const c = document.getElementById('hi-card'); return c && c.remove(); }
-    if (a === 'done') { put('9999'); return root.GN_ICON.goto('home'); }
+    if (a === 'later') { if (DEMO) hidden = true; else put('9999'); const c = document.getElementById('hi-card'); return c && c.remove(); }
+    if (a === 'done') { if (DEMO) hidden = true; else put('9999'); return root.GN_ICON.goto('home'); }
     if (a === 'install') {
       if (ready) { const p = ready; ready = null; p.prompt(); const r = await p.userChoice.catch(() => ({})); if (r.outcome === 'accepted') return; }
       return document.getElementById('hi-man').scrollIntoView({ block: 'start', behavior: 'smooth' });
     }
     if (a === 'go') root.GN_ICON.goto('icon');
     if ((a === 'go' && W.inapp === 'kakao') || a === 'out') {
-      put(until(14)); // 카톡 안에서는 됐는지 알 수 없어 두 주 동안만 숨김
+      if (!DEMO) put(until(1)); // 카톡 안에서는 됐는지 알 수 없어 하루만 숨김(두 주는 길어 다시 찾지 못하심, 대표 12-27 00:43)
       const u = pageUrl(location.origin, K, DEMO);
       location.href = W.os === 'android' ? chromeUrl(u) : kakaoUrl(u);
       if (W.os === 'android' && W.inapp === 'kakao') setTimeout(() => { if (document.visibilityState === 'visible') location.href = kakaoUrl(u); }, 1800); // 크롬이 없으면 기본 브라우저로
