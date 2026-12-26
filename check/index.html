@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>가게나와 · 우리 가게 확인하기</title>
-<meta name="description" content="챗GPT와 지도에 우리 가게 정보가 정확히 나오게 정리해 드려요. 한 달 무료.">
+<meta name="description" content="AI와 지도에 우리 가게 정보가 정확히 나오게 정리해 드려요. 한 달 무료.">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="가게나와">
 <meta property="og:title" content="가게나와 | AI에 물으면 우리 가게가 나오게 홍보해 드려요">
@@ -170,7 +170,7 @@ input[type=text],input[type=tel],select{border:2px solid #6b6b6b}
 </head>
 <body>
 <div class="hero"><div class="wrap"><header>
-  <div class="logo"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M20 2C11.7 2 5 8.6 5 16.8 5 27.6 20 38 20 38s15-10.4 15-21.2C35 8.6 28.3 2 20 2z" fill="#111"/><path d="M12 13h16v9h-8l-4 3.5V22h-4z" fill="#ff2e7e"/><circle cx="16.5" cy="17.5" r="1.5" fill="#fff"/><circle cx="20" cy="17.5" r="1.5" fill="#fff"/><circle cx="23.5" cy="17.5" r="1.5" fill="#fff"/></svg><div>가게나와<span>gagenawa.co.kr · 이지마케팅</span></div></div>
+  <div class="logo"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M20 2C11.7 2 5 8.6 5 16.8 5 27.6 20 38 20 38s15-10.4 15-21.2C35 8.6 28.3 2 20 2z" fill="#111"/><path d="M12 13h16v9h-8l-4 3.5V22h-4z" fill="#ff2e7e"/><circle cx="16.5" cy="17.5" r="1.5" fill="#fff"/><circle cx="20" cy="17.5" r="1.5" fill="#fff"/><circle cx="23.5" cy="17.5" r="1.5" fill="#fff"/></svg><div>가게나와<span>gagenawa.co.kr</span></div></div>
   <div class="demo">베타</div>
 </header></div></div><div class="wrap main">
 <main id="app" aria-live="polite"></main>
@@ -519,7 +519,7 @@ apply(){
 done(){
   const tel=String(S.phone||'').replace(/\D/g,'').replace(/^(\d{3})(\d{3,4})(\d{4})$/,'$1-$2-$3');
   return `<h1 style="margin-top:32px">신청이 끝났어요 🎉</h1>
-  <div class="card">${S.applyId?`<p style="margin:0 0 8px">접수번호 <strong>${esc(S.applyId)}</strong></p>${getTpl()?`<p style="margin:0 0 8px">홈페이지 디자인 <strong>${getTpl()}</strong></p>`:''}<p style="margin:0 0 12px">${esc(S.who||'')} 사장님, 고객페이지 가입까지 끝났어요. 오늘 안에 맛집 AI노트를 만들어 <b>${esc(tel)}</b> 카톡으로 보내 드릴게요.</p>${GN.myKey()?`<p style="margin:0 0 8px"><a class="btn pink" href="../me/?k=${encodeURIComponent(GN.myKey())}&new=1">고객페이지 열기</a></p><p class="hint" style="margin:0 0 12px">진행 상황, 리포트, 요청·사진 보내기를 여기서 해요. 같은 링크를 카톡으로도 보내 드려요.</p>`:''}`:`<p style="margin:0 0 8px">${esc(S.who||'사장님')}, 전체 결과를 알림톡으로 보내드릴게요. (데모라 실제로 보내지 않아요)</p>`}
+  <div class="card">${S.applyId?`<p style="margin:0 0 8px">접수번호 <strong>${esc(S.applyId)}</strong></p>${getTpl()?`<p style="margin:0 0 8px">홈페이지 디자인 <strong>${getTpl()}</strong></p>`:''}<p style="margin:0 0 12px">${esc(S.who||'')} 사장님, 내 가게 가입까지 끝났어요. AI가 읽을 우리 가게 정보를 맛집 AI노트에 적고, 맞는지 <b>${esc(tel)}</b> 카톡으로 여쭤볼게요.</p>${GN.myKey()?`<p style="margin:0 0 8px"><a class="btn pink" href="../me/?k=${encodeURIComponent(GN.myKey())}&new=1">내 가게 열기</a></p><p class="hint" style="margin:0 0 12px">진행 상황, 리포트, 요청·사진 보내기를 여기서 해요. 같은 링크를 카톡으로도 보내 드려요.</p>`:''}`:`<p style="margin:0 0 8px">${esc(S.who||'사장님')}, 전체 결과를 알림톡으로 보내드릴게요. (데모라 실제로 보내지 않아요)</p>`}
   <p class="hint" style="margin:0 0 12px">한 달 무료 기간이 끝나기 3일 전에 계속 쓰실지 여쭤볼게요. 동의하신 경우에만 이어져요.</p>
   <p class="note"><a class="link" href="../">첫 화면으로</a></p></div>`;
 },
@@ -598,7 +598,7 @@ function applyLive(){
     </fieldset>
     <div class="terms"><label class="tall"><input type="checkbox" id="ap-all" ${TERMS.every(t=>S.terms[t[0]])?'checked':''}> <strong>모두 동의해요</strong></label>
       ${TERMS.map(t=>`<details><summary><label><input type="checkbox" class="ap-t" data-t="${t[0]}" ${S.terms[t[0]]?'checked':''}> <span>${t[1]}</span></label><span class="hint" style="margin:0 0 0 auto">보기</span></summary><p class="hint">${t[2]}</p></details>`).join('')}
-      <p class="hint" style="margin:6px 0 0">이 동의로 고객페이지 가입까지 한 번에 끝나요.</p></div>
+      <p class="hint" style="margin:6px 0 0">이 동의로 내 가게 가입까지 한 번에 끝나요.</p></div>
     ${S.err.agree?`<p class="err">⚠ ${S.err.agree}</p>`:''}
     <input type="text" id="ap-hp" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px">
     <div class="alert" style="margin-top:16px">한 달은 무료예요. 끝나기 3일 전에 계속 쓰실지 여쭤보고, 동의하신 경우에만 <strong>월 19,900원(부가세 포함)</strong>으로 이어져요. 맛집 AI노트와 지도등록 대행 포함, 약정 없음. 우리 가게만의 도메인을 원하시면 <strong>도메인 구매비는 별도</strong>예요.</div>
