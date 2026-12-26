@@ -14,7 +14,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Noto Sans KR"
 button,input,select,textarea{font:inherit;color:inherit}
 :focus-visible{outline:3px solid var(--pink);outline-offset:2px}
 [hidden]{display:none!important}
-/* 사장님 화면: 사이트 고객페이지(/me/)에서 열리는 지도등록 자료 화면 */
+/* 사장님 화면: 사이트 내 가게 화면(/me/)에서 열리는 지도등록 자료 화면 */
 #own h1,#own h2,.brand{font-family:"Black Han Sans","Noto Sans KR",sans-serif;font-weight:400;margin:0;line-height:1.2}
 .top{background:var(--y);border-bottom:2.5px solid #111}
 .w{max-width:640px;margin:0 auto;padding:0 18px}
@@ -96,7 +96,7 @@ summary{cursor:pointer;font-weight:700;margin-top:14px;min-height:44px;display:f
    <button class="big" id="send">지도등록 맡기기</button>
   </section>
  </form>
- <div id="done" class="card" hidden tabindex="-1"><h2>잘 받았어요</h2><p id="dtext"></p><a class="line" href="/me/" style="color:inherit;text-decoration:none">고객페이지로</a> <button class="line" id="again">다시 고치기</button></div>
+ <div id="done" class="card" hidden tabindex="-1"><h2>잘 받았어요</h2><p id="dtext"></p><a class="line" href="/me/" style="color:inherit;text-decoration:none">내 가게 화면로</a> <button class="line" id="again">다시 고치기</button></div>
  </main>
 </div>
 <script src="/assets/gn-api.js"></script>
@@ -133,7 +133,7 @@ async function open(){const q=new URLSearchParams(location.search).get('k');if(q
  let r;try{r=await send({action:'mapGet',k:key})}catch(e){r={error:'잠깐 연결이 안 돼요. 잠시 뒤 다시 열어 주세요'}}
  if(!r.ok)return msg('<h2>열지 못했어요</h2><p>'+esc(r.error)+'</p>');
  fill(r);
- // 고객페이지 가입 때 대행·위임에 동의한 가게는 다시 묻지 않는다. 확인이 안 되면 원래대로 동의 칸을 보여 준다
+ // 내 가게 가입 때 대행·위임에 동의한 가게는 다시 묻지 않는다. 확인이 안 되면 원래대로 동의 칸을 보여 준다
  const j=((await joined)||{}).가입;if(j&&j.agent){$('consent').checked=true;$('conl').hidden=true;$('agreed').hidden=false;$('agreed').innerHTML='<b>가입하실 때 대행에 동의하셨어요.</b>'+(j.agentAt?' ('+esc(j.agentAt.slice(0,10))+')':'')+' 여기서는 따로 표시하지 않으셔도 돼요.'}
  msg('');$('form').hidden=false}
 $('form').addEventListener('input',()=>{dirty=true});

@@ -170,6 +170,8 @@ const F={today:{g:'급한 일',q:''},tasks:{kind:'',stage:'진행 중',due:'',q:
 // ── 날짜
 const today=()=>new Date(Date.now()+9*36e5).toISOString().slice(0,10);
 const nowT=()=>new Date(Date.now()+9*36e5).toISOString().slice(0,16).replace('T',' ');
+// 한 주(월~일, 한국): 노트 수정 주 1번(대표 12-26 18:55)
+const wkOf=d=>{const t=new Date(d+'T00:00:00Z'),w=(t.getUTCDay()+6)%7,m=addD(d,-w);return [m,addD(m,6)]},inWk=(s,d)=>{const [a,b]=wkOf(d||today()),x=String(s||'').slice(0,10);return x>=a&&x<=b};
 const addD=(s,n)=>new Date(new Date(s+'T00:00:00Z').getTime()+n*864e5).toISOString().slice(0,10),month1=s=>{const d=new Date(s+'T00:00:00Z');d.setUTCMonth(d.getUTCMonth()+1);return d.toISOString().slice(0,10)};
 const dd=s=>s?Math.round((new Date(s.slice(0,10)+'T00:00:00Z')-new Date(today()+'T00:00:00Z'))/864e5):null;
 const dlabel=s=>{const n=dd(s);return n===null?'':n===0?'오늘':n>0?'D-'+n:'+'+(-n)+'일'};
@@ -249,11 +251,11 @@ async function call(body){
  return r.json();
 }
 async function load(quiet){
- if(DEMO){if(!quiet){D=demoData();D.auto={sheet:true,backupAt:today()+' 11:40',backupBehind:false,mailWait:0,ai:false,aiManual:false,aiKeys:false,aiFrom:'1월 2일 0시 10분',alim:[],alimKeys:false,alimSwitch:false,log:[{시각:today()+' 11:20',일:'시트 백업',접수번호:'',내용:'지금 하기를 눌렀어요'}]};{const A0=D.apply[0].접수번호;D.reqs.unshift({번호:'R-0900',받은시각:today()+' 10:12',접수번호:D.apply[0].접수번호,가게이름:D.apply[0].가게이름,경로:'개선 요청',내용:'[이런 기능이 있으면] 리포트 글씨가 더 컸으면 좋겠어요',상태:'새 요청',처리메모:'',최근수정:''});D.checks=[{번호:'CQ-0001',접수번호:A0,팀:'지도등록',질문:'전화번호가 어느 것이 맞나요?',방식:'pick',칸:'tel',팀할일:'지도등록',상태:'팀에 넘김',답:'031-000-1111',반영메모:'카드 전화에 넣음 (자동)',답시각:today()+' 10:12'},{번호:'CQ-0002',접수번호:A0,팀:'홈페이지 업그레이드',질문:'일요일에 쉬시나요?',방식:'yesno',칸:'closed',팀할일:'',상태:'반영함',답:'맞아요',반영메모:'맞다고 하셔서 그대로 둠'},{번호:'CQ-0003',접수번호:A0,팀:'서비스 홍보',질문:'대표 사진으로 쓸 사진을 보내 주세요',방식:'photo',칸:'',팀할일:'',상태:'답 옴',답:'사진 1장',답사진:'Lx0',답시각:today()+' 10:13'},{번호:'CQ-0004',접수번호:A0,팀:'가게나와',질문:'주차는 어디에 하면 되나요?',방식:'text',칸:'parking',팀할일:'',상태:'모아 둠',기한:addD(today(),3)}]}D.alimBad=[{키:'weekly:GN-1224-011:RP-0001',접수번호:D.apply[0].접수번호,가게이름:D.apply[0].가게이름,종류:'주간 결과',상태:'도착 못 함',시각:today()+' 10:02',결과:'G1 · 카카오톡 미사용자'}]}return draw()}
+ if(DEMO){if(!quiet){D=demoData();{const i=(D.apply.find(a=>a.상태==='체험 중')||D.apply[0]||{}).접수번호;D.says=[{번호:'SY-0001',접수번호:i,날짜:addD(today(),-1),메뉴:'고기 김치찌개',고른말:'["양이 많아요"]',글:'고기가 많아서 밥 한 그릇을 다 먹었어요.',혜택:'받음',상태:'공개',까닭:'',답:'맛있게 드셔 주셔서 고맙습니다.',답상태:'확인 전',받은시각:today()+' 09:00'},{번호:'SY-0002',접수번호:i,날짜:today(),메뉴:'고기 김치찌개',고른말:'["오래 기다렸어요"]',글:'맛은 좋은데 12시 반에 가니 20분 기다렸어요.',혜택:'',상태:'확인 전',까닭:'',답:'',답상태:'',받은시각:today()+' 13:10'}];D.posts=[{번호:'NP-0001',접수번호:i,날짜:addD(today(),-14),제목:'김치찌개에 들어가는 재료',본문:'한 그릇에 돼지고기 200g이 들어가요.',사실:'[["돼지고기","한 그릇 200g"],["김치","직접 담금"]]',사진:'',상태:'올림'},{번호:'NP-0002',접수번호:i,날짜:addD(today(),-7),제목:'혼자 점심 먹기에 어떤가요?',본문:'1인분도 주문할 수 있어요.',사실:'[["1인분","주문 가능"]]',사진:'',상태:'올림'},{번호:'NP-0003',접수번호:i,날짜:today(),제목:'단체 자리와 포장 안내',본문:'10명까지 한자리에 앉을 수 있어요.',사실:'[["10명 자리","하루 전에 전화"]]',사진:'',상태:'초안'},{번호:'NX-'+i,접수번호:i,날짜:today(),제목:'아이와 와도 괜찮은가요?',본문:'아기 의자가 있는지 알려 주세요.',상태:'다음'}]}D.opens=[['나와꽃집','꽃·식물','운중동'],['햇살미용실','미용실','판교동'],['골목꽃방','꽃·식물','백현동'],['바른세무','그 밖의 가게','정자동'],['동네네일','미용실','서현동'],['정든꽃집','꽃·식물','삼평동']].map((x,i)=>({seq:i+1,받은시각:today()+' 1'+i+':0'+i,가게이름:x[0],업종:x[1],동네:x[2],휴대폰:'0100000001'+i,바라는점:i===0?'예약 손님이 늘었으면 해요':'',상태:'기다림'}));D.auto={sheet:true,backupAt:today()+' 11:40',backupBehind:false,mailWait:0,ai:false,aiManual:false,aiKeys:false,aiFrom:'1월 2일 0시 10분',alim:[],alimKeys:false,alimSwitch:false,log:[{시각:today()+' 11:20',일:'시트 백업',접수번호:'',내용:'지금 하기를 눌렀어요'}]};{const A0=D.apply[0].접수번호;D.reqs.unshift({번호:'R-0900',받은시각:today()+' 10:12',접수번호:D.apply[0].접수번호,가게이름:D.apply[0].가게이름,경로:'개선 요청',내용:'[이런 기능이 있으면] 리포트 글씨가 더 컸으면 좋겠어요',상태:'새 요청',처리메모:'',최근수정:''});D.checks=[{번호:'CQ-0001',접수번호:A0,팀:'지도등록',질문:'전화번호가 어느 것이 맞나요?',방식:'pick',칸:'tel',팀할일:'지도등록',상태:'팀에 넘김',답:'031-000-1111',반영메모:'카드 전화에 넣음 (자동)',답시각:today()+' 10:12'},{번호:'CQ-0002',접수번호:A0,팀:'홈페이지 업그레이드',질문:'일요일에 쉬시나요?',방식:'yesno',칸:'closed',팀할일:'',상태:'반영함',답:'맞아요',반영메모:'맞다고 하셔서 그대로 둠'},{번호:'CQ-0003',접수번호:A0,팀:'서비스 홍보',질문:'대표 사진으로 쓸 사진을 보내 주세요',방식:'photo',칸:'',팀할일:'',상태:'답 옴',답:'사진 1장',답사진:'Lx0',답시각:today()+' 10:13'},{번호:'CQ-0004',접수번호:A0,팀:'가게나와',질문:'주차는 어디에 하면 되나요?',방식:'text',칸:'parking',팀할일:'',상태:'모아 둠',기한:addD(today(),3)}]}D.alimBad=[{키:'weekly:GN-1224-011:RP-0001',접수번호:D.apply[0].접수번호,가게이름:D.apply[0].가게이름,종류:'주간 결과',상태:'도착 못 함',시각:today()+' 10:02',결과:'G1 · 카카오톡 미사용자'}]}return draw()}
  if(quiet&&pend)return;
  if(quiet&&/INPUT|TEXTAREA|SELECT/.test((document.activeElement||{}).tagName||'')){clearTimeout(syncT);syncT=setTimeout(()=>load(true),4000);return}
  $('refresh').disabled=true;
- try{const r=await call({action:'list'});if(!r.ok)throw new Error(r.error);D={checks:r.checks||[],auto:r.auto||null,photoWait:r.photoWait||null,alimBad:r.alimBad||[],apply:r.apply||[],notes:r.notes||[],tasks:r.tasks||[],pays:r.pays||[],sent:r.sent||[],reqs:r.reqs||[],ups:r.ups||[],joins:r.joins||[],cards:r.cards||[],mats:r.mats||[],exposes:r.exposes||[]};draw()}
+ try{const r=await call({action:'list'});if(!r.ok)throw new Error(r.error);D={checks:r.checks||[],auto:r.auto||null,photoWait:r.photoWait||null,alimBad:r.alimBad||[],apply:r.apply||[],notes:r.notes||[],tasks:r.tasks||[],pays:r.pays||[],sent:r.sent||[],reqs:r.reqs||[],ups:r.ups||[],joins:r.joins||[],cards:r.cards||[],mats:r.mats||[],posts:r.posts||[],says:r.says||[],opens:r.opens||[],exposes:r.exposes||[]};draw()}
  catch(e){if(quiet){fails.push('새로 불러오기: '+e.message);sbar()}else toast('불러오지 못했어요: '+e.message)}
  $('refresh').disabled=false;
 }
@@ -331,7 +333,11 @@ function todos(){
   else if(c.상태==='모아 둠')by[c.접수번호]=(by[c.접수번호]||0)+1});
   Object.keys(by).forEach(id=>L.push({k:'확인 보내기',a:store(id),t:'사장님께 확인할 것 '+by[id]+'가지 · 가게 창에서 한 번에 보내기',due:today()}))}
  // 오늘의 한 줄 (대표 12-26): 사장님이 적은 한 줄을 읽고 카드에 올리기. 끝날이 지나면 저절로 빠짐
- (D.todays||[]).forEach(x=>{if(x.상태!=='확인 전'||x.끝날<today()||off(x.접수번호))return;L.push({k:'오늘의 한 줄',a:store(x.접수번호)||{접수번호:x.접수번호,가게이름:x.가게이름},t:'['+x.종류+'] '+x.글+' · '+md(x.끝날)+'까지 · 맞으면 카드 맨 위에 올려요 · 올리면 월 2회 수정 중 이번 달 '+((D.todays||[]).filter(y=>y.접수번호===x.접수번호&&String(y.올린시각||'').slice(0,7)===today().slice(0,7)).length+1)+'번째',due:String(x.받은시각||'').slice(0,10)||today(),td:x})});
+ (D.todays||[]).forEach(x=>{if(x.상태!=='확인 전'||x.끝날<today()||off(x.접수번호))return;L.push({k:'오늘의 한 줄',a:store(x.접수번호)||{접수번호:x.접수번호,가게이름:x.가게이름},t:'['+x.종류+'] '+x.글+' · '+md(x.끝날)+'까지 · 맞으면 카드 맨 위에 올려요 · 올리면 노트 수정 주 1번 중 이번 주 '+((D.todays||[]).filter(y=>y.접수번호===x.접수번호&&inWk(y.올린시각)).length+1)+'번째',due:String(x.받은시각||'').slice(0,10)||today(),td:x})});
+ // 손님 한마디 (대표 12-26 19:10): 욕설·개인정보만 보고 공개. 사장님 답도 읽고 올리기
+ (D.says||[]).forEach(x=>{if(off(x.접수번호))return;const a=store(x.접수번호)||{접수번호:x.접수번호,가게이름:''},due=String(x.받은시각||'').slice(0,10)||today();
+  if(x.상태==='확인 전')L.push({k:'손님 한마디',a,t:(PRIV(x.글)?'[전화번호나 메일이 있는지 보세요] ':'')+x.글+(x.혜택?' · 혜택을 받고 남긴 글':'')+' · 욕설이나 개인정보가 없으면 아쉬운 말도 그대로 공개해요',due,sy:x});
+  else if(x.답상태==='확인 전')L.push({k:'한마디 답',a,t:'손님: '+x.글+' → 사장님 답: '+x.답,due:today(),syr:x})});
  D.reqs.forEach(x=>{if(x.상태==='완료'||off(x.접수번호))return;L.push({k:x.경로==='사장님 답변'?'사장님 답변':x.경로==='개선 요청'?'개선 요청':x.경로==='수정 요청'?'수정 요청':'요청',a:store(x.접수번호)||{접수번호:'',가게이름:x.가게이름},t:x.경로+' · '+x.내용+(x.처리메모?' · '+x.처리메모:''),due:x.받은시각.slice(0,10),req:x})});
  D.notes.forEach(n=>{if(noteDone(n))return;const a=D.apply.find(y=>y.휴대폰===n.휴대폰)||{접수번호:'',가게이름:n.가게이름};L.push({k:'사진·문구',a,t:'사장님 페이지·채팅 · '+n.문구,due:n.받은시각.slice(0,10),note:n})});
  D.tasks.forEach(x=>{if(x.단계==='넘김 완료'||off(x.접수번호))return;L.push({k:x.종류,a:store(x.접수번호)||{접수번호:x.접수번호,가게이름:x.가게이름},t:(x.제목?x.제목+' · ':'')+x.단계+(x.메모?' · '+x.메모:''),due:x.마감일,task:x})});
@@ -417,6 +423,7 @@ function vToday(td){
   x.task?(x.task.종류==='주간 리포트'?`<button class="btn a" type="button" data-report="${esc(x.task.접수번호)}">리포트 쓰기</button> `:'')+stageSel(x.task)+handBtn(x.task):
   x.alim?`<button class="btn p" type="button" data-opsdone="${esc(x.alim.키||'')}">직접 보냈어요</button>`:
   x.td?`<button class="btn p" type="button" data-tdpost="${x.td.seq}|1">카드에 올리기</button> <button class="btn" type="button" data-tdpost="${x.td.seq}|0">안 올리기</button>`:
+  x.sy?syBtn(x.sy):x.syr?`<button class="btn p" type="button" data-sy="${esc(x.syr.번호)}|reply">답 올리기</button> <button class="btn" type="button" data-sy="${esc(x.syr.번호)}|noreply">안 올리기</button>`:
   x.run?`<button class="btn p" type="button" data-run="${x.run}">지금 하기</button>`:
   x.go?`<button class="btn p" type="button" data-tab="${x.go}">열기</button>`:
   x.pay?`<button class="btn a" type="button" data-paid="${esc(x.pay.id)}">입금 확인</button>`:
@@ -448,6 +455,14 @@ function vTasks(){
  <div class="box" style="margin-top:10px"><h3>제작을 넘길 Claude 프로젝트</h3><div class="cost">${Object.keys(HAND).map(k=>`<label>${esc(HAND[k][0])} <input data-hurl="${esc(k)}" value="${esc(handUrl(k))}" placeholder="프로젝트 주소 붙여 넣기" style="width:360px"></label>`).join('')}</div>
   <p class="small">‘넘기기’를 누르면 가게 정보·요청·사진 링크·마감이 담긴 작업 지시서가 복사되고, 그 프로젝트가 새 탭에서 열려요. 채팅창에 붙여 넣기만 하면 돼요. 작업은 ‘만드는 중’으로 바뀌고 메모에 넘긴 날이 남아요. 주소는 이 기기에만 저장돼요.</p></div>`;
 }
+// 우리 업종 오픈 요청(대표 12-26): 음식점이 아닌 사장님이 가입 화면에서 남김. 많은 업종부터 열기 참고용
+function opensBox(){
+ const O=D.opens||[];if(!O.length)return `<div class="box"><h3>우리 업종 오픈 요청</h3><p class="small">아직 없어요. 음식점이 아닌 사장님이 가입 화면에서 ‘우리 업종도 열어 주세요’를 남기면 여기에 업종별로 모여요.</p></div>`;
+ const n={};O.forEach(o=>{n[o.업종]=(n[o.업종]||0)+1});const R=Object.entries(n).sort((a,b)=>b[1]-a[1]),max=R[0][1];
+ return `<div class="box"><h3>우리 업종 오픈 요청 ${O.length}건</h3><p class="small">많은 업종부터 열 때 참고해요. 열리면 안내를 보내기 전에 문구를 확인해 주세요(자동으로 보내지 않아요). 안내를 마친 업종은 ‘안내 마침 · 지우기’를 눌러 주세요. 1년 지난 요청은 저절로 지워져요. 번호 받기를 열기 전 요청은 업종만 있어요.</p>
+ <table><thead><tr><th>업종</th><th>요청</th><th style="width:40%"></th><th></th></tr></thead><tbody>${R.map(r=>`<tr><td>${esc(r[0])}</td><td>${r[1]}곳</td><td><span style="display:block;height:10px;border-radius:5px;background:#ff2e88;width:${Math.max(6,Math.round(r[1]/max*100))}%"></span></td><td><button class="btn" type="button" data-opclear="${esc(r[0])}" title="이 업종을 열고 안내를 마쳤을 때">안내 마침 · 지우기</button></td></tr>`).join('')}</tbody></table>
+ <details><summary>요청 목록 보기</summary><table><thead><tr><th>받은 때</th><th>가게</th><th>업종</th><th>동네</th><th>휴대폰</th><th>바라는 점</th></tr></thead><tbody>${O.slice().sort((a,b)=>a.받은시각<b.받은시각?1:-1).map(o=>`<tr><td>${esc(String(o.받은시각).slice(0,16))}</td><td>${esc(o.가게이름)}</td><td>${esc(o.업종)}</td><td>${esc(o.동네||'')}</td><td>${esc(o.휴대폰||'-')}</td><td>${esc(o.바라는점||'')}</td></tr>`).join('')}</tbody></table></details></div>`;
+}
 function vReqs(){
  const f=F.reqs;
  let L=D.reqs.map(x=>({src:'req',id:x.번호,t:x.받은시각,a:store(x.접수번호),name:x.가게이름,from:x.경로,text:x.내용,st:/^사장님이 취소/.test(x.처리메모||'')?'취소됨':x.상태,memo:x.처리메모}))
@@ -463,6 +478,7 @@ function vReqs(){
  <div class="tool">${['안 끝난 것','새 요청','답변 대기','처리 중','완료','취소됨','전체'].map(s=>`<button type="button" class="btn ${f.st===s?'p':''}" data-rq="${s}">${s==='새 요청'?'접수':s==='완료'?'처리 완료':s} ${cnt(s)}</button>`).join('')}<select id="rqk" aria-label="종류"><option value="">종류 전체</option>${KINDS.map(k=>`<option ${f.kind===k?'selected':''}>${esc(k)}</option>`).join('')}</select><select id="rqs" aria-label="가게"><option value="">가게 전체</option>${STS.map(([id,n])=>`<option value="${esc(id)}" ${f.store===id?'selected':''}>${esc(n)}</option>`).join('')}</select><input type="search" id="rqq" placeholder="가게·내용 찾기" value="${esc(f.q)}"><span class="n">${L.length}건</span></div>
  <div class="wrap"><table><thead><tr><th>받은 때</th><th>가게</th><th>받은 곳</th><th>내용</th><th>상태</th><th>처리 메모 <span class="small">(사장님께도 보여요)</span></th><th></th></tr></thead><tbody>${L.map(x=>`<tr><td>${esc(x.t)}</td><td>${x.a?sl(x.a.접수번호,x.a.가게이름):esc(x.name)}</td><td>${esc(x.from)}</td><td class="w">${esc(x.text)}${x.photos?' '+String(x.photos).split('\n').map((u,i)=>/^https:\/\//.test(u)?`<a class="l" href="${esc(u)}" target="_blank" rel="noopener">사진${i+1}</a>`:'').join(' '):''}</td><td><span class="tag" data-s="${esc(x.st)}">${esc(RLBL(x.st))}</span></td><td>${x.src==='req'?`<input data-rmemo="${esc(x.id)}" value="${esc(x.memo)}" style="width:180px" aria-label="처리 메모 (사장님께도 보여요)" placeholder="사장님께도 보여요">`:esc(x.memo)}</td><td>${x.src==='req'?RSTATES.filter(s=>s!==x.st).map(s=>`<button class="btn ${s==='완료'?'p':''}" type="button" data-rst="${esc(x.id)}|${s}">${RLBL(s)}</button>`).join(' '):`${x.st==='새 요청'?`<button class="btn" type="button" data-nstart="${esc(x.id)}">처리 중</button> `:''}<button class="btn" type="button" data-nd="${esc(x.id)}" data-v="${x.st==='완료'?'':'1'}">${x.st==='완료'?'반영 취소':'반영함'}</button>`}</td></tr>`).join('')||'<tr><td colspan="7" class="small">없어요.</td></tr>'}</tbody></table></div>
  <div class="box" style="margin-top:10px"><h3>카톡 요청이 자동으로 들어오게 하려면</h3><p>사장님이 <b>가게나와 카카오톡 채널</b>로 보낸 말은 카카오 챗봇(오픈빌더)을 채널에 연결하고, 받은 말을 이 관리자 서버로 보내는 작은 서버를 두면 자동으로 이 목록에 들어올 수 있어요. 채널 개설, 챗봇 승인, 상시 켜 둔 서버(내일 연결하실 윈도우 컴퓨터 또는 무료 클라우드)가 필요하고, 쓸 수 있는 조건과 비용은 확인 후 따로 알려 드릴게요. 대표님 개인 카톡으로 받은 말은 자동으로 가져올 방법이 없어서 위 칸에 붙여 넣어 기록해요.</p></div>`;
+ $('view').insertAdjacentHTML('beforeend',opensBox());
 }
 function vSent(){
  const f=F.sent;let L=D.sent.slice();
@@ -516,7 +532,7 @@ function vStores(){
  sortBy(A,f.sort,f.desc,(a,k)=>k==='월요금'?monthly(a):k==='D'?(a.상태==='체험 중'?dd(a.유료전환일):9999):k==='작업'?tk(a)[1]-tk(a)[0]:k==='입금'?paid(a):a[k]||'');
  $('view').innerHTML=`<div class="tool">${G.map(g=>`<button type="button" class="btn ${f.st===g?'p':''}" data-sg="${g}">${g} ${cnt(g)}</button>`).join('')}<input type="search" id="sq" placeholder="가게·동네·전화·메모 찾기" value="${esc(f.q)}"><button class="btn" type="button" id="csv">CSV</button><span class="n">${A.length}곳</span></div>
  <div class="wrap"><table><thead><tr>${th('stores','접수번호','접수번호')}${th('stores','가게이름','가게')}${th('stores','동네','동네')}${th('stores','상태','상태')}${th('stores','유료전환일','무료 종료·결제일')}${th('stores','D','D')}${th('stores','월요금','월 요금',' n')}<th>부가</th>${th('stores','입금','받은 돈',' n')}${th('stores','작업','작업 남음')}<th>휴대폰</th><th>메모</th></tr></thead>
- <tbody>${A.map(a=>{const k=tk(a);return `<tr><td class="small">${esc(a.접수번호)}</td><td>${sl(a.접수번호,a.가게이름)}${a.현황키?` <a class="l small" href="${esc(meLink(a))}" target="_blank" rel="noopener" title="이 고객이 보는 화면">고객페이지↗</a>`:''}</td><td>${esc(a.동네)}</td><td><span class="tag" data-s="${esc(a.상태)}">${esc(grp(a))}</span></td><td>${a.유료전환일?(a.상태==='유료'?'매달 '+(+a.유료전환일.slice(8))+'일':md(a.유료전환일)):''}</td><td class="${a.상태==='체험 중'?dcls(a.유료전환일):''}">${a.상태==='체험 중'?dlabel(a.유료전환일):''}</td><td class="n">${won(monthly(a))}</td><td>${lines(a).slice(1).map(l=>l[0]).join(', ')}</td><td class="n">${paid(a)?won(paid(a)):''}</td><td>${k[1]-k[0]}/${k[1]}${k[2]?' <span class="late">늦음 '+k[2]+'</span>':''}</td><td>${esc(tel(a.휴대폰))}</td><td class="small" style="max-width:220px;overflow:hidden;text-overflow:ellipsis">${f.st==='정보 덜 받음'?`<span class="late">${esc(missing(a).join(', '))}</span> <button class="btn" type="button" data-cplog="${esc(a.접수번호)}|정보 요청">요청 카톡 복사</button>`:esc(a.담당메모)}</td></tr>`}).join('')||'<tr><td colspan="12" class="small">없어요.</td></tr>'}</tbody></table></div>`;
+ <tbody>${A.map(a=>{const k=tk(a);return `<tr><td class="small">${esc(a.접수번호)}</td><td>${sl(a.접수번호,a.가게이름)}${a.현황키?` <a class="l small" href="${esc(meLink(a))}" target="_blank" rel="noopener" title="이 고객이 보는 화면">내 가게 화면↗</a>`:''}</td><td>${esc(a.동네)}</td><td><span class="tag" data-s="${esc(a.상태)}">${esc(grp(a))}</span></td><td>${a.유료전환일?(a.상태==='유료'?'매달 '+(+a.유료전환일.slice(8))+'일':md(a.유료전환일)):''}</td><td class="${a.상태==='체험 중'?dcls(a.유료전환일):''}">${a.상태==='체험 중'?dlabel(a.유료전환일):''}</td><td class="n">${won(monthly(a))}</td><td>${lines(a).slice(1).map(l=>l[0]).join(', ')}</td><td class="n">${paid(a)?won(paid(a)):''}</td><td>${k[1]-k[0]}/${k[1]}${k[2]?' <span class="late">늦음 '+k[2]+'</span>':''}</td><td>${esc(tel(a.휴대폰))}</td><td class="small" style="max-width:220px;overflow:hidden;text-overflow:ellipsis">${f.st==='정보 덜 받음'?`<span class="late">${esc(missing(a).join(', '))}</span> <button class="btn" type="button" data-cplog="${esc(a.접수번호)}|정보 요청">요청 카톡 복사</button>`:esc(a.담당메모)}</td></tr>`}).join('')||'<tr><td colspan="12" class="small">없어요.</td></tr>'}</tbody></table></div>`;
 }
 function missing(a){const L=[];if(!a.대표상품)L.push('대표 상품 1~3개');if(!D.notes.some(x=>x.휴대폰===a.휴대폰&&x.사진))L.push('가게·상품 사진');return L}
 // 맛집 AI노트(옛 내 가게 카드)·노출 점검 (2026-12-24): 가게가 등록한 카드와 3일마다 확인한 결과
@@ -532,6 +548,35 @@ function cardBox(a){const c=cardOf(a.접수번호),ex=exOf(a.접수번호);let i
  ${[['카카오맵','exk'],['네이버','exn'],['구글','exg'],['티맵','ext']].map(m=>`<label class="small">${m[0]} <select id="${m[1]}">${EXS.map(v=>`<option ${ex&&ex[m[0]]===v?'selected':''}>${v}</option>`).join('')}</select></label>`).join('')}
  <input id="exm" placeholder="메모 (고객에게 보여요, 선택)" style="flex:1;min-width:160px"><button class="btn a" type="button" id="exadd">결과 기록</button></div>
  <div class="small">주간 리포트에 적은 질문 결과가 있으면 함께 저장돼요. 기록하면 고객 '내 가게' 화면에 바로 보이고, 아래 카톡 문구에 '점검 결과'가 생겨요.</div>`}
+// 손님 한마디(대표 12-26 19:10): 내리는 까닭은 네 가지뿐. 나쁜 평이라는 까닭으로는 내리지 않음(서버도 막음)
+const SY_WHY=['욕설','개인정보','다른 가게나 광고','같은 글 반복'],PRIV=t=>/(\d[\s.-]?){8,}|[\w.+-]+@[\w-]+\.\w+/.test(String(t||''));
+const syBtn=x=>`${x.상태!=='공개'?`<button class="btn p" type="button" data-sy="${esc(x.번호)}|pub">공개</button> `:''}${x.상태!=='내림'?`<select data-syhide="${esc(x.번호)}" aria-label="내리는 까닭"><option value="">내리기: 까닭 고르기</option>${SY_WHY.map(w=>`<option>${w}</option>`).join('')}</select>`:''}`;
+async function saySet(no,op,why){const x=(D.says||[]).find(y=>y.번호===no),done={pub:'노트에 공개했어요',hide:'내렸어요',del:'지웠어요',reply:'답을 올렸어요',noreply:'답을 올리지 않았어요'}[op];
+ if(DEMO){if(x){if(op==='pub')x.상태='공개';if(op==='hide'){x.상태='내림';x.까닭=why}if(op==='reply')x.답상태='공개';if(op==='noreply'){x.답='';x.답상태=''}if(op==='del')D.says=D.says.filter(y=>y!==x)}toast(done);return draw()}
+ const r=await call({action:'saySet',no,op,why});if(!r.ok)return toast(r.error||'안 됐어요');toast(done);return load(true)}
+document.addEventListener('change',e=>{const s=e.target.closest&&e.target.closest('[data-syhide]');if(s&&s.value)saySet(s.dataset.syhide,'hide',s.value)});
+function sayBox(a){const L=(D.says||[]).filter(x=>x.접수번호===a.접수번호).reverse(),n=+a.접수번호.split('-').pop()||0,tg=x=>{try{return JSON.parse(x.고른말||'[]').join(', ')}catch(_){return ''}};
+ return `<h4>손님 한마디 · 공개 ${L.filter(x=>x.상태==='공개').length} · 확인 전 ${L.filter(x=>x.상태==='확인 전').length}</h4>
+ <p class="small">가게 큐알로 손님이 남긴 글이에요. 욕설, 개인정보, 다른 가게나 광고, 같은 글 반복일 때만 내려요. 쓴 손님이 지워 달라고 하면 ‘지우기’를 눌러요. <a class="l" href="/say/card/?n=${n}" target="_blank" rel="noopener">큐알 카드 열기</a></p>
+ ${L.length?`<table><tbody>${L.slice(0,30).map(x=>`<tr><td>${esc(x.날짜)}</td><td>${x.글?`<b>${esc(x.글)}</b>`:''}<div class="small">${esc([x.메뉴,tg(x)].filter(Boolean).join(' · '))}${x.혜택?' · 혜택을 받고 남긴 글':''}${x.답?' · 답: '+esc(x.답)+(x.답상태==='공개'?'':' (확인 전)'):''}</div></td><td>${esc(x.상태)}${x.까닭?' ('+esc(x.까닭)+')':''}</td><td style="white-space:nowrap">${syBtn(x)} <button class="btn" type="button" data-sy="${esc(x.번호)}|del">지우기</button></td></tr>`).join('')}</tbody></table>`:'<p class="small">아직 없어요.</p>'}`}
+// 맛집 AI노트 글(대표 12-26 18:49): 날짜별 정보 글. 초안을 쓰고 사장님께 맞는지 여쭌 뒤 '올리기'. 올린 글만 공개 노트와 '내 가게'에 보임
+let PE=null; // 고치는 중인 글
+function postBox(a){
+ const P=(D.posts||[]).filter(x=>x.접수번호===a.접수번호),L=P.filter(x=>x.상태!=='다음').sort((x,z)=>x.날짜<z.날짜?1:-1),nx=P.find(x=>x.상태==='다음'),e=PE&&PE.접수번호===a.접수번호?PE:null;
+ const fx=x=>{try{return JSON.parse(x.사실||'[]')}catch(_){return []}};
+ return `<h4>AI노트 글 · 올림 ${L.filter(x=>x.상태==='올림').length} · 초안 ${L.filter(x=>x.상태==='초안').length}</h4>
+ <p class="small">사장님이 확인한 사실만 올려요. 초안을 쓰고 카톡으로 맞는지 여쭌 뒤 ‘올리기’를 눌러 주세요. 올린 글은 공개 노트(최근 것 먼저)와 사장님 ‘내 가게’의 주별 수에 들어가요. 올린 글을 고치면 다시 초안이 돼요.</p>
+ ${L.length?`<table><tbody>${L.map(x=>`<tr><td>${esc(x.날짜)}</td><td><b>${esc(x.제목)}</b><div class="small">${esc(x.본문).slice(0,60)}${fx(x).length?' · 사실 '+fx(x).length+'줄':''}</div></td><td>${x.상태==='올림'?'<span class="demo" style="background:#c8f7c5">올림</span>':'<span class="demo">초안</span>'}</td><td style="white-space:nowrap"><button class="btn" type="button" data-pedit="${esc(x.번호)}">고치기</button> ${x.상태==='올림'?`<button class="btn" type="button" data-pset="${esc(x.번호)}|off">내리기</button>`:`<button class="btn a" type="button" data-pset="${esc(x.번호)}|pub">올리기</button>`} <button class="btn" type="button" data-pset="${esc(x.번호)}|del">지우기</button></td></tr>`).join('')}</tbody></table>`:'<p class="small">아직 글이 없어요.</p>'}
+ <div class="cost" style="flex-direction:column;align-items:stretch;gap:6px">
+  <div style="display:flex;gap:6px"><input type="date" id="pndate" value="${esc(e?e.날짜:today())}" aria-label="적은 날"><input id="pntitle" value="${esc(e?e.제목:'')}" placeholder="제목 (예: 단체 자리와 포장 안내)" style="flex:1" maxlength="60"></div>
+  <textarea id="pnbody" rows="3" maxlength="600" placeholder="짧은 본문. 사장님이 알려 준 사실만 적어요">${esc(e?e.본문:'')}</textarea>
+  <textarea id="pnfacts" rows="3" placeholder="사실 표, 한 줄에 하나 (이름: 값)&#10;10명 자리: 하루 전에 전화&#10;포장: 모든 메뉴 가능">${esc(e?fx(e).map(f=>f[0]+': '+f[1]).join('\n'):'')}</textarea>
+  <input id="pnphoto" value="${esc(e?e.사진:'')}" placeholder="사진 주소 (선택, 맛집 AI노트에 올린 사진 주소만)">
+  <div><button class="btn p" type="button" id="pnsave">${e?'고친 내용 초안으로 저장':'초안 저장'}</button>${e?' <button class="btn" type="button" id="pncancel">고치기 그만</button>':''}</div>
+ </div>
+ <h4>다음 주에 적을 것 <span class="small">(사장님 ‘내 가게’에 하나 보여요)</span></h4>
+ <div class="cost"><input id="pxt" value="${esc(nx?nx.제목:'')}" placeholder="물을 말 (예: 아이와 와도 괜찮은가요?)" style="flex:1" maxlength="60"><input id="pxd" value="${esc(nx?nx.본문:'')}" placeholder="설명 (예: 아기 의자가 있는지 알려 주세요)" style="flex:1" maxlength="200"><button class="btn" type="button" id="pxsave">저장</button></div>`;
+}
 function tmpl(a){
  const n=a.가게이름,end=a.유료전환일||'(전환일)',tot=won(monthly(a))+'원',me=a.현황키&&window.GN?'\n\n▼ 내 가게 보기 (사장님 전용 링크)\n'+GN.meUrl(a.현황키):''; // 주소는 맨 아래, 한 줄 띄우고 주소만 한 줄 (대표 12-25: 눌러지기 쉽게)
  const T={
@@ -540,10 +585,10 @@ function tmpl(a){
   '유료 시작':`[가게나와] ${n} 사장님, 오늘부터 기본 서비스가 시작됐어요. 매달 ${+String(end).slice(8,10)||''}일에 ${tot}(부가세 포함)를 계좌이체로 보내 주시면 돼요. 매주 AI 검색 리포트를 카톡으로 보내 드릴게요.`
  };
  const need=missing(a);
- if(need.length)T['정보 요청']=`[가게나와] ${n} 사장님, AI 검색에 더 잘 나오도록 ${need.join(', ')}만 보내 주세요.\n아래 고객페이지에서 눌러서 보내시거나 이 카톡에 바로 보내 주셔도 돼요. 천천히 하셔도 괜찮아요.`+me;
+ if(need.length)T['정보 요청']=`[가게나와] ${n} 사장님, AI 검색에 더 잘 나오도록 ${need.join(', ')}만 보내 주세요.\n아래 내 가게 화면에서 눌러서 보내시거나 이 카톡에 바로 보내 주셔도 돼요. 천천히 하셔도 괜찮아요.`+me;
  if(a.현황키&&window.GN&&(has(a,'내 도메인|업그레이드')||D.tasks.some(t=>t.접수번호===a.접수번호&&t.종류==='홈페이지 업그레이드')))T[UPK]=`[가게나와] ${n} 사장님, 맞춤형 홈페이지 신청 고맙습니다.\n아래에서 가게 사진을 올리고 우리 가게 장점을 써 주시면 바로 만들기 시작해요. 올려 주신 사진은 가게나와가 예쁘게 보정해 드려요.\n쓰시다 멈춰도 적은 내용은 남아 있어요. 어려우시면 이 카톡에 "전화 주세요"라고 남겨 주세요.\n\n▼ 사진 올리고 장점 쓰기\n${GN.meUrl(a.현황키).replace('/me/','/me/upgrade/')}#apply`;
  const hp=D.tasks.find(t=>t.접수번호===a.접수번호&&ISCARD(t.종류)&&t.결과물링크);
- if(hp)T['내 가게 카드 완성']=`[가게나와] ${n} 사장님, 맛집 AI노트를 만들었어요. 아래 주소를 눌러서 봐 주세요.\n\n전화번호와 영업시간이 맞는지, 빠진 것은 없는지 봐 주시고 다르면 알려 주세요.\n\n${need.length?'지금은 사진과 설명이 부족해서 기본 문구로 먼저 만들어 두었어요. 이 카톡에 답장으로 가게 사진, 소개 글, 상품 설명을 보내 주세요. 받는 대로 맛집 AI노트에 넣어 드릴게요.':'바꾸고 싶은 사진이나 글이 있으면 이 카톡에 답장으로 보내 주세요.'} 수정은 한 달에 2번까지 해 드려요.\n\n▼ 맛집 AI노트 보기\n${cardUrl(a)}`+me;
+ if(hp)T['내 가게 카드 완성']=`[가게나와] ${n} 사장님, AI가 읽을 가게 정보를 맛집 AI노트에 적었어요. 홈페이지가 아니라 AI가 읽는 우리 가게 정보 노트예요. 가게 정보를 매주 더해 가요. 아래 주소를 눌러서 봐 주세요.\n\n전화번호와 영업시간이 맞는지, 빠진 것은 없는지 봐 주시고 다르면 알려 주세요.\n\n${need.length?'지금은 사진과 설명이 부족해서 기본 문구로 먼저 만들어 두었어요. 이 카톡에 답장으로 가게 사진, 소개 글, 상품 설명을 보내 주세요. 받는 대로 맛집 AI노트에 넣어 드릴게요.':'바꾸고 싶은 사진이나 글이 있으면 이 카톡에 답장으로 보내 주세요.'} 부탁하신 수정과 한 줄 소식은 한 주에 한 번까지예요. 저희가 매주 여쭤보고 더하는 정보는 세지 않아요.\n\n▼ 맛집 AI노트 보기\n${cardUrl(a)}`+me;
  const ex=exOf(a.접수번호);
  if(ex)T['점검 결과']=`[가게나와] ${n} 사장님, 내 가게 노출 점검 결과가 나왔어요.\n${ex.AI!==''?'· AI: 손님 질문 5개 중 '+ex.AI+'개에 내 가게가 나와요\n':''}· 지도: ${[['카카오맵','카카오맵'],['네이버','네이버'],['구글','구글'],['티맵','티맵']].map(m=>m[1]+' '+(ex[m[0]]||'확인 중')).join(', ')}\n자세한 내용과 다음 할 일은 '내 가게'에서 보실 수 있어요.`+me;
  if(a.현황키&&window.GN){T['내 가게 링크']=`[가게나와] ${n} 사장님, 내 가게 링크예요. 눌러서 들어오신 뒤 비밀번호 숫자 4자리를 만들어 두시면 다른 휴대폰이나 컴퓨터에서도 휴대폰 번호와 비밀번호로 들어오실 수 있어요.\n\n▼ 내 가게 들어가기\n${GN.meUrl(a.현황키)}`;T['현황 링크']=GN.meUrl(a.현황키)}
@@ -580,7 +625,7 @@ function panel(){
  const sent=D.sent.filter(s=>s.접수번호===a.접수번호).sort((x,z)=>x.보낸시각<z.보낸시각?1:-1),reqs=D.reqs.filter(r=>r.접수번호===a.접수번호).sort((x,z)=>x.받은시각<z.받은시각?1:-1);
  if(!RP||RP.id!==a.접수번호){let qs=null;try{qs=JSON.parse(ls('gn_q_'+a.접수번호)||'null')}catch(e){}RP={id:a.접수번호,open:RP&&RP.open&&RP.id===a.접수번호,week:md(nextMon(addD(today(),-7))),qs:(qs||defQs(a)).map(q=>[q,'아직 안 나옴']),done:'',todo:''}}
  $('panel').innerHTML=`<button class="btn x" type="button" id="close">닫기 (Esc)</button>
-  <h2>${esc(a.가게이름)}</h2><div class="small">${esc(a.접수번호)} · ${esc(a.접수시각)} 접수 · ${esc(a.경로)}</div>${a.현황키?`<div class="row" style="margin-top:6px"><a class="btn" href="${esc(meLink(a))}" target="_blank" rel="noopener">고객페이지 열기 ↗</a></div>`:''}
+  <h2>${esc(a.가게이름)}</h2><div class="small">${esc(a.접수번호)} · ${esc(a.접수시각)} 접수 · ${esc(a.경로)}</div>${a.현황키?`<div class="row" style="margin-top:6px"><a class="btn" href="${esc(meLink(a))}" target="_blank" rel="noopener">내 가게 열기 ↗</a></div>`:''}
   <div class="st" style="margin-top:8px">${STATES.map(s=>`<button type="button" class="btn" data-st="${s}" aria-pressed="${a.상태===s}">${s}</button>`).join('')}</div><div id="psave" class="psave" role="status">${PS[a.접수번호]||'상태 버튼을 누르면 바로 저장돼요.'}</div>
   <dl><dt>휴대폰</dt><dd>${esc(tel(a.휴대폰))}${a.사장님성함?' · '+esc(a.사장님성함):''}</dd><dt>동네·업종</dt><dd>${esc(a.동네)} · ${esc(a.업종)}</dd><dt>대표 상품</dt><dd>${esc(a.대표상품)||'-'}</dd><dt>홈페이지</dt><dd>${esc(a.홈페이지디자인)||'-'}</dd>
   <dt>월 요금</dt><dd>${won(monthly(a))}원 (부가세 포함) · ${lines(a).map(l=>l[0]+' '+won(l[1])).join(' + ')}</dd>
@@ -590,6 +635,8 @@ function panel(){
    <div class="rq" style="grid-template-columns:1fr"><input id="rpdone" value="${esc(RP.done)}" placeholder="이번 주 가게나와가 한 일 (예: 카카오맵 업종을 바로잡았어요)"><input id="rptodo" value="${esc(RP.todo)}" placeholder="사장님 할 일 하나 (선택)"></div>
    <div class="msg" id="rpview">${esc(reportText(a,RP))}</div><button class="btn a" type="button" id="rpsend">복사하고 보낸 내역에 기록</button> <span class="small">이번 주 리포트 작업도 ‘넘김 완료’로 바뀌어요.</span>`:''}
   ${cardBox(a)}
+  ${postBox(a)}
+  ${sayBox(a)}
   ${checkBox(a)}
   <h4>작업 ${tasks.filter(x=>x.단계==='넘김 완료').length}/${tasks.length} 완료</h4>
   <table><thead><tr><th>마감</th><th>종류</th><th>단계</th><th>결과물·메모</th></tr></thead><tbody>${tasks.map(x=>`<tr><td class="${x.단계==='넘김 완료'?'done':dcls(x.마감일)}">${md(x.마감일)}</td><td>${esc(x.종류)}${x.제목?' '+esc(x.제목):''}</td><td>${stageSel(x)}${handBtn(x)}</td><td><input data-tf="${esc(x.작업번호)}|결과물링크" value="${esc(x.결과물링크)}" placeholder="https://" style="width:140px" aria-label="결과물 주소"> <input data-tf="${esc(x.작업번호)}|메모" value="${esc(x.메모)}" placeholder="메모" style="width:110px" aria-label="메모"></td></tr>`).join('')}</tbody></table>
@@ -642,11 +689,20 @@ document.addEventListener('click',async e=>{
   b.disabled=true;const r=await call({action:'checkAdd',fields:f});b.disabled=false;if(!r.ok)return toast(r.error||'안 됐어요');toast('모아 뒀어요');return load(true)}
  if(b=g('[data-cqsend]')){if(DEMO)return toast('예시 화면이에요');b.disabled=true;const r=await call({action:'checkSend',id:b.dataset.cqsend});b.disabled=false;if(!r.ok)return toast(r.error||'안 됐어요');
   if(r.alim)toast(r.n+'가지를 알림톡으로 보냈어요');else{const ok=await copy(r.kakao);toast(ok?'카톡 문구를 복사했어요. 사장님께 붙여 넣어 보내 주세요':'복사가 안 됐어요. 보낸 내역에서 문구를 복사해 주세요')}return load(true)}
+ if(b=g('[data-pedit]')){PE=(D.posts||[]).find(x=>x.번호===b.dataset.pedit)||null;return panel()}
+ if(e.target.id==='pncancel'){PE=null;return panel()}
+ if(e.target.id==='pnsave'||e.target.id==='pxsave'||(b=g('[data-pset]'))){if(DEMO)return toast('예시 화면이에요');const v=k=>($(k)||{}).value||'';let r;
+  if(e.target.id==='pxsave')r=await call({action:'postSave',id:sel,next:1,title:v('pxt'),body:v('pxd')});
+  else if(e.target.id==='pnsave')r=await call({action:'postSave',id:sel,no:PE&&PE.접수번호===sel?PE.번호:'',date:v('pndate'),title:v('pntitle'),body:v('pnbody'),facts:v('pnfacts'),photo:v('pnphoto')});
+  else{const [no,op]=b.dataset.pset.split('|');if(op==='del'&&!confirm('이 글을 지울까요? 되돌릴 수 없어요.'))return;if(op==='pub'&&!confirm('사장님께 맞는지 확인받은 글인가요? 올리면 공개 노트에 바로 보여요.'))return;r=await call({action:'postSet',no,op})}
+  if(!r.ok)return toast(r.error||'안 됐어요');if(e.target.id==='pnsave')PE=null;toast('저장했어요');return load(true)}
+ if(b=g('[data-opclear]')){if(DEMO)return toast('예시 화면이에요');const c=b.dataset.opclear;if(!confirm(c+' 업종 오픈 요청을 모두 지울까요? 안내를 마친 뒤에만 눌러 주세요. 지우면 되돌릴 수 없어요.'))return;const r=await call({action:'opensClear',cat:c});if(!r.ok)return toast(r.error||'안 됐어요');toast(r.n+'건 지웠어요');return load(true)}
  if(b=g('[data-cq]')){if(DEMO)return toast('예시 화면이에요');const [id,op,card]=b.dataset.cq.split('|');if(op==='cancel'&&!confirm('이 질문을 취소할까요?'))return;
   const r=await call({action:'checkUpdate',id,op,toCard:card==='card'});if(!r.ok)return toast(r.error||'안 됐어요');toast(op==='again'?'다시 모아 뒀어요. 내일 함께 보내 주세요':'표시했어요');return load(true)}
  if(b=g('[data-cqpic]')){const w=window.open('','_blank');const r=await call({action:'photoGet',id:b.dataset.cqpic});if(!r.ok){w&&w.close();return toast(r.error||'사진을 못 열었어요')}if(r.url){w.location=r.url;return}const i=w.document.createElement('img');i.src=/^data:/.test(r.b)?r.b:'data:image/jpeg;base64,'+r.b;i.style.maxWidth='100%';w.document.body.appendChild(i);return}
+ if(b=g('[data-sy]')){const [no,op]=b.dataset.sy.split('|');if(op==='del'&&!confirm('쓴 손님이 지워 달라고 했나요? 지우면 되돌릴 수 없어요.'))return;return saySet(no,op)}
  if(b=g('[data-tdpost]')){const [seq,on]=b.dataset.tdpost.split('|');const x=(D.todays||[]).find(y=>String(y.seq)===seq);
-  if(on==='1'&&x){const n=(D.todays||[]).filter(y=>y.접수번호===x.접수번호&&String(y.올린시각||'').slice(0,7)===today().slice(0,7)).length;if(n>=2&&!confirm('이 가게는 이번 달 한 줄을 이미 '+n+'번 올렸어요(월 2회 수정). 그래도 올릴까요?'))return}
+  if(on==='1'&&x){const n=(D.todays||[]).filter(y=>y.접수번호===x.접수번호&&inWk(y.올린시각)).length;if(n>=1&&!confirm('이 가게는 이번 주(월~일) 한 줄을 이미 '+n+'번 올렸어요(노트 수정 주 1번). 그래도 올릴까요?'))return}
   if(DEMO){if(x){x.상태=on==='1'?'올림':'안 올림';x.올린시각=on==='1'?nowT():''}toast(on==='1'?'카드 맨 위에 올렸어요':'올리지 않았어요');return draw()}
   b.disabled=true;const r=await call({action:'todayPost',seq:+seq,on:on==='1'});b.disabled=false;if(!r.ok)return toast(r.error||'안 됐어요');toast(on==='1'?'카드 맨 위에 올렸어요. 끝날이 지나면 저절로 내려가요':'올리지 않았어요');return load(true)}
  if(b=g('[data-run]')){if(DEMO)return toast('예시 화면이에요');b.disabled=true;const r=await call({action:'runNow',job:b.dataset.run});b.disabled=false;if(!r.ok)return toast(r.error||'안 됐어요');D.auto=r.auto;toast('했어요. 서비스팀에도 남겼어요');return draw()}
@@ -680,7 +736,7 @@ document.addEventListener('click',async e=>{
  if(e.target.id==='rpsend'){const a=store(sel),t=reportText(a,RP);ls('gn_q_'+a.접수번호,JSON.stringify(RP.qs.map(q=>q[0])));const ok=await copy(t);if(!await logSent(a,'주간 리포트',t))return;
   const mon=nextMon(addD(today(),-7)),tk=D.tasks.find(x=>x.접수번호===a.접수번호&&x.종류==='주간 리포트'&&x.단계!=='넘김 완료'&&x.마감일<=addD(mon,6));if(tk)await setTasks([tk.작업번호],{단계:'넘김 완료',완료일:today()});
   RP.open=false;draw();return toast((ok?'리포트를 복사했어요. 카톡에 붙여 넣으세요. ':'복사가 막혔어요. ')+'보낸 내역에 남겼어요')}
- if(b=g('[data-st]'))return update(sel,{상태:b.dataset.st},'상태를 ‘'+b.dataset.st+'’로 바꿨어요');
+ if(b=g('[data-st]')){if(b.dataset.st==='해지'&&!confirm('해지로 바꾸면 공개 노트가 닫히고 이 가게의 손님 한마디 '+(D.says||[]).filter(x=>x.접수번호===sel).length+'개가 지워져요. 되돌릴 수 없어요. 바꿀까요?'))return;return update(sel,{상태:b.dataset.st},'상태를 ‘'+b.dataset.st+'’로 바꿨어요');}
  if(e.target.id==='exadd'){const a=store(sel),qs=(RP&&RP.open&&RP.id===a.접수번호?RP.qs:[]).filter(q=>q[0]).map(q=>({q:q[0],ok:q[1]==='나옴'}));
   const f={접수번호:a.접수번호,확인일:today(),AI:$('exai').value,질문:qs,카카오맵:$('exk').value,네이버:$('exn').value,구글:$('exg').value,티맵:$('ext').value,메모:$('exm').value.trim()};
   D.exposes=(D.exposes||[]).concat([{...f,AI:String(f.AI)}]);panel();

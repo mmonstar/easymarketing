@@ -78,7 +78,7 @@ async function store(url, env, ctx) {
   }
   if (!c.r.ok) return say('아직 없는 맛집 AI노트예요', 404);
   // 내 가게 카드(2026-12-24 대표 승인): 모든 가게가 같은 심플한 모양
-  return storePage(Object.assign(fromApply(c.r.page, c.r.map, c.r.info, c.r.card, c.r.found), { today: c.r.today || null }), 'card', c.r.done, home(env) + '/store/' + encodeURIComponent(slug), c.r.test);
+  return storePage(Object.assign(fromApply(c.r.page, c.r.map, c.r.info, c.r.card, c.r.found), { today: c.r.today || null, posts: c.r.posts || [], says: c.r.says || null, no: c.r.no || 0 }), 'card', c.r.done, home(env) + '/store/' + encodeURIComponent(slug), c.r.test);
 }
 
 // 검색 사이트에 알리기: sitemap.xml·robots.txt, 그리고 새로 공개한 홈페이지를 하루 한 번 IndexNow(빙·네이버 등)로 보냄. 무료.
@@ -153,8 +153,11 @@ const FAR = p => /^\/(api|api\/tmap|kakao|photo\/L[px][0-9a-f]{32}\.jpg|c\/\d{1,
 
 // 카톡에 넣는 짧은 주소(대표 12-25 '이대로 바꾸기'). 옛 긴 주소도 그대로 열림
 //  /k/현황키 → /me/?k=현황키 (내 가게), /q/현황키 → /me/?k=현황키#check (확인해 주세요). 비밀 12자리는 그대로라 짐작해서 열 수 없음
+//  /h/번호 → 손님 한마디 남기는 화면(가게 안 큐알). 번호는 /c/와 같음
 //  /c/번호 → 그 가게의 내 가게 카드(/store/이름). 번호는 접수번호 끝 숫자(GN-1224-011 → 11), 카드는 원래 누구나 보는 화면
 function short(url) {
+  const h = url.pathname.match(/^\/h\/(\d{1,6})\/?$/);
+  if (h) return new Response(null, { status: 302, headers: { Location: '/say/?n=' + +h[1], 'Cache-Control': 'no-store' } });
   const m = url.pathname.match(/^\/([kq])\/([0-9a-f]{12})\/?$/);
   if (!m) return null;
   return new Response(null, { status: 302, headers: { Location: '/me/?k=' + m[2] + (m[1] === 'q' ? '#check' : ''), 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer' } });

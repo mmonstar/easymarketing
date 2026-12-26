@@ -18,7 +18,7 @@ const esc=x=>String(x).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 const qr=a=>say('<div class="qr">'+a.map(x=>'<button type="button" data-q="'+esc(x)+'">'+esc(x)+'</button>').join('')+'</div>');
 // 화면에 보이는 이름 → 접수 시트에 적는 이름(관리페이지가 이 이름으로 구분한다)
 const UP={'홈페이지 만들기 (월 49,000원)':'내 도메인 + 전용 디자인 (월 49,000원)','가게 쇼츠 주 2회 (월 39,000원)':'쇼츠 제작 주 2회 (월 39,000원)'};
-const menu=()=>{mode='';say('무엇을 도와드릴까요?');qr(['내 가게 등록하기','더 잘 알리기 신청','사진·문구 보내기','고객페이지','궁금한 점','카톡으로 문의'])};
+const menu=()=>{mode='';say('무엇을 도와드릴까요?');qr(['내 가게 등록하기','더 잘 알리기 신청','사진·문구 보내기','내 가게','궁금한 점','카톡으로 문의'])};
 function start(){if(cbl.children.length)return;say('안녕하세요, 가게나와 Store 매니저예요. 홍보할 사진과 문구를 보내거나 궁금한 점을 물어보세요.');menu()}
 function openCb(){cb.classList.add('on');fab.style.display='none';fab.setAttribute('aria-expanded','true');start();inp.focus()}
 function closeCb(){cb.classList.remove('on');fab.style.display='';fab.setAttribute('aria-expanded','false');fab.focus()}
@@ -36,7 +36,7 @@ async function send(){
   if(!r.ok){say(esc(r.error||'접수하지 못했어요')+'. 다시 해 볼까요?');return qr(['내 가게 등록하기','처음으로'])}
   A.done=r.id;
   say('<b>'+esc(A.up)+'</b> 신청이 접수됐어요. 접수번호 <b>'+esc(r.id)+'</b>. 담당자가 '+esc(A.p.replace(/^(\d{3})(\d{3,4})(\d{4})$/,'$1-$2-$3'))+'로 연락드려 필요한 사진과 주소를 여쭤볼게요. 결제는 확인 뒤에 안내해요.');
-  if(r.k)say('진행 상황은 <a href="/me/?k='+encodeURIComponent(r.k)+'">고객페이지</a>에서 언제든 볼 수 있어요. 같은 링크를 카톡으로도 보내 드려요.');
+  if(r.k)say('진행 상황은 <a href="/me/?k='+encodeURIComponent(r.k)+'">내 가게</a>에서 언제든 볼 수 있어요. 같은 링크를 카톡으로도 보내 드려요.');
   qr(['사진·문구 보내기','더 잘 알리기 신청','처음으로']);
  }catch(e){w.remove();say('연결이 잠깐 끊겼어요. 다시 눌러 주세요.');qr(['다시 접수하기','처음으로'])}
 }
@@ -55,13 +55,14 @@ function act(x){
  if(x==='내 가게 등록하기'){mode='';say('가게 이름과 주소로 찾고, 성함과 연락처만 넣으면 끝나요. <a href="/join/">내 가게 등록하기</a>');return qr(['얼마예요?','처음으로'])}
  if(x==='사진·문구 보내기'){if(live()&&!A.p&&!GN.myKey())return askPhone('photo');mode='photo';return say('홍보하고 싶은 사진은 아래 📷 버튼으로, 알리고 싶은 말은 그냥 적어 주세요. 예) “이번 주부터 굴국밥 시작했어요”')}
  if(x==='카톡으로 문의'){mode='';say('담당자와 카톡으로 바로 이야기할 수 있어요.<br><a class="kbtn s" href="'+KAKAO_CHAT+'" target="_blank" rel="noopener">'+KTALK+'카톡 채팅 열기</a>');return qr(['처음으로'])}
- if(x==='고객페이지'){mode='';const k=live()&&GN.myKey();if(k){say('<a href="/me/?k='+encodeURIComponent(k)+'">고객페이지 열기</a>. 신청 상태, 무료 체험 남은 날, 보낸 사진이 반영됐는지 볼 수 있어요.');return qr(['처음으로'])}say('신청하신 뒤 카톡으로 보내 드린 ‘고객페이지’ 링크를 누르면 볼 수 있어요. 아직 신청 전이면 먼저 신청해 주세요.');return qr(['내 가게 등록하기','처음으로'])}
- if(x==='궁금한 점'){mode='';say('자주 묻는 질문이에요.');return qr(['얼마예요?','AI에 꼭 나와요?','어떤 가게가 써요?','처음으로'])}
+ if(x==='내 가게'){mode='';const k=live()&&GN.myKey();if(k){say('<a href="/me/?k='+encodeURIComponent(k)+'">내 가게 열기</a>. 신청 상태, 무료 체험 남은 날, 보낸 사진이 반영됐는지 볼 수 있어요.');return qr(['처음으로'])}say('신청하신 뒤 카톡으로 보내 드린 ‘내 가게’ 링크를 누르면 볼 수 있어요. 아직 신청 전이면 먼저 신청해 주세요.');return qr(['내 가게 등록하기','처음으로'])}
+ if(x==='궁금한 점'){mode='';say('자주 묻는 질문이에요.');return qr(['얼마예요?','AI에 꼭 나와요?','맛집 AI노트가 뭐예요?','어떤 가게가 써요?','처음으로'])}
  if(x==='얼마예요?'){say('한 달은 무료예요. 끝나기 3일 전에 계속 쓰실지 여쭤보고, 동의하신 경우에만 월 19,900원(부가세 포함)으로 이어져요. 맛집 AI노트와 지도등록 대행이 포함된 값이고 약정은 없어요.');return qr(['내 가게 등록하기','처음으로'])}
- if(x==='AI에 꼭 나와요?'){say('꼭 나온다고 약속드리지는 않아요. AI의 답은 물을 때마다 달라질 수 있어요. 대신 좁은 말부터 하나씩 도전해요. 3일마다 직접 물어보고, 안 나온 질문은 지도와 맛집 AI노트를 보완해서 다시 확인해요. 결과는 매주 카톡으로 그대로 알려 드려요.');return qr(['내 가게 등록하기','처음으로'])}
+ if(x==='AI에 꼭 나와요?'){say('꼭 나온다고 약속드리지는 않아요. AI의 답은 물을 때마다 달라질 수 있어요. 대신 좁은 말부터 하나씩 도전해요. 3일마다 직접 물어보고, 안 나온 질문은 지도 정보를 맞추고 맛집 AI노트에 정보를 더해서 다시 확인해요. 결과는 매주 카톡으로 그대로 알려 드려요.');return qr(['내 가게 등록하기','처음으로'])}
+ if(x==='맛집 AI노트가 뭐예요?'){say('AI가 읽는 우리 가게 정보 노트예요. 매주 새 정보를 더해요. 홈페이지가 아니에요. 손님에게 보여 줄 홈페이지가 필요하면 따로 만들어 드려요.');return qr(['내 가게 등록하기','처음으로'])}
  if(x==='어떤 가게가 써요?'){say('지금은 음식점에 집중하고 있어요. 식당, 분식, 카페, 반찬가게를 받아요.');return qr(['내 가게 등록하기','처음으로'])}
  if(x==='처음으로')return menu();
- if(x==='더 잘 알리기 신청'){mode='up';say('어떤 걸 더할까요? 기본 서비스(월 19,900원)와 따로 신청돼요. 모두 부가세가 포함된 금액이에요. 홈페이지는 한 페이지 기준이고, 도메인 구매비와 페이지·기능 추가는 별도예요.');return qr(['홈페이지 만들기 (월 49,000원)','가게 쇼츠 주 2회 (월 39,000원)','처음으로'])}
+ if(x==='더 잘 알리기 신청'){mode='up';say('어떤 걸 더할까요? 기본 서비스(월 19,900원)와 따로 신청돼요. 모두 부가세가 포함된 금액이에요. 홈페이지는 다섯 페이지까지 들어 있고, 더 늘리면 별도 견적이에요. 도메인 구매비와 기능 추가는 별도예요.');return qr(['홈페이지 만들기 (월 49,000원)','가게 쇼츠 주 2회 (월 39,000원)','처음으로'])}
  if(UP[x]){
   if(!live()){mode='';say('<b>'+esc(x)+'</b> 신청을 받았어요. 실제 서비스에서는 담당자가 채팅으로 필요한 사진과 원하는 주소를 여쭤보고 시작해요. 결제는 확인 뒤에 안내해요. (체험판이라 아직 접수되지 않아요. 카톡으로 “신청”이라고 남겨 주세요)');return qr(['사진·문구 보내기','처음으로'])}
   A.up=UP[x];if(A.done){return send()}
@@ -87,7 +88,7 @@ document.getElementById('cbfile').addEventListener('change',e=>{
  const fs=[...e.target.files].slice(0,live()?3:6);if(!fs.length)return;
  const d=document.createElement('div');d.className='um ph';fs.forEach(f=>{const im=document.createElement('img');im.alt='보낸 사진';im.src=URL.createObjectURL(f);d.appendChild(im)});cbl.appendChild(d);cbl.scrollTop=cbl.scrollHeight;e.target.value='';
  if(live()){pend=fs;if(!A.p&&!GN.myKey())return askPhone('photo');mode='photo';return sendNote('')}
- say('사진 '+fs.length+'장 받았어요. 맛집 AI노트에 넣고, 어떤 메뉴인지 한 줄 적어 주시면 AI가 읽는 언어로도 번역해 알려 줄게요.');mode='photo';
+ say('사진 '+fs.length+'장 받았어요. 어떤 메뉴인지 한 줄 적어 주시면 AI가 읽을 수 있게 글로 정리해서 맛집 AI노트에 더할게요.');mode='photo';
 });
 }
 }

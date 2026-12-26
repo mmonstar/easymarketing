@@ -85,7 +85,7 @@ function manual(k){const L=(t,a,o)=>`<details class="c" ${o?'open':''}><summary>
  ${L('지킬 것','<ul><li>네이버, 카카오, 구글 비밀번호는 받지 않아요.</li><li>지도 순위나 AI 노출은 약속하지 않아요. 약속하는 것은 등록을 넣는 날이에요.</li><li>지도 회사 심사에 며칠 더 걸릴 수 있다고 같이 알려요.</li><li>서비스를 그만두시면 7영업일 안에 관리 권한을 돌려드려요.</li></ul>',!k)}
  ${G.MAPS.map(m=>L(m.n,VARI.filter(v=>v[0]===m.k).map(([,t,o])=>{const st=G.steps({name:'가게',tel:'0311234567',prog:{[m.k]:{steps:Object.fromEntries(Object.entries(o).map(([a,b])=>[a,b+' '+T]))}}},m.k).filter(x=>x.id!=='data');return(t?`<h3>${t}</h3>`:'')+`<ol>${st.map(x=>`<li><b>${esc(x.t)}</b>${x.who==='사장님'?' <span class="tag">사장님이 하는 일</span>':''}<ul>${x.do.map(d=>`<li>${esc(d)}</li>`).join('')}</ul></li>`).join('')}</ol>`}).join(''),k===m.k)).join('')}
  ${L('보류됐을 때',ol(['결과 단계에서 ‘보류됐어요’를 눌러요. 사유를 적는 칸이 열려요.','네이버는 내 업체, 카카오는 매장 관리 이력, 구글은 비즈니스 프로필에서 사유를 봐요.','고쳐서 낸 뒤 ‘다시 냈어요’를 눌러요. 확인할 날이 새로 잡혀요.']))}
- ${L('모두 끝나면',ol(['완료일이 저절로 적히고 고객페이지에도 보여요.','완료 안내 카톡을 복사해 보내요.','사업자등록증 사진은 저절로 휴지통으로 가고 30일 뒤 완전히 지워져요.']))}
+ ${L('모두 끝나면',ol(['완료일이 저절로 적히고 ‘내 가게’에도 보여요.','완료 안내 카톡을 복사해 보내요.','사업자등록증 사진은 저절로 휴지통으로 가고 30일 뒤 완전히 지워져요.']))}
  <p><a class="l" href="${MANUAL}" target="_blank" rel="noopener">자세한 매뉴얼 문서 열기</a> <span class="small">보류 사유 표, 티맵 키 넣는 법, 참고한 자료</span></p>`;
  if(!man.open)man.showModal();man.scrollTop=0;const o=k&&man.querySelector('details[open]');if(o)o.scrollIntoView({block:'start'})}
 const man=document.createElement('dialog');man.id='xman';man.setAttribute('aria-labelledby','mn');document.body.append(man);

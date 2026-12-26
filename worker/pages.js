@@ -1,4 +1,6 @@
 import { cardOut } from './cards.js';
+import { postsOut } from './posts.js';
+import { saysOut } from './says.js';
 import { foundOut } from './found.js';
 // 예전 이름 '기본 홈페이지'도 '내 가게 카드'와 같은 것으로 봄
 const CARD = `"종류" IN ('내 가게 카드', '기본 홈페이지')`;
@@ -43,7 +45,7 @@ export async function page(db, d) {
   // 시험 가게(meta 'teststores'에 접수번호, 쉼표로): 검색에 공개하지 않고 방문 측정만 함 (대표 12-25 "두번째 방아간은 말그대로 테스트야")
   const test = await isTest(db, t['접수번호']);
   return { ok: true, test, done: !test && t['단계'] === '넘김 완료' && !!(pub && pub['공개동의']), map: m && Object.fromEntries(['addr', 'addr2', 'tel', 'closed', 'parking', 'intro', 'site', 'items', 'hours'].map(k => [k, m[k]])),
-    info: has ? { tel: i['전화'], hr: i['영업시간'], closed: i['쉬는날'], intro: i['소개'], parking: i['주차'] } : null, card: await cardOut(db, t['접수번호'], true), found: await foundOut(db, t['접수번호'], true), page: a, today: await todayOut(db, t['접수번호'], true) };
+    info: has ? { tel: i['전화'], hr: i['영업시간'], closed: i['쉬는날'], intro: i['소개'], parking: i['주차'] } : null, card: await cardOut(db, t['접수번호'], true), posts: await postsOut(db, t['접수번호'], true), says: await saysOut(db, t['접수번호']), no: +String(t['접수번호']).split('-').pop() || 0, found: await foundOut(db, t['접수번호'], true), page: a, today: await todayOut(db, t['접수번호'], true) };
 }
 
 // 검색에 공개한 홈페이지 주소와 완료일. 확인 전이거나 해지한 가게는 뺌

@@ -24,7 +24,7 @@ assert.equal(sql.prepare('SELECT count(*) AS n FROM tips').get().n, 1);
 const window = {}; new Function('window', fs.readFileSync(new URL('../assets/tips.js', import.meta.url), 'utf8'))(window);
 const T = window.GN_TIPS, all = JSON.stringify(T.L);
 assert.equal(T.L.length, 12); assert.deepEqual(T.L.filter(t => t.hold).map(t => t.no), [8, 10]); // 네이버 원문 확인 전
-assert.ok(!/챗GPT|한 달에 두 번|드신|맛있게|AI에 꼭|매출이 올라/.test(all), '쓰지 않기로 한 말');
+assert.ok(!/챗GPT|한 달에 두 번|한 주에 한 번|드신|맛있게|AI에 꼭|매출이 올라/.test(all), '쓰지 않기로 한 말');
 assert.match(T.get(12).help, /3일마다 손님 질문 5개를 AI에 물어보고/); // 대표가 그대로 두기로 함
 assert.deepEqual(T.WEEK, { 1: [4, 5], 3: [2] }); // 첫 달 짝(플랜 스레드)
 assert.equal(T.word({ id: 'hair' }), '서비스'); assert.equal(T.word({ id: 'mill' }), '상품'); assert.equal(T.word({ id: 'food' }), '메뉴');

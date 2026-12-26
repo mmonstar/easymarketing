@@ -258,10 +258,10 @@
   }
   /** 사장님께 보낼 카톡 문구 */
   const REMIND = 3; // 안내하고 답을 기다리는 날
-  // 고객페이지 '사장님 답변'에서 보고 답할 수 있는 안내: 문구 → [답변 번호, 사장님께 보이는 제목]. 번호는 12자까지
+  // 내 가게 화면 '사장님 답변'에서 보고 답할 수 있는 안내: 문구 → [답변 번호, 사장님께 보이는 제목]. 번호는 12자까지
   // 서버가 이 기능을 알면 mapList가 ask를 주고(s.askOn), 카톡 문구가 그 할 일로 바로 가는 링크로 바뀐다.
   const ASK = { 번호: ['MN-ready', '네이버 인증번호 알려 주기'], 위임: ['MN-grant', '네이버 관리 권한 넘기기'], 주인변경: ['MN-grant', '네이버 주인 확인하고 권한 넘기기'], 구글요청: ['MG-sent', '구글 지도 권한 요청하기'], 구글: ['MG-video', '구글에 가게 넣고 영상 찍기'], 구글초대: ['MG-invited', '구글에서 가게나와 초대하기'] };
-  // 지금 사장님 차례인 할 일. 관리자가 저장할 때 함께 보내면 고객페이지에 나온다
+  // 지금 사장님 차례인 할 일. 관리자가 저장할 때 함께 보내면 내 가게 화면에 나온다
   function askOf(s, k) {
     if (state(s, k) !== '인증 대기') return null;
     const L = steps(s, k); let x = L.find(y => !y.done);
@@ -269,12 +269,12 @@
     const a = x && x.who === '사장님' && ASK[x.msg], g = a && guide(s, x.msg);
     return g ? { ref: a[0], t: a[1], lead: g.lead, how: g.how } : null;
   }
-  function guide(s, kind) { const g = message(s, kind, 'guide'); return g && g.how ? g : null; } // 고객페이지에 그 할 일을 보여 줄 때 쓴다: {lead 왜, how 순서}
+  function guide(s, kind) { const g = message(s, kind, 'guide'); return g && g.how ? g : null; } // 내 가게 화면에 그 할 일을 보여 줄 때 쓴다: {lead 왜, how 순서}
   function message(s, kind, mode) {
     const hi = '안녕하세요, ' + t(s.name) + ' 사장님. 가게나와예요.\n';
     // 동의는 링크 화면이 필요할 때만 묻는다(가입 때 동의한 분께 다시 적지 않음)
-    if (kind === '자료') return hi + '지도등록에 이것만 더 있으면 돼요.\n' + [...new Set(MAPS.flatMap(m => missing(s, m.k)))].filter(x => x !== '대행 동의').map(x => '- ' + x).join('\n') + '\n' + (t(s.link) ? '아래 링크에서 넣어 주세요.\n' + t(s.link) + '\n' : '보내 드린 ‘고객페이지’ 링크에서 넣어 주세요. ') + '네이버·구글 비밀번호는 받지 않아요.';
-    // 사장님께 부탁하는 일 하나: 무엇을 왜(lead), 따라 할 순서(how). 고객페이지가 열리면 카톡에는 lead와 링크만 보내고 순서와 답하기는 그 화면에서 본다
+    if (kind === '자료') return hi + '지도등록에 이것만 더 있으면 돼요.\n' + [...new Set(MAPS.flatMap(m => missing(s, m.k)))].filter(x => x !== '대행 동의').map(x => '- ' + x).join('\n') + '\n' + (t(s.link) ? '아래 링크에서 넣어 주세요.\n' + t(s.link) + '\n' : '보내 드린 ‘내 가게 화면’ 링크에서 넣어 주세요. ') + '네이버·구글 비밀번호는 받지 않아요.';
+    // 사장님께 부탁하는 일 하나: 무엇을 왜(lead), 따라 할 순서(how). 내 가게 화면가 열리면 카톡에는 lead와 링크만 보내고 순서와 답하기는 그 화면에서 본다
     const me = t(s.link).replace('/me/map/', '/me/');
     const END = '다 하시면 이 카톡에 “했어요”라고 답해 주세요. 그다음은 저희가 이어서 마무리할게요.\n막히시면 그 화면을 캡처해 보내 주세요. 비밀번호는 보내지 마세요.';
     const task = (lead, how, end) => mode === 'guide' ? { lead, how } : (mode === 'link' || s.askOn) && me && ASK[kind]

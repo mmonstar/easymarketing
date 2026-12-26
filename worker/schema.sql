@@ -56,3 +56,10 @@ CREATE TABLE IF NOT EXISTS todays (seq INTEGER PRIMARY KEY AUTOINCREMENT, "접�
 CREATE INDEX IF NOT EXISTS todays_store ON todays("접수번호");
 -- 카드에서 누른 수 (전화·길찾기·주문·홈페이지·열어 봄). 사람 정보 없이 가게·날짜·종류별 숫자만. 측정 시작(START_AT) 뒤부터. 주간 리포트 첫 줄에 씀
 CREATE TABLE IF NOT EXISTS evs ("접수번호" TEXT, "날" TEXT, "종류" TEXT, n INTEGER DEFAULT 0, PRIMARY KEY ("접수번호", "날", "종류"));
+-- 우리 업종 오픈 요청(대표 12-26 18:36): 음식점이 아닌 사장님이 남김. 요청이 많은 업종부터 열고, 열면 먼저 안내(보내기 전 대표 확인). 가입·요금 없음
+CREATE TABLE IF NOT EXISTS opens (seq INTEGER PRIMARY KEY AUTOINCREMENT, "받은시각" TEXT DEFAULT '', "가게이름" TEXT DEFAULT '', "업종" TEXT DEFAULT '', "동네" TEXT DEFAULT '', "휴대폰" TEXT DEFAULT '', "바라는점" TEXT DEFAULT '', "동의" TEXT DEFAULT '', "상태" TEXT DEFAULT '기다림');
+-- 맛집 AI노트 글(대표 12-26 18:49): 날짜별 정보 글. 관리페이지에서 초안 → 확인 뒤 '올림'만 공개. 상태 '다음'은 내 가게의 '다음 주에 적을 것'(가게마다 하나)
+CREATE TABLE IF NOT EXISTS posts (seq INTEGER PRIMARY KEY AUTOINCREMENT, "번호" TEXT UNIQUE, "접수번호" TEXT DEFAULT '', "날짜" TEXT DEFAULT '', "제목" TEXT DEFAULT '', "본문" TEXT DEFAULT '', "사실" TEXT DEFAULT '[]', "사진" TEXT DEFAULT '', "상태" TEXT DEFAULT '초안', "만든시각" TEXT DEFAULT '', "올린시각" TEXT DEFAULT '');
+-- 손님 한마디(대표 12-26 19:10 '리뷰까지 넣어서 한번에 올려'): 가게 큐알로 손님이 남김. 이름·연락처·접속 주소는 저장하지 않음. 상태 확인 전 → 공개·내림(까닭 필수). 답은 확인 뒤 공개
+CREATE TABLE IF NOT EXISTS says (seq INTEGER PRIMARY KEY AUTOINCREMENT, "번호" TEXT, "접수번호" TEXT DEFAULT '', "날짜" TEXT DEFAULT '', "메뉴" TEXT DEFAULT '', "고른말" TEXT DEFAULT '[]', "글" TEXT DEFAULT '', "혜택" TEXT DEFAULT '', "상태" TEXT DEFAULT '확인 전', "까닭" TEXT DEFAULT '', "답" TEXT DEFAULT '', "답상태" TEXT DEFAULT '', "받은시각" TEXT DEFAULT '', "공개시각" TEXT DEFAULT '');
+CREATE INDEX IF NOT EXISTS says_store ON says("접수번호");

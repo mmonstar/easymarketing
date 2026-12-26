@@ -138,6 +138,11 @@ ol.tdo{margin:6px 0 10px;padding-left:24px}ol.tdo li{margin:4px 0}.say{backgroun
 .tli{display:flex;justify-content:space-between;align-items:center;gap:8px;width:100%;text-align:left;background:#fff;border:2px solid #111;border-radius:12px;padding:10px 12px;margin:6px 0;font-size:17px;font-weight:700;cursor:pointer}
 .tli.now{border-color:var(--pink);background:#fff0f6}.tli[disabled]{opacity:.45;cursor:default}.tli small{font-size:13px;font-weight:900;border-radius:999px;padding:1px 8px;border:1.5px solid var(--ok);color:var(--ok);background:#d8f5e8;white-space:nowrap}
 .tdone{background:#d8f5e8;border:2px solid var(--ok);border-radius:10px;padding:8px 12px;font-weight:900;color:var(--ok);font-size:16px;margin-top:10px}
+.nb{padding:0;overflow:hidden}.nbh{background:#FFD43B;padding:16px 18px}.nbh span{display:block;font-weight:700;font-size:15px}.nbh b{font-family:"Black Han Sans",sans-serif;font-weight:400;font-size:26px;line-height:1.3}
+.nbb{position:relative;margin:22px 14px 14px;border:3px solid #111;border-radius:14px;padding:22px 16px 16px;background:#fff}.nbb h2{margin:0 0 4px}.rings{position:absolute;top:-14px;left:14px;right:14px;display:flex;justify-content:space-between}.rings i{width:9px;height:24px;border-radius:5px;background:#111}
+.nw{display:grid;grid-template-columns:44px 1fr auto;gap:8px;padding:12px 8px;border-top:1px solid #e6e1d6}.nw.on{background:#FFD43B;border-top:0}.nw .wk{font-family:"Black Han Sans",sans-serif;font-weight:400;font-size:19px}.nw div b{display:block;font-size:17px}.nw div span{display:block;color:#5c564c;font-size:15px}.nw .no{color:#888;font-weight:400}.nw .tt{font-weight:700;font-size:14px;white-space:nowrap}
+.stg{list-style:none;margin:12px 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:4px 20px}.stg li{display:flex;gap:8px;justify-content:space-between}.sw{margin-top:14px;padding-top:14px;border-top:1.5px solid #e6e1d6}.sw span{display:block;font-size:15px;color:#5c564c}.sw>b{display:block;font-size:19px;line-height:1.5;margin:2px 0 10px}.sw label{font-weight:700}.sw textarea{display:block;width:100%;box-sizing:border-box;margin-top:6px;padding:12px;border:2px solid #111;border-radius:10px;font:inherit;font-size:18px;resize:none}
+.nnx{background:#141414;color:#fff}.nnx span{color:#FFD43B;font-weight:700;font-size:15px}.nnx b{display:block;font-family:"Black Han Sans",sans-serif;font-weight:400;font-size:24px;margin:6px 0}.nnx p{margin:0 0 12px;color:#ddd}
 </style>
 </head>
 <body>
@@ -238,13 +243,15 @@ function demoPlan(t,s){const W=[['틀린 정보 찾기','지도 네 곳과 AI �
 function demoFood(r,t){return Object.assign(r,{가게이름:'나와식당',동네:'운중동',업종:'식당',대표상품:'고기 김치찌개',
  card:{cat:'식당',items:[{n:'고기 김치찌개',p:'10000'},{n:'제육볶음',p:'11000'}],hours:'월~토 11:00~20:00',closed:'일요일 쉼',tel:'031-000-0000',parking:'가게 앞 3대',intro:'운중동에서 고기를 듬뿍 넣은 김치찌개를 끓여요.',photos:[],at:addD(t,-3)+' 10:00',
   guests:['점심 혼밥','든든한 한 끼','4명 모임','주차가 필요한 손님'],pride:[{t:'고기가 많아요',d:'한 그릇에 돼지고기 200g을 넣어요.'},{t:'김치를 직접 담가요',d:'담근 김치를 익혀서 끓여요.'},{t:'점심이 빨라요',d:'미리 끓여 두고 바로 내드려요.'}],story:{n:'고기 김치찌개',d:'단골손님이 가장 많이 시키는 메뉴예요. 공깃밥이 함께 나와요.'}},
+ note:{total:12,posts:3,next:{t:'아이와 와도 괜찮은가요?',d:'아기 의자가 있는지, 맵지 않은 메뉴가 있는지 알려 주세요. 노트에 적어 둘게요.'},weeks:[{w:4,n:2,total:12,list:[{title:'손님이 묻는 말',n:2,items:['10명 자리','포장']}]},{w:3,n:2,total:10,list:[{title:'혼자 온 손님 정보',n:2,items:['1인분 주문','혼자 앉는 자리 4개']}]},{w:2,n:2,total:8,list:[{title:'김치찌개 재료',n:2,items:['돼지고기 200g','직접 담근 김치']}]},{w:1,n:6,total:6,list:[{title:'가게 기본 정보',n:6,items:['영업시간','쉬는 날','전화','주차','메뉴와 값','소개']}]}]},
+ says:{n:12,week:3,wait:1,tags:[['양이 많아요',7],['금방 나와요',5],['혼자 먹기 편해요',4],['오래 기다렸어요',3]],top:'양이 많아요',list:[{no:'SY-0012',date:addD(t,-1),menu:'고기 김치찌개',tags:['오래 기다렸어요'],text:'맛은 좋은데 12시 반에 가니 20분 기다렸어요.',perk:false,reply:'',rs:''},{no:'SY-0011',date:addD(t,-2),menu:'고기 김치찌개',tags:['양이 많아요','금방 나와요'],text:'고기가 많아서 밥 한 그릇을 다 먹었어요.',perk:true,reply:'맛있게 드셔 주셔서 고맙습니다.',rs:'확인 전'}]},
  ladder:{from:addD(t,-13),qs:[{q:'운중동 고기 많은 김치찌개',lv:'하위',n:4,hit:3,st:'자리 잡음'},{q:'운중동 직접 담근 김치 식당',lv:'하위',n:4,hit:3,st:'자리 잡음'},{q:'운중동 주차되는 백반집',lv:'하위',n:4,hit:1,st:'도전 중'},{q:'운중동 점심 맛집',lv:'중위',n:4,hit:2,st:'도전 중'},{q:'판교 맛집',lv:'상위',n:4,hit:0,st:'도전 중'}]}})}
 function demo(){const t=today(),r=demo0(t);return /food/.test(location.search)?demoFood(r,t):r}
 function demo0(t){const s=addD(t,-4);return {ok:true,접수번호:'GN-1219-003',접수시각:addD(t,-5)+' 14:20',가게이름:'나와반찬',동네:'판교동',업종:'반찬가게',대표상품:'국산 콩 두부조림, 멸치볶음',홈페이지디자인:'간판 요약형',상태:'체험 중',체험시작일:s,유료전환일:(d=>{d.setUTCMonth(d.getUTCMonth()+1);return d.toISOString().slice(0,10)})(new Date(s+'T00:00:00Z')),부가서비스:['쇼츠 주 2편'],월요금:58900,
  homepage:'https://gagenawa.co.kr/store/example/',
  notes:[{받은시각:addD(t,-2)+' 10:12',문구:'다음 주 월요일은 쉬어요',사진수:0,처리:'반영 '+addD(t,-2)},{받은시각:addD(t,-1)+' 18:40',문구:'이번 주는 깻잎 장아찌를 많이 만들어요',사진수:0,처리:''}],
  reqs:[{번호:'R-0001',받은시각:addD(t,-3)+' 09:02',경로:'카톡',내용:'전화번호 끝자리가 바뀌었어요',상태:'완료',처리메모:'맛집 AI노트·지도 3곳 모두 고쳤어요'},{번호:'R-0004',받은시각:addD(t,-2)+' 14:20',경로:'수정 요청',내용:'[R-0001] 구글 지도에는 아직 옛 번호가 나와요',상태:'완료',처리메모:'구글에 다시 고쳐 달라고 했고 오늘 바뀐 것을 확인했어요'},{번호:'R-0005',받은시각:addD(t,-1)+' 16:30',경로:'카톡',내용:'설 연휴(2/16~18) 휴무 안내 올려 주세요',상태:'답변 대기',처리메모:'2/19(목)도 쉬시나요? 알려 주시면 함께 올릴게요'},{번호:'R-0006',받은시각:addD(t,-1)+' 10:05',경로:'개선 요청',내용:'[이런 기능이 있으면] 리포트 글씨가 더 컸으면 좋겠어요',상태:'새 요청',처리메모:''}],
- reports:[{보낸시각:addD(t,-1)+' 09:00',내용:'[가게나와] 나와반찬 주간 AI 검색 리포트\n\n이번 주 물어본 질문 5개 중 2개에서 우리 가게가 나왔어요.\n· 판교 반찬가게 추천 → 나옴\n· 나와반찬 영업시간 → 나옴\n· 판교 두부조림 → 아직 안 나옴\n\n한 일: 맛집 AI노트에 영업시간·대표 상품을 AI가 읽는 글로 넣었어요.\n할 일: 네이버 지도 정보가 심사 중이에요. 나올 때까지 반복 처리합니다.'}],
+ reports:[{보낸시각:addD(t,-1)+' 09:00',내용:'[가게나와] 나와반찬 주간 AI 검색 리포트\n\n이번 주 물어본 질문 5개 중 2개에서 우리 가게가 나왔어요.\n· 판교 반찬가게 추천 → 나옴\n· 나와반찬 영업시간 → 나옴\n· 판교 두부조림 → 아직 안 나옴\n\n한 일: 맛집 AI노트에 영업시간·대표 상품을 AI가 읽는 글로 넣었어요.\n할 일: 네이버 지도 정보가 심사 중이에요. 심사가 끝날 때까지 저희가 확인해요.'}],
  가입:!(/join/.test(location.search)||window.GN_FORCE_DEMO),이름:'김나와',전화끝:'5678',map:{due:addD(t,2),items:[['네이버','심사 중'],['카카오맵','완료'],['구글','자료 받는 중'],['티맵','할 일']]},
  pays:[],card:/new/.test(location.search)?null:{cat:'반찬가게',items:[{n:'국산 콩 두부조림',p:'6000'},{n:'멸치볶음',p:'5000'}],hours:'화~일 10:00~19:00',closed:'월요일 쉼',tel:'031-000-0000',parking:'',intro:'매일 아침 만드는 집반찬',photos:[],at:addD(t,-2)+' 10:00'},
  ...demoPlan(t,s),
@@ -261,7 +268,7 @@ async function load(){
 }
 const ORDER=['새 신청','연락 완료','체험 중','유료'],LABEL=['신청 접수','맛집 AI노트 준비','한 달 무료 체험','이용 중'];
 const TERMS=[
- ['svc','(필수) 서비스 이용 약관','가게나와(엠몬스타)는 AI 검색과 지도에 우리 가게가 잘 나오도록 가게 정보를 정리하고, 맛집 AI노트를 만들고, 매주 확인 리포트를 보내 드려요. 어떤 답을 보여 줄지는 AI 회사가 정해서 노출을 보장하지는 않지만, 나올 때까지 반복해서 처리해요.'],
+ ['svc','(필수) 서비스 이용 약관','가게나와(엠몬스타)는 AI 검색과 지도에 우리 가게가 잘 나오도록 가게 정보를 정리하고, 맛집 AI노트를 만들고, 매주 확인 리포트를 보내 드려요. 어떤 답을 보여 줄지는 AI 회사가 정해서 노출을 보장하지는 않지만, 안 나오는 말은 계속 도전해요.'],
  ['agent','(필수) 대행·위임 동의','사장님을 대신해 네이버·카카오맵·구글·티맵 지도와 가게나와 맛집 AI노트에 가게 정보를 등록하고 고치는 일을 맡겨요. 가게 정보의 주인은 사장님이에요. 그만두시면 7영업일 안에 관리 권한을 돌려드려요. 지도등록 때 다시 묻지 않아요.'],
  ['priv','(필수) 개인정보 수집·이용','가게 이름·동네·휴대폰 번호·카카오 회원번호를 서비스 안내와 로그인에만 써요. 해지하면 바로 지워요.'],
  ['ad','(선택) 새 기능·혜택 소식 받기','카톡으로 가끔 보내 드려요. 언제든 끌 수 있어요.']];
@@ -298,6 +305,26 @@ function dueLine(r){const d0=String(r.접수시각||'').slice(0,10)||today(),due
  return late?'조금 늦어지고 있어요. 오늘 안에 알려 드릴게요.':`<b>${due===today()?'오늘':md(due)} 오후 6시까지</b> 끝내고 카톡으로 알려 드려요.`}
 // 키워드 단계(대표 12-26): 하위(동네+메뉴+장점) 3, 중위(동네+상황) 1, 상위(동네 맛집) 1. 최근 2주 4번 이상 확인해 절반 넘게 나오면 '자리 잡음'
 const LV_NAME={하위:'먼저',중위:'다음',상위:'도전'};
+// 내 맛집 AI노트(대표 12-26 18:49): 주마다 더한 것과 '모두 N개'. 서버가 실제로 센 값만(r.note). 더한 것이 없는 주는 없다고 보여 줌
+function noteHome(r){const N=r.note;if(!N||!(N.weeks||[]).length)return '';const W=N.weeks,cur=W[0],x=N.next;
+ return `<div class="card nb"><div class="nbh"><span>${esc(r.가게이름)} 사장님</span><b>${cur.n?'이번 주 AI노트에<br>'+cur.n+'개를 더 적었어요':'이번 주에는 아직<br>더한 것이 없어요'}</b></div>
+ <div class="nbb"><div class="rings" aria-hidden="true">${'<i></i>'.repeat(8)}</div><h2>내 맛집 AI노트</h2><p class="muted" style="margin:0 0 10px">AI가 읽는 우리 가게 정보 노트예요. 홈페이지가 아니에요.</p>
+ ${W.slice(0,6).map((w,i)=>`<div class="nw${i?'':' on'}"><b class="wk">${w.w}주</b><div>${w.list.length?w.list.map(l=>`<b>${esc(l.title)} ${l.n}개</b><span>${esc((l.items||[]).join(', '))}</span>`).join(''):'<b class="no">더한 것 없음</b>'}</div><span class="tt">모두 ${w.total}개</span></div>`).join('')}
+ ${r.homepage?`<a class="btn" style="width:100%;margin-top:12px" href="${esc(r.homepage)}" target="_blank" rel="noopener">AI가 읽는 내용 보기</a>`:''}</div></div>
+ ${x?`<div class="card nnx"><span>다음 주에 적을 것</span><b>${esc(x.t)}</b>${x.d?`<p>${esc(x.d)}</p>`:''}<a class="kbtn" href="${KAKAO_CHAT}" target="_blank" rel="noopener">카톡으로 알려 주기</a></div>`:''}`}
+// 손님 한마디(대표 12-26 19:10): 가게 큐알로 손님이 남긴 글. 사장님은 답만 달고, 아쉬운 말도 지우지 않음. 답은 가게나와가 확인한 뒤 노트에 보임
+const sayNo=r=>+String(r.접수번호||'').split('-').pop()||0;
+function saysHome(r){const S=r.says;if(!S||!r.homepage)return '';const w=S.list.find(x=>!x.reply),card=`<a class="btn" style="width:100%;margin-top:12px" href="/say/card/?${DEMO?'demo&':''}n=${sayNo(r)}" target="_blank" rel="noopener">큐알 카드 인쇄하기</a>`;
+ if(!S.n&&!S.wait)return `<div class="card sayc"><h2>손님 한마디</h2><p style="margin:0">식탁이나 계산대에 큐알 카드를 두면 손님이 휴대폰으로 한마디를 남겨요. 맛집 AI노트에 손님 말 그대로 실려요.</p>${card}</div>`;
+ return `<div class="card sayc"><h2>손님 한마디</h2><p style="margin:0">${S.week?'이번 주에 손님 한마디가 '+S.week+'개 실렸어요.':'이번 주에는 아직 없어요.'} 지금까지 모두 ${S.n}개예요.${S.wait?' '+S.wait+'개는 가게나와가 확인하고 있어요.':''}</p>
+ ${S.tags.length?`<ul class="stg">${S.tags.map(t=>`<li>${esc(t[0])} <b>${t[1]}번</b></li>`).join('')}</ul>`:''}
+ ${w?`<div class="sw"><span>${md(w.date)}${w.menu?', '+esc(w.menu):''}${w.perk?', 혜택을 받고 남긴 글':''}</span><b>${esc(w.text)}</b><label for="syr">사장님 답 <small>(150자까지)</small></label><textarea id="syr" rows="3" maxlength="150" placeholder="${w.tags.some(t=>/기다|세요|좁|시끄|적어|없었/.test(t))?'예) 말씀 고맙습니다. 덜 붐비는 시간을 알려 드릴게요.':'예) 맛있게 드셔 주셔서 고맙습니다.'}"></textarea><button class="btn p" type="button" data-syr="${esc(w.no)}" style="width:100%;margin-top:8px">답 보내기</button><p class="err" id="sye" role="alert"></p></div>`:''}
+ ${S.list.some(x=>x.reply)?`<details class="it"><summary>답을 단 글 ${S.list.filter(x=>x.reply).length}개</summary>${S.list.filter(x=>x.reply).map(x=>`<div class="sw"><span>${md(x.date)}</span><b>${esc(x.text)}</b><p style="margin:4px 0 0">답: ${esc(x.reply)}${x.rs==='공개'?'':' (가게나와가 확인하고 있어요)'}</p></div>`).join('')}</details>`:''}
+ ${S.top?`<div class="why2" style="margin-top:12px">손님이 ‘${esc(S.top)}’를 많이 골랐어요. 까닭을 카톡으로 알려 주시면 노트에 더 적어 둘게요.</div>`:''}
+ <p class="muted" style="font-size:15px;margin:10px 0 0">아쉬운 말도 지우지 않고 답을 달아요. 욕설, 개인정보, 다른 가게나 광고, 같은 글 반복만 가게나와가 내려요.</p>${card}</div>`}
+async function sayReply(b){const t=$('syr').value.trim(),er=$('sye');er.textContent='';if(t.length<2){er.textContent='답을 적어 주세요';return}b.disabled=true;
+ try{if(DEMO){const x=R.says.list.find(y=>y.no===b.dataset.syr);x.reply=t;x.rs='확인 전'}else{const x=await post({action:'sayReply',k,no:b.dataset.syr,text:t});if(!x.ok)throw new Error(x.error||'저장이 안 됐어요');R.says=x.says}draw()}
+ catch(e){b.disabled=false;er.textContent=/[가-힣]/.test(e.message)?e.message:'다시 눌러 주세요'}}
 function ladderHome(r){const L=r.ladder;if(!L||!(L.qs||[]).length)return '';
  const by=lv=>L.qs.filter(x=>x.lv===lv),ring=lv=>{const q=by(lv);return q.length?q.some(x=>x.st==='자리 잡음')?'자리 잡음':'도전 중':''},top=by('상위')[0],mid=by('중위')[0],low=by('하위');
  const rings=top||mid||low.length?`<div class="lad" aria-hidden="true"><i class="r1 ${ring('상위')==='자리 잡음'?'on':''}"></i><i class="r2 ${ring('중위')==='자리 잡음'?'on':''}"></i><i class="r3 ${ring('하위')==='자리 잡음'?'on':''}"></i>
@@ -449,7 +476,7 @@ function vToday(r){const p=tdPre||{},kind=p.kind||'알려요',t=today(),opt=[['�
  <label class="f">한 줄 <small>40자까지</small><input id="tdt" maxlength="40" style="display:block;width:100%;box-sizing:border-box;font-size:18px;padding:12px;margin-top:6px;border:2px solid #111;border-radius:10px" value="${esc(p.text||'')}" placeholder="${esc((TD_KINDS.find(x=>x[0]===kind)||TD_KINDS[3])[2])}"></label>
  <p class="sec">언제까지 보일까요?</p><div class="tseg" style="grid-template-columns:repeat(4,1fr);margin-top:10px">${opt.map((o,i)=>`<label><input type="radio" name="tdu" value="${addD(t,o[1])}"${i===({'쉬어요':1,'다 팔렸어요':0,'새로 나왔어요':2}[kind]??3)?' checked':''}> ${o[0]}</label>`).join('')}</div>
  <p class="muted" style="font-size:14px;margin:8px 0 0">날짜가 지나면 저절로 내려가요.</p>
- <div class="alert" style="margin:10px 0 0;font-size:15px">노트에 올린 한 줄은 <b>한 달에 두 번까지</b>인 노트 수정에 함께 세요. 이번 달 올린 한 줄 ${+r.lineUsed||0}번.</div>
+ <div class="alert" style="margin:10px 0 0;font-size:15px">노트에 올린 한 줄은 노트 수정과 함께 <b>한 주에 한 번까지</b>예요(월~일). 이번 주 올린 한 줄 ${+r.lineUsed||0}번. 저희가 매주 여쭤보고 더하는 정보는 세지 않아요.</div>
  <p id="tde" class="err" style="color:#c00;margin:8px 0 0"></p>
  <button class="btn p" type="submit" style="width:100%;margin-top:8px">보내기</button></form>`}
 function bindToday(){const f=$('tdf');if(!f)return;
@@ -510,6 +537,8 @@ function vHome(r){const c=r.card,last=(r.reports||[]).slice(-1)[0],up=upApplied(
  ${seasonHome(r)}
  ${todayHome(r)}
  ${tipHome(r)}
+ ${noteHome(r)}
+ ${saysHome(r)}
  ${ladderHome(r)}
  <p class="sec">내 가게 정보</p>${exposeCards(r)}
  <p class="sec">먼저 할 일 · 기본 포함</p>${cardTodo}
@@ -522,9 +551,9 @@ function vHome(r){const c=r.card,last=(r.reports||[]).slice(-1)[0],up=upApplied(
 function addons(r){const up=upApplied(r),shorts=(r.notes||[]).some(n=>/^\[쇼츠 신청\]/.test(n.문구))||(r.부가서비스||[]).some(x=>/쇼츠/.test(x));
  return `<p class="sec">부가서비스 요청</p><p class="muted" style="margin:-4px 0 10px;font-size:16px">기본 서비스에 더해서, 내 가게를 더 알리고 싶을 때 하나씩 신청하세요.</p>
  ${up||`<div class="card svc"><h2>🏠 맞춤형 내 가게 홈페이지</h2><p class="pr">월 49,000원 <span>부가세 포함</span></p>
-  <p style="margin:0 0 8px">사진과 우리 가게 장점을 보내 주시면 가게나와가 분석해서 내 가게만의 홈페이지로 만들어 드려요. 맛집 AI노트보다 더 꾸민 전용 홈페이지예요.</p>
+  <p style="margin:0 0 8px">사진과 우리 가게 장점을 보내 주시면 가게나와가 분석해서 내 가게만의 홈페이지로 만들어 드려요. 맛집 AI노트(AI가 읽는 정보 노트)와 달리 손님에게 보여 주려고 꾸민 전용 홈페이지예요.</p>
   <dl class="sx"><dt>이렇게 만들어요</dt><dd><a href="/sample/banchan/" target="_blank" rel="noopener">반찬가게</a> · <a href="/sample/ramen/" target="_blank" rel="noopener">라멘집</a> 샘플 (가상의 가게)</dd>
-  <dt>사장님이 주실 것</dt><dd>가게 앞·안 사진(꼭), 상품 사진(있으면), 우리 가게 장점 몇 줄</dd><dt>진행</dt><dd>신청하면 바로 만들기 시작해서 몇 시간 뒤 첫 화면을 카톡으로 보여 드려요</dd><dt>따로 드는 돈</dt><dd>내 도메인 구매비(원하실 때만), 한 페이지 넘게 늘리면 별도 견적</dd></dl>
+  <dt>사장님이 주실 것</dt><dd>가게 앞·안 사진(꼭), 상품 사진(있으면), 우리 가게 장점 몇 줄</dd><dt>진행</dt><dd>신청하면 바로 만들기 시작해서 몇 시간 뒤 첫 화면을 카톡으로 보여 드려요</dd><dt>따로 드는 돈</dt><dd>내 도메인 구매비(원하실 때만), 홈과 메뉴 등 다섯 페이지까지 들어 있고, 더 늘리거나 기능을 더하면 별도 견적</dd></dl>
   <a class="btn p" href="upgrade/" style="width:100%">샘플 보고 신청하기</a></div>`}
  <div class="card svc"><h2>🎬 가게 쇼츠 주 2회</h2><p class="pr">월 39,000원 <span>부가세 포함</span></p>
   <p style="margin:0 0 8px">짧은 가게 소개 영상을 일주일에 2편씩 만들어 드려요.</p>
@@ -616,12 +645,12 @@ function bindCard(){const e=$('cedit');if(e){e.onclick=()=>{CE=true;CP=null;draw
    CE=false;CP=null;draw();scrollTo({top:0})}
   catch(er){b.disabled=false;b.textContent='다시 저장하기';err((er.message&&/[가-힣]/.test(er.message)?er.message:'저장하지 못했어요')+'. 다시 눌러 주세요.')}})}
 // '맛집 AI노트란?' 설명 (대표 12-26 14:01 '우리 가게 명함'으로, 홈페이지 /pricing/#card와 같은 말)
-const CARDWHAT=`<div class="lead2" id="cardwhat" style="font-size:17px;margin:4px 0 10px"><b>💡 맛집 AI노트란?</b><br><b>우리 가게 자랑을 매주 채우는 곳</b>이에요. AI와 손님이 함께 읽어요. 주소, 영업시간, 전화에 더해 우리 집 자랑, 이런 손님께 좋아요, 메뉴 이야기를 사장님이 확인한 사실만 적어요.
+const CARDWHAT=`<div class="lead2" id="cardwhat" style="font-size:17px;margin:4px 0 10px"><b>💡 맛집 AI노트란?</b><br><b>AI가 읽는 우리 가게 정보 노트예요.</b> 매주 새 정보를 더해요. 홈페이지가 아니에요. 가게나와가 매주 여쭤보고, 사장님이 맞다고 한 사실만 날짜별 글로 적어요.
 <details style="margin-top:8px;font-size:16px"><summary style="font-weight:700;color:var(--pink);cursor:pointer">궁금한 점 4가지</summary>
-<p style="margin:8px 0 4px"><b>Q. 누가 만드나요?</b><br>가게나와가 먼저 정보를 찾아 만들어요. 사장님은 맞는지 확인만 해 주세요.</p>
-<p style="margin:8px 0 4px"><b>Q. 틀린 정보가 있으면요?</b><br>아래에서 ‘고칠게요’를 누르거나 카톡으로 알려 주세요. 저희가 바꿔 드려요.</p>
-<p style="margin:8px 0 4px"><b>Q. 네이버 지도와 뭐가 달라요?</b><br>지도는 네이버 안에서 보이는 정보이고, 맛집 AI노트는 가게나와가 따로 만드는 우리 가게 소개 노트예요. 지도등록을 맡기시면 지도 정보도 노트와 똑같이 맞춰 드려요.</p>
-<p style="margin:8px 0 0"><b>Q. 홈페이지와 뭐가 달라요?</b><br>맛집 AI노트는 우리 가게 정보와 자랑을 담은 곳이고 기본 요금에 들어 있어요. 홈페이지는 업종에 맞춰 따로 꾸미는 추가 서비스예요.</p></details></div>`;
+<p style="margin:8px 0 4px"><b>Q. 누가 적나요?</b><br>가게나와가 먼저 정보를 찾아 적고, 매주 하나씩 여쭤봐서 더해요. 사장님은 맞는지 확인만 해 주세요.</p>
+<p style="margin:8px 0 4px"><b>Q. 틀린 정보가 있으면요?</b><br>아래에서 ‘고칠게요’를 누르거나 카톡으로 알려 주세요. 저희가 바꿔 드려요. 틀린 정보 바로잡기는 횟수에 세지 않아요.</p>
+<p style="margin:8px 0 4px"><b>Q. 네이버 지도와 뭐가 달라요?</b><br>지도는 네이버 안에서 보이는 정보이고, 맛집 AI노트는 가게나와가 따로 적는 우리 가게 정보 노트예요. 지도등록을 맡기시면 지도 정보도 노트와 똑같이 맞춰 드려요.</p>
+<p style="margin:8px 0 0"><b>Q. 홈페이지와 뭐가 달라요?</b><br>홈페이지는 손님에게 보여 주려고 꾸미는 곳이고, 맛집 AI노트는 AI가 읽기 쉽게 사실을 차곡차곡 쌓는 노트예요. 기본 요금에 들어 있어요. 홈페이지는 따로 꾸미는 추가 서비스예요.</p></details></div>`;
 // 사장님이 보는 맛집 AI노트 (2026-12-24 대표 승인 시안): 가게나와가 찾은 정보를 '맞아요/고칠게요'로 확인하고, 빈 곳은 눌러서 채움
 const PARK=['가게 앞 잠깐 주차','건물 주차장','근처 공영주차장','주차 안 돼요'];
 // 업종 예시는 assets/cat-kit.js 한 곳에서만 (대표 2026-12-25). 사장님 카드 → 찾은 정보 → 가입 업종 순서
@@ -645,8 +674,8 @@ function ownerCard(r){const c=r.card||{},F=r.found||{},ok=F.ok||{},src=(F.src||'
  ${row('intro',c.intro||F.intro)}
  ${noteView(r,c)}
  <p class="err" id="o-err" role="alert"></p>
- <div class="row"><button class="btn p" type="button" id="cedit">정보 고치기</button>${r.homepage?`<a class="btn" href="${esc(r.homepage)}?fresh" target="_blank" rel="noopener">손님 화면 보기</a>`:''}</div>
- <p class="muted" style="font-size:15px;margin:10px 0 0">고친 내용은 바로 반영돼요. 사진·문구를 새로 다듬는 일은 한 달에 2번까지 해 드려요.</p></div>`+consentBox(r)}
+ <div class="row"><button class="btn p" type="button" id="cedit">정보 고치기</button>${r.homepage?`<a class="btn" href="${esc(r.homepage)}?fresh" target="_blank" rel="noopener">AI가 읽는 내용 보기</a>`:''}</div>
+ <p class="muted" style="font-size:15px;margin:10px 0 0">고친 내용은 바로 반영돼요. 부탁하신 수정과 한 줄 소식은 한 주에 한 번까지예요. 저희가 매주 여쭤보고 더하는 정보는 세지 않아요.</p></div>`+consentBox(r)}
 // 맛집 AI노트 칸 보기: 채운 칸은 그대로, 빈 칸은 '채우기'로 (빈 칸은 손님 화면에 안 보임)
 function noteView(r,c){const emp=(t,p)=>`<div class="emp"><b>${t}</b><p>${p}</p><button class="btn" type="button" data-cedit style="width:100%">채우기</button></div>`;
  return `<p class="sec" style="margin-top:14px">맛집 AI노트 칸</p>
@@ -673,7 +702,7 @@ function bindOwner(){const err=t=>{const e=$('o-err');if(e)e.textContent=t||''};
 // 내 가게를 더 잘 알리기: 홈페이지 만들기(업그레이드)와 쇼츠 신청
 function vMore(r){const shorts=(r.notes||[]).some(n=>/^\[쇼츠 신청\]/.test(n.문구))||(r.부가서비스||[]).some(x=>/쇼츠/.test(x)),up=upApplied(r);
  return `<div class="card"><h2>🏠 홈페이지 만들기</h2><p style="margin:0 0 8px"><b>맞춤형 내 가게 홈페이지를 사진과 내용을 전달 주시면 가게나와가 분석해서 최고의 홈페이지로 만들어드립니다.</b></p>
-  <p class="muted" style="margin:0">맛집 AI노트보다 더 꾸민 내 가게 전용 홈페이지예요. 월 49,000원(부가세 포함), 도메인 구매비는 별도예요.</p>
+  <p class="muted" style="margin:0">맛집 AI노트(AI가 읽는 정보 노트)와 달리 손님에게 보여 주려고 꾸민 내 가게 전용 홈페이지예요. 월 49,000원(부가세 포함), 도메인 구매비는 별도예요.</p>
   ${up?'':`<div class="row"><a class="btn p" href="upgrade/">샘플 보고 신청하기</a></div>`}</div>${up}
  <div class="card"><h2>🎬 가게 쇼츠 만들기</h2><p class="muted" style="margin:0 0 8px">주 2번 짧은 영상을 만들어 올려요. 월 39,000원(부가세 포함).</p>
  ${shorts?'<div class="alert">쇼츠 신청을 받았어요. 가게나와가 카톡으로 연락드릴게요.</div>':`<form id="sf" novalidate>
@@ -692,7 +721,7 @@ function bindMore(){const f=$('sf');if(!f)return;f.addEventListener('submit',asy
 
 function home(r){
  const i=ORDER.indexOf(r.상태),n=dd(r.유료전환일),fee=r.월요금||19900;let now='';
- if(r.상태==='새 신청')now='<p class="big">신청을 받았어요</p><p style="margin:0">맛집 AI노트를 만들어 카톡으로 보내 드려요.</p>';
+ if(r.상태==='새 신청')now='<p class="big">신청을 받았어요</p><p style="margin:0">AI가 읽을 우리 가게 정보를 맛집 AI노트에 적고, 맞는지 카톡으로 여쭤볼게요.</p>';
  else if(r.상태==='연락 완료')now='<p class="big">맛집 AI노트를 준비하고 있어요</p><p style="margin:0">완성되면 카톡으로 링크를 보내 드리고, 그날부터 한 달 무료 체험이 시작돼요.</p>';
  else if(r.상태==='체험 중')now='<p class="big">무료 체험 중'+(n!==null?(n>0?' · '+n+'일 남았어요':' · 오늘 끝나요'):'')+'</p><p style="margin:0">'+md(r.유료전환일)+'까지 무료예요. 끝나기 3일 전에 카톡으로 계속 쓰실지 여쭤보고, 동의하신 경우에만 이어져요.</p>';
  else if(r.상태==='유료')now='<p class="big">가게나와를 쓰고 계세요</p><p style="margin:0">매주 월요일 AI 검색 리포트를 보내 드려요.</p>';
@@ -706,7 +735,7 @@ function home(r){
   <div><span>지도등록 처리 예정</span><strong>${(()=>{const d=r.map||(MG&&MG.ok&&MG.dates);return d&&d.done?'완료':d&&d.due?md(d.due):'자료 받으면 안내'})()}</strong></div><div><span>확인 중인 요청</span><strong>${open}건</strong></div></div></div>
   ${upCard(r)}${todo(r)}
   ${r.homepage?`<div class="card"><h2>맛집 AI노트</h2><p class="muted" style="margin:0 0 8px">손님과 AI가 읽는 맛집 AI노트예요.</p>
-  <div class="alert" style="margin:0 0 10px">지금은 사진과 설명이 부족해서 기본 문구로 먼저 만들어 두었어요. <b>가게 사진, 소개 글, 상품 설명</b>을 아래 ‘사진·설명 보내기’나 카톡 답장으로 보내 주세요. 받는 대로 맛집 AI노트에 넣어 드려요. 수정은 한 달에 2번까지 해 드려요.</div><div class="row"><a class="btn p" href="${esc(r.homepage)}" target="_blank" rel="noopener">홈페이지 열기</a><button class="btn" type="button" data-go="req">사진·설명 보내기</button><button class="btn" type="button" data-copy="${esc(r.homepage)}">주소 복사</button></div></div>`:''}
+  <div class="alert" style="margin:0 0 10px">지금은 사진과 설명이 부족해서 기본 문구로 먼저 만들어 두었어요. <b>가게 사진, 소개 글, 상품 설명</b>을 아래 ‘사진·설명 보내기’나 카톡 답장으로 보내 주세요. 받는 대로 맛집 AI노트에 넣어 드려요. 부탁하신 수정과 한 줄 소식은 한 주에 한 번까지예요. 저희가 매주 여쭤보고 더하는 정보는 세지 않아요.</div><div class="row"><a class="btn p" href="${esc(r.homepage)}" target="_blank" rel="noopener">홈페이지 열기</a><button class="btn" type="button" data-go="req">사진·설명 보내기</button><button class="btn" type="button" data-copy="${esc(r.homepage)}">주소 복사</button></div></div>`:''}
   ${last&&!(r.weekly||[]).length?`<div class="card"><h2>최근 리포트 · ${md(last.보낸시각.slice(0,10))}</h2><div style="white-space:pre-wrap;max-height:9.6em;overflow:hidden">${esc(last.내용)}</div><div class="row"><button class="btn" type="button" data-go="report">리포트 모두 보기</button></div></div>`:''}
   <div class="card"><h2>신청한 내용</h2><dl><dt>대표 상품</dt><dd>${esc(r.대표상품)||'요청·사진 탭에 알려 주세요'}</dd><dt>부가 서비스</dt><dd>${r.부가서비스.length?r.부가서비스.map(esc).join('<br>'):'없음'}</dd></dl></div>`}
 function payDay(r){const day=+r.유료전환일.slice(8),t=today();let m=t.slice(0,7);let d=m+'-'+String(day).padStart(2,'0');if(d<t){const x=new Date(m+'-01T00:00:00Z');x.setUTCMonth(x.getUTCMonth()+1);m=x.toISOString().slice(0,7);d=m+'-'+String(day).padStart(2,'0')}return d}
@@ -775,7 +804,7 @@ function vMap(r){let m=r.map;
  <button type="button" class="btn" data-help="call" style="width:100%;justify-content:space-between">📞 전화 인증 받기 (5분) <span>그림 보기 ›</span></button>
  <button type="button" class="btn" data-help="video" style="width:100%;justify-content:space-between;margin-top:8px">🎥 구글 영상 찍기 (30초) <span>그림 보기 ›</span></button></div>`}
 function vPay(r){const fee=r.월요금||19900,P=(r.pays||[]).slice().reverse();
- return `<div class="card"><h2>이용 요금</h2>${help('pay')}<dl><dt>월 요금</dt><dd><b>${won(fee)}원</b> (부가세 포함)</dd><dt>포함</dt><dd>AI 검색 점검·주간 리포트, 맛집 AI노트, 지도등록 대행${r.부가서비스.length?'<br>부가: '+r.부가서비스.map(esc).join(', '):''}<small style="display:block;color:#666;font-size:14px;line-height:1.45;margin:6px 0 0;padding:6px 8px;background:#fff7d6;border-radius:8px">💡 맛집 AI노트: 우리 가게 자랑을 매주 채우는 곳, AI와 손님이 함께 읽어요 <a href="#card" data-go="card" style="color:var(--pink)">자세히</a></small></dd>
+ return `<div class="card"><h2>이용 요금</h2>${help('pay')}<dl><dt>월 요금</dt><dd><b>${won(fee)}원</b> (부가세 포함)</dd><dt>포함</dt><dd>AI 검색 점검·주간 리포트, 맛집 AI노트, 지도등록 대행${r.부가서비스.length?'<br>부가: '+r.부가서비스.map(esc).join(', '):''}<small style="display:block;color:#666;font-size:14px;line-height:1.45;margin:6px 0 0;padding:6px 8px;background:#fff7d6;border-radius:8px">💡 맛집 AI노트: AI가 읽는 우리 가게 정보 노트예요. 매주 새 정보를 더해요 <a href="#card" data-go="card" style="color:var(--pink)">자세히</a></small></dd>
  <dt>${r.상태==='유료'?'결제일':'무료 기간'}</dt><dd>${r.상태==='유료'?'매달 '+(+r.유료전환일.slice(8))+'일 · 계좌이체':(r.유료전환일?md(r.유료전환일)+'까지 무료 · 계속 쓰실 때만 따로 동의를 받아요':'맛집 AI노트를 받은 날부터 한 달 무료')}</dd><dt>약정</dt><dd>없어요. 그만두실 땐 요청·사진 탭에 “그만”이라고 남겨 주세요.</dd></dl></div>
  <div class="card"><h2>입금 내역</h2>${P.length?`<table class="pay"><tr><th>결제일</th><th>합계</th><th>상태</th></tr>${P.map(p=>`<tr><td>${esc(p.결제예정일)}</td><td>${won(p.합계)}원</td><td>${esc(p.상태)}</td></tr>`).join('')}</table>`:'<p class="muted" style="margin:0">아직 없어요.</p>'}</div>`}
 const IMG='../assets/guide/';
@@ -820,7 +849,8 @@ function bindForm(){let files=[];
   $('ns').disabled=true;$('ns').textContent='보내는 중…';
   try{if(DEMO){R.notes.push({받은시각:today()+' 지금',문구:t,사진수:files.length,처리:''});return draw()}const x=await GN.note({k,text:t,files});if(!x.ok)throw new Error(x.error);await load()}
   catch(err){$('ne').textContent=(err.message||'보내지 못했어요')+'. 다시 눌러 주세요.';$('ns').disabled=false;$('ns').textContent='보내기'}})}
-document.addEventListener('click',async e=>{const b=e.target.closest('[data-go],[data-copy],[data-g],[data-help],[data-tip],[data-tipdone],[data-tdpre],[data-tdoff]');if(!b)return;
+document.addEventListener('click',async e=>{const b=e.target.closest('[data-go],[data-copy],[data-g],[data-help],[data-tip],[data-tipdone],[data-tdpre],[data-tdoff],[data-syr]');if(!b)return;
+ if(b.dataset.syr)return sayReply(b);
  if(b.dataset.tdpre!=null){tdPre=JSON.parse(b.dataset.tdpre||'{}');tab='today';history.replaceState(null,'','#today');draw();return scrollTo({top:0})}
  if(b.dataset.tdoff!=null)return todaySave({off:1},b);
  if(b.dataset.tip){tipSel=+b.dataset.tip;tab='tip';history.replaceState(null,'','#tip');draw();return scrollTo({top:0})}
