@@ -1,4 +1,4 @@
-// 음식점 컨셉: 맛집 노트 칸·키워드 단계·검색용 표시 (대표 2026-12-26 "그럼 진행 해"). 실행: node tests/restaurant.test.mjs
+// 음식점 컨셉: 맛집 AI노트 칸·키워드 단계·검색용 표시 (대표 2026-12-26 "그럼 진행 해"). 실행: node tests/restaurant.test.mjs
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 import { DatabaseSync } from 'node:sqlite';
@@ -20,14 +20,14 @@ INSERT INTO apply("접수번호","가게이름","휴대폰","상태","현황키"
 const at = s => { Date.now = () => Date.parse(s + '+09:00'); };
 const own = d => api(JSON.stringify({ k: 'aaaaaaaaaa11', ...d }), env, ctx), admin = d => api(JSON.stringify({ key: 'admin-test', ...d }), env, ctx);
 at('2027-01-20T10:00:00');
-// 1 맛집 노트 칸: 저장 → 다듬어서 돌려줌(자랑 3개, 손님 6개까지, 메뉴 이야기는 메뉴와 글이 다 있을 때만)
+// 1 맛집 AI노트 칸: 저장 → 다듬어서 돌려줌(자랑 3개, 손님 6개까지, 메뉴 이야기는 메뉴와 글이 다 있을 때만)
 const base = { cat: '식당', items: [{ n: '고기 김치찌개', p: '10000' }], hours: '월~토 11:00~20:00', closed: '일요일 쉼', tel: '031-000-0000', parking: '가게 앞 3대', intro: '고기를 듬뿍 넣어요' };
 let r = await own({ action: 'cardSave', data: { ...base, pride: [{ t: '고기가 많아요', d: '200g' }, { t: '', d: '빈 제목은 빠짐' }, { t: '김치를 담가요' }, { t: '넷' }, { t: '다섯' }], guests: ['점심 혼밥', '점심 혼밥', '데이트', '회식', '가족', '단체', '아이', '주차'], story: { n: '고기 김치찌개', d: '단골이 많이 시켜요' } } });
 assert.ok(r.ok, JSON.stringify(r));
 assert.deepEqual(r.card.pride.map(x => x.t), ['고기가 많아요', '김치를 담가요', '넷']);
 assert.equal(r.card.guests.length, 6); assert.equal(r.card.guests[0], '점심 혼밥'); assert.equal(new Set(r.card.guests).size, 6);
 assert.deepEqual(r.card.story, { n: '고기 김치찌개', d: '단골이 많이 시켜요' });
-// 맛집 노트 칸을 안 보낸 저장(한 칸 고치기)은 그 칸을 지우지 않음
+// 맛집 AI노트 칸을 안 보낸 저장(한 칸 고치기)은 그 칸을 지우지 않음
 r = await own({ action: 'cardSave', data: { ...base, parking: '주차 안 돼요' } });
 assert.equal(r.card.pride.length, 3); assert.equal(r.card.parking, '주차 안 돼요');
 // 비워서 보내면 비움, 글만 있는 메뉴 이야기는 저장 안 함

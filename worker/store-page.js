@@ -1,4 +1,4 @@
-// 맛집 노트(옛 이름 내 가게 카드, 저장 값은 그대로) 그리기: 신청 내용과 가게나와가 찾은 정보로 만듦. 디자인 4종은 '하는 일' 화면의 본보기와 같은 틀(assets/site.css .sp)
+// 맛집 AI노트(옛 이름 내 가게 카드, 저장 값은 그대로) 그리기: 신청 내용과 가게나와가 찾은 정보로 만듦. 디자인 4종은 '하는 일' 화면의 본보기와 같은 틀(assets/site.css .sp)
 // 받은 정보만 보여 주고, 모르는 칸(영업시간, 전화 등)은 비워 둠. 사장님 휴대폰 번호는 공개하지 않음
 export const TPL = { '간판 요약형': 't3', '벤토 타일형': 't2', '장인 스토리형': 't1', '산뜻 카드형': 't4' };
 const esc = x => String(x ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -71,7 +71,7 @@ function cardBody(o, map) {
   const story = o.story || (o.cat ? [o.dong && o.dong + '에 있는', o.cat + (/[가-힣]$/.test(o.cat) && (o.cat.charCodeAt(o.cat.length - 1) - 0xAC00) % 28 ? '이에요.' : '예요.')].filter(Boolean).join(' ') : '');
   const host = o.shop ? o.shop.replace(/^https:\/\/(www\.)?/, '').replace(/\/$/, '') : '';
   const td = o.today && o.today.text ? `<div class="td"><b>${esc(TD_ICON[o.today.kind] || '📢')} ${esc(o.today.text)}</b><span>${esc(+o.today.until.slice(5, 7) + '/' + +o.today.until.slice(8))}까지 알림</span></div>` : '';
-  // 맛집 노트 칸(대표 12-26): 사장님이 답한 것만, 빈 칸은 그리지 않음
+  // 맛집 AI노트 칸(대표 12-26): 사장님이 답한 것만, 빈 칸은 그리지 않음
   const gs = (o.guests || []).length ? `<section class="mt"><h2>이런 손님께 좋아요</h2><div class="gs">${o.guests.map(g => `<span>${esc(g)}</span>`).join('')}</div></section>` : '';
   const pr = (o.pride || []).length ? `<section class="mt"><h2>우리 집 자랑</h2>${o.pride.map(x => `<div class="pr"><b>${esc(x.t)}</b>${x.d ? `<p>${esc(x.d)}</p>` : ''}</div>`).join('')}</section>` : '';
   const ms = o.mstory ? (() => { const hit = (o.it || []).find(x => x[0] === o.mstory.n); return `<section class="mt"><h2>메뉴 이야기</h2><div class="mi"><b>${esc(o.mstory.n)}</b>${hit && hit[2] ? `<b>${esc(hit[2])}</b>` : ''}</div><p class="s">${esc(o.mstory.d)}</p></section>`; })() : '';

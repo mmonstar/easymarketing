@@ -10,7 +10,7 @@ const arr = v => { try { const x = JSON.parse(v || '[]'); return Array.isArray(x
 const photoUrl = id => isLocal(id) ? localPath(id) : 'https://drive.google.com/thumbnail?id=' + encodeURIComponent(id) + '&sz=w1000';
 const rowOf = (db, id) => db.prepare('SELECT * FROM cards WHERE "접수번호" = ?').bind(id).first();
 const obj = v => { try { const x = JSON.parse(v || '{}'); return x && typeof x === 'object' && !Array.isArray(x) ? x : {}; } catch (e) { return {}; } };
-// 맛집 노트 칸: 빈 것은 빼고 돌려줌
+// 맛집 AI노트 칸: 빈 것은 빼고 돌려줌
 export async function matOut(db, id) {
   const m = await db.prepare('SELECT * FROM mats WHERE "접수번호" = ?').bind(id).first();
   const st = m ? obj(m['메뉴이야기']) : {};
@@ -58,10 +58,10 @@ export async function card(db, a, d, { env, now, throttle }) {
   if (first) v['등록시각'] = now();
   const k = Object.keys(v);
   await db.prepare(`UPDATE cards SET ${k.map(x => `"${x}" = ?`)} WHERE "접수번호" = ?`).bind(...k.map(x => v[x]), id).run();
-  const m = matIn(f), keep = !['pride', 'guests', 'story'].some(x => x in f); // 맛집 노트 칸을 안 보낸 저장(한 칸 고치기 등)은 그 칸을 그대로 둠
+  const m = matIn(f), keep = !['pride', 'guests', 'story'].some(x => x in f); // 맛집 AI노트 칸을 안 보낸 저장(한 칸 고치기 등)은 그 칸을 그대로 둠
   if (!keep) await db.prepare('INSERT INTO mats ("접수번호","자랑","손님","메뉴이야기","최근수정") VALUES (?1,?2,?3,?4,?5) ON CONFLICT("접수번호") DO UPDATE SET "자랑" = ?2, "손님" = ?3, "메뉴이야기" = ?4, "최근수정" = ?5')
     .bind(id, JSON.stringify(m.pride), JSON.stringify(m.guests), JSON.stringify(m.story), now()).run();
-  await later(db, 'mail', { subject: '맛집 노트 ' + (first ? '등록' : '수정') + ': ' + a['가게이름'], body: id + '\n업종: ' + v['업종'] + '\n상품: ' + (items.map(i => i.n + (i.p ? ' ' + i.p : '')).join(', ') || '-') + '\n주차: ' + v['주차'] + '\n영업시간: ' + v['영업시간'] + '\n소개: ' + v['소개'] + '\n자랑: ' + (m.pride.map(x => x.t + (x.d ? ' - ' + x.d : '')).join(' / ') || '-') + '\n이런 손님: ' + (m.guests.join(', ') || '-') + '\n메뉴 이야기: ' + (m.story.n ? m.story.n + ' - ' + m.story.d : '-') });
+  await later(db, 'mail', { subject: '맛집 AI노트 ' + (first ? '등록' : '수정') + ': ' + a['가게이름'], body: id + '\n업종: ' + v['업종'] + '\n상품: ' + (items.map(i => i.n + (i.p ? ' ' + i.p : '')).join(', ') || '-') + '\n주차: ' + v['주차'] + '\n영업시간: ' + v['영업시간'] + '\n소개: ' + v['소개'] + '\n자랑: ' + (m.pride.map(x => x.t + (x.d ? ' - ' + x.d : '')).join(' / ') || '-') + '\n이런 손님: ' + (m.guests.join(', ') || '-') + '\n메뉴 이야기: ' + (m.story.n ? m.story.n + ' - ' + m.story.d : '-') });
   return { ok: true, card: await cardOut(db, id) };
 }
 export async function exposeOut(db, id) {

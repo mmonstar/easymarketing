@@ -25,7 +25,7 @@ export const isTest = async (db, id) => !!(await db.prepare("SELECT 1 AS x FROM 
 // 오늘의 한 줄: 관리페이지에서 올렸고 끝날이 안 지난 것만 (손님에게 보이는 값만)
 const todayOut = async (db, id) => { const r = await db.prepare(`SELECT "종류","글","끝날" FROM todays WHERE "접수번호" = ? AND "상태" = '올림' AND "끝날" >= ? ORDER BY seq DESC LIMIT 1`).bind(String(id), new Date(Date.now() + 9 * 36e5).toISOString().slice(0, 10)).first().catch(() => null); return r ? { kind: r['종류'], text: r['글'], until: r['끝날'] } : null; };
 export async function page(db, d) {
-  const none = { ok: false, error: '아직 없는 맛집 노트예요' }, slug = String(d.slug || '');
+  const none = { ok: false, error: '아직 없는 맛집 AI노트예요' }, slug = String(d.slug || '');
   if (!slug || slug.length > 80) return none;
   const t = await db.prepare(`SELECT "접수번호", "단계" FROM tasks WHERE ${SAME} AND ${CARD} ORDER BY seq LIMIT 1`).bind('/store/' + encodeURIComponent(slug)).first();
   if (!t) return none;
