@@ -14,7 +14,7 @@ const isDay = v => /^\d{4}-\d{2}-\d{2}$/.test(String(v || '')) && !isNaN(D(v));
 // 카드 방문 측정을 켜는 날 (처리방침 공지 7일 뒤). 이 날 전의 주는 '아직 세기 전'
 // 측정 시작일은 한 곳(store-page.js MEASURE_DAY)에서만 정함
 export { MEASURE_DAY as MEASURE_FROM } from './store-page.js';
-import { MEASURE_DAY as MEASURE_FROM } from './store-page.js';
+import { MEASURE_DAY as MEASURE_FROM, COUNT_DAY } from './store-page.js';
 export const REPORT_STATES = ['초안', '보낼 준비 됨', '확인 필요', '보냈어요'];
 const CHANGE_STATES = ['제안', '바꾸지 않기', '바꿈', '취소'];
 const BAN = ['혈관에 좋', '치매', '예방', '면역력', '항암', '완치', '1위', '최고', '유일한', '무조건', '보장', '극찬', '만족도', '다른 집'];
@@ -161,7 +161,8 @@ export async function draft(db, a, monday, today) {
   // 방문: 측정 시작 전이거나 7일을 다 못 센 주는 'before', 그 뒤는 숫자를 넣을 때까지 'pending'
   const visits = { state: from >= MEASURE_FROM ? 'pending' : 'before', from, to, view: null, call: null, way: null, order: null, site: null }; // order=주문 단추(store_order), site=홈페이지 단추(store_site). 따로 셈
   // 카드에서 누른 수(evs, 우리 서버가 셈)로 자동 채움 (대표 12-26 차별화 전략: 리포트 첫 줄을 손님 연락 수로). 하나도 없으면 빈 칸 그대로('확인 필요'), 0명으로 적지 않음
-  if (visits.state === 'pending') {
+  // 서버 숫자가 7일을 다 못 채운 주(1/11 리포트)는 자동으로 채우지 않고 GA 숫자를 넣음
+  if (visits.state === 'pending' && from >= COUNT_DAY) {
     const ev = (await db.prepare('SELECT "종류" AS k, sum(n) AS n FROM evs WHERE "접수번호" = ? AND "날" >= ? AND "날" <= ? GROUP BY "종류"').bind(id, from, to).all()).results;
     const m = Object.fromEntries(ev.map(x => [x.k, +x.n || 0]));
     // view(본 사람 수)는 GA 사람 수로만 채움. 연 횟수는 opens에 따로 (플랜 스레드 12-26: 사람 수가 부풀지 않게)

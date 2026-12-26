@@ -94,6 +94,8 @@ const CARD_CSS = `body{margin:0;background:#f2f2f2;font:16px/1.6 "Noto Sans KR",
 // 사장님 본인(내 가게에 저장된 키가 있거나 ?me)은 세지 않음. 전화·길찾기·주문·홈페이지 누름은 store_call·store_map·store_order·store_site
 // 카드 방문 측정 시작일 (한국 시각 0시). 바꿀 때는 여기만 고침 (plan.js가 가져다 씀)
 export const MEASURE_DAY = '2027-01-02', START_AT = Date.parse(MEASURE_DAY + 'T00:10:00+09:00'); // 측정·가게나와 AI 켜는 시각
+// 서버에서 버튼 누른 수를 세는 날. 그 안내 문장은 12-26 14:51에 올라가 7일을 채우려고 하루 늦음 (플랜 스레드)
+export const COUNT_DAY = '2027-01-03', COUNT_AT = Date.parse(COUNT_DAY + 'T00:10:00+09:00');
 export const GA_ID = 'G-ZJSXFFFZJG', GA_FROM = START_AT;
 export const gaTag = (now = Date.now()) => now < GA_FROM ? '' : `<script>(function(){try{if(localStorage.getItem('gn_me')||/[?&]me\\b/.test(location.search))return}catch(e){}var s=document.createElement('script');s.async=1;s.src='https://www.googletagmanager.com/gtag/js?id=${GA_ID}';document.head.appendChild(s);window.dataLayer=window.dataLayer||[];function g(){dataLayer.push(arguments)}window.gtag=g;g('js',new Date());g('config','${GA_ID}',{allow_google_signals:false,allow_ad_personalization_signals:false,store:location.pathname});function b(e){try{navigator.sendBeacon('/api',JSON.stringify({action:'ev',e:e,p:location.pathname}))}catch(x){}}document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('[data-ev]');if(a){g('event',a.getAttribute('data-ev'),{store:location.pathname,transport_type:'beacon'});b(a.getAttribute('data-ev'))}})})()</script>`;
 // 화면과 AI가 읽는 정보(JSON-LD)의 질문은 같은 목록 (최대 6개). 가격은 '37,800원'처럼 숫자일 때만 price로

@@ -1,4 +1,4 @@
-import { START_AT } from './store-page.js';
+import { START_AT, COUNT_AT } from './store-page.js';
 import { stash, queue, photoGet } from './photos.js';
 import { alimProblems, alimOn, alimSend } from './alimtalk.js';
 import { checkAdd, checkSend, checksOut, checkAnswer, checkUpdate } from './checks.js';
@@ -290,7 +290,7 @@ const open = {
   },
   // 카드에서 누른 수 (사람 정보 없이 숫자만). 측정 시작 전에는 받지 않음. 사장님 본인은 카드 쪽에서 아예 보내지 않음
   async ev(db, d) {
-    if (Date.now() < START_AT) return { ok: true };
+    if (Date.now() < COUNT_AT) return { ok: true };
     // 처리방침 안내에 '서버에서도 센다'는 문장을 넣은 뒤 대표 허락으로 meta evcount='1'일 때만 셈 (플랜 스레드 12-26)
     if (!await db.prepare("SELECT 1 AS x FROM meta WHERE k = 'evcount' AND v = '1'").first()) return { ok: true };
     const e = EV_KINDS[d.e]; if (!e) return err('형식 오류');
