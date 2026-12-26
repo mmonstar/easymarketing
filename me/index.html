@@ -579,7 +579,7 @@ function addons(r){const up=upApplied(r),shorts=(r.notes||[]).some(n=>/^\[쇼츠
  return `<p class="sec">부가서비스 요청</p><p class="muted" style="margin:-4px 0 10px;font-size:16px">기본 서비스에 더해서, 내 가게를 더 알리고 싶을 때 하나씩 신청하세요.</p>
  ${up||`<div class="card svc"><h2>🏠 맞춤형 내 가게 홈페이지</h2><p class="pr">월 49,000원 <span>부가세 포함</span></p>
   <p style="margin:0 0 8px">사진과 우리 가게 장점을 보내 주시면 가게나와가 분석해서 내 가게만의 홈페이지로 만들어 드려요. 맛집 AI노트(AI가 읽는 정보 노트)와 달리 손님에게 보여 주려고 꾸민 전용 홈페이지예요.</p>
-  <dl class="sx"><dt>이렇게 만들어요</dt><dd><a href="/sample/gukbap/" target="_blank" rel="noopener">국밥집</a>, <a href="/sample/bunsik/" target="_blank" rel="noopener">분식집</a>, <a href="/sample/cafe/" target="_blank" rel="noopener">카페</a>, <a href="/sample/banchan/" target="_blank" rel="noopener">반찬가게</a>, <a href="/sample/grill/" target="_blank" rel="noopener">숯불구이집</a>, <a href="/sample/dinner/" target="_blank" rel="noopener">파스타집</a> 샘플 (가상의 가게, AI 예시 사진)</dd>
+  <dl class="sx"><dt>샘플 홈페이지</dt><dd><a href="/sample/gukbap/" target="_blank" rel="noopener">국밥집</a>, <a href="/sample/bunsik/" target="_blank" rel="noopener">분식집</a>, <a href="/sample/cafe/" target="_blank" rel="noopener">카페</a>, <a href="/sample/banchan/" target="_blank" rel="noopener">반찬가게</a>, <a href="/sample/grill/" target="_blank" rel="noopener">숯불구이집</a>, <a href="/sample/dinner/" target="_blank" rel="noopener">파스타집</a> 샘플 (가상의 가게, AI 예시 사진)</dd>
   <dt>사장님이 주실 것</dt><dd>가게 앞·안 사진(꼭), 상품 사진(있으면), 우리 가게 장점 몇 줄</dd><dt>진행</dt><dd>신청하면 바로 만들기 시작해서 몇 시간 뒤 첫 화면을 카톡으로 보여 드려요</dd><dt>따로 드는 돈</dt><dd>내 도메인 구매비(원하실 때만), 홈과 메뉴 등 다섯 페이지까지 들어 있고, 더 늘리거나 기능을 더하면 별도 견적</dd></dl>
   <a class="btn p" href="upgrade/" style="width:100%">샘플 보고 신청하기</a></div>`}
  <div class="card svc"><h2>🎬 가게 쇼츠 주 2회</h2><p class="pr">월 39,000원 <span>부가세 포함</span></p>
@@ -617,7 +617,7 @@ function vCard(r){const c=r.card;
  return `<div class="card"><h2>맛집 AI노트 등록</h2>
  <div class="lead2"><b>맛집 AI노트는 AI 언어로 내 가게 정보를 AI가 더 잘 알게 만드는 일을 합니다.</b><br>정보를 잘 입력해 주세요.</div>
  <form id="cf" novalidate>
- <label class="fld" for="c-cat">업종</label><input class="in" id="c-cat" value="${esc(v.cat)}" placeholder="${esc(CAT(r).name?'예) '+CAT(r).name:'예) 식당, 분식, 카페, 반찬가게')}">
+ <label class="fld" for="c-cat">업종</label><input class="in" id="c-cat" value="${esc(v.cat)}" placeholder="${esc(CAT(r).name?'예) '+CAT(r).name:'예) 식당, 분식, 카페·베이커리, 반찬가게')}">
  <span class="fld">대표 상품과 가격 <span class="muted" style="font-weight:400;font-size:15px">(가격은 비워도 돼요)</span></span>
  <div id="c-items">${v.items.map((x,i)=>`<div class="it2"><input class="in" data-i="${i}" data-k="n" value="${esc(x.n)}" placeholder="상품 이름" aria-label="상품 이름 ${i+1}"><input class="in" data-i="${i}" data-k="p" value="${esc(x.p)}" placeholder="가격" aria-label="가격 ${i+1}"><button class="x" type="button" data-del="${i}" aria-label="이 상품 빼기">✕</button></div>`).join('')}</div>
  ${v.items.length<12?`<p class="muted" style="font-size:15px;margin:10px 0 4px">눌러서 담기</p><div class="chips">${pick(v.cat,(r.found||{}).cat,r.업종).map(n=>`<button type="button" data-chip="${esc(n)}" class="${v.items.some(x=>x.n===n)?'on':''}">${esc(n)}${v.items.some(x=>x.n===n)?' ✓':''}</button>`).join('')}</div><button class="btn" type="button" id="c-add" style="min-height:46px;margin-top:8px;font-size:16px">+ 직접 쓰기</button>`:''}
