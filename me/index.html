@@ -321,7 +321,7 @@ function noteHome(r){const N=r.note;if(!N||!(N.weeks||[]).length)return '';const
 // 손님 한마디(대표 12-26 19:10): 가게 큐알로 손님이 남긴 글. 사장님은 답만 달고, 아쉬운 말도 지우지 않음. 답은 가게나와가 확인한 뒤 노트에 보임
 const sayNo=r=>+String(r.접수번호||'').split('-').pop()||0;
 function saysHome(r){const S=r.says;if(!S||!r.homepage)return '';const w=S.list.find(x=>!x.reply),card=`<a class="btn" style="width:100%;margin-top:12px" href="/say/card/?${DEMO?'demo&':''}n=${sayNo(r)}" target="_blank" rel="noopener">큐알 카드 인쇄하기</a>`;
- if(!S.n&&!S.wait)return `<div class="card sayc"><h2>손님 한마디</h2><p style="margin:0">식탁이나 계산대에 큐알 카드를 두면 손님이 휴대폰으로 한마디를 남겨요. 맛집 AI노트에 손님 말 그대로 실려요.</p>${card}</div>`;
+ if(!S.n&&!S.wait)return `<div class="card sayc"><h2>손님 한마디</h2><p style="margin:0">손님이 기억하는 우리 집 장점을 모아요. 키워드를 고를 때 참고해요. 식탁이나 계산대에 큐알 카드를 두면 손님이 한마디를 남기고, 맛집 AI노트에 그대로 실려요.</p>${card}</div>`;
  return `<div class="card sayc"><h2>손님 한마디</h2><p style="margin:0">${S.week?'이번 주에 손님 한마디가 '+S.week+'개 실렸어요.':'이번 주에는 아직 없어요.'} 지금까지 모두 ${S.n}개예요.${S.wait?' '+S.wait+'개는 가게나와가 확인하고 있어요.':''}</p>
  ${S.tags.length?`<ul class="stg">${S.tags.map(t=>`<li>${esc(t[0])} <b>${t[1]}번</b></li>`).join('')}</ul>`:''}
  ${w?`<div class="sw"><span>${md(w.date)}${w.menu?', '+esc(w.menu):''}${w.perk?', 혜택을 받고 남긴 글':''}</span><b>${esc(w.text)}</b><label for="syr">사장님 답 <small>(150자까지)</small></label><textarea id="syr" rows="3" maxlength="150" placeholder="${w.tags.some(t=>/기다|세요|좁|시끄|적어|없었/.test(t))?'예) 말씀 고맙습니다. 덜 붐비는 시간을 알려 드릴게요.':'예) 맛있게 드셔 주셔서 고맙습니다.'}"></textarea>${sugBox('syr',replySugs(w))}<button class="btn p" type="button" data-syr="${esc(w.no)}" style="width:100%;margin-top:8px">답 보내기</button><p class="err" id="sye" role="alert"></p></div>`:''}
