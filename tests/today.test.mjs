@@ -37,7 +37,9 @@ r = await own({ action: 'status' }); assert.equal(r.line.state, '올림');
 at('2027-01-22T09:00:00'); assert.equal((await page(DB, { slug: 'test-mill' })).today, null); // 끝날 지나면 저절로
 at('2027-01-20T10:00:00');
 assert.ok((await own({ action: 'todaySet', off: 1 })).ok); assert.equal((await page(DB, { slug: 'test-mill' })).today, null); // 사장님이 내림
-// 2 카드 누름: 측정 시작 전에는 세지 않고, 뒤에는 가게·날짜·종류별 숫자만
+// 2 카드 누름: 측정 시작 전, 스위치(evcount) 꺼짐에는 세지 않고, 뒤에는 가게·날짜·종류별 숫자만
+at('2027-01-05T10:00:00'); await api(JSON.stringify({ action: 'ev', e: 'store_call', p: '/store/test-mill' }), env, ctx); assert.equal(sql.prepare('SELECT count(*) AS n FROM evs').get().n, 0);
+sql.exec("INSERT INTO meta(k,v) VALUES('evcount','1')");
 at('2027-01-01T10:00:00'); await api(JSON.stringify({ action: 'ev', e: 'store_call', p: '/store/test-mill' }), env, ctx);
 assert.equal(sql.prepare('SELECT count(*) AS n FROM evs').get().n, 0);
 for (const [d, e, n] of [['2027-01-07', 'store_call', 3], ['2027-01-08', 'store_map', 2], ['2027-01-08', 'view', 9], ['2027-01-12', 'store_call', 1]]) { at(d + 'T12:00:00'); for (let i = 0; i < n; i++) assert.ok((await api(JSON.stringify({ action: 'ev', e, p: '/store/test-mill' }), env, ctx)).ok); }
@@ -48,8 +50,10 @@ assert.deepEqual(Object.keys(sql.prepare('SELECT * FROM evs LIMIT 1').get()).sor
 at('2027-01-11T08:00:00');
 const a = sql.prepare("SELECT * FROM apply WHERE \"접수번호\" = 'GN-T-1'").get();
 const d = await draft(DB, { ...a }, '2027-01-11', '2027-01-11'); assert.ok(d.ok, JSON.stringify(d));
-assert.equal(d.body.visits.call, 3); assert.equal(d.body.visits.way, 2); assert.equal(d.body.visits.view, 9); assert.equal(d.body.visits.auto, 1);
-assert.match(d.body.headline, /^카드에서 전화 3번, 길찾기 2번/);
+assert.equal(d.body.visits.call, 3); assert.equal(d.body.visits.way, 2); assert.equal(d.body.visits.opens, 9); assert.equal(d.body.visits.view, null); assert.equal(d.body.visits.auto, 1); // 본 사람 수는 GA로만
+assert.match(d.body.headline, /^손님이 카드에서 전화 3번, 길찾기 2번 눌렀어요\./); assert.ok(!/주문|홈페이지/.test(d.body.headline)); // 0인 것은 뺌
+// 모두 0이면 첫 줄 없음, 숫자 칸에는 0
+sql.exec("INSERT INTO evs VALUES('GN-T-1','2027-02-02','열어 봄',4)"); const d0 = await draft(DB, { ...a }, '2027-02-08', '2027-02-08'); assert.equal(d0.body.visits.call, 0); assert.ok(!/카드에서/.test(d0.body.headline));
 // 숫자가 하나도 없는 주는 빈 칸 그대로(0명으로 적지 않음)
 const d2 = await draft(DB, { ...a }, '2027-01-25', '2027-01-25'); assert.equal(d2.body.visits.view, null); assert.ok(!/카드에서/.test(d2.body.headline));
 Date.now = real;

@@ -164,14 +164,17 @@ export async function draft(db, a, monday, today) {
   if (visits.state === 'pending') {
     const ev = (await db.prepare('SELECT "종류" AS k, sum(n) AS n FROM evs WHERE "접수번호" = ? AND "날" >= ? AND "날" <= ? GROUP BY "종류"').bind(id, from, to).all()).results;
     const m = Object.fromEntries(ev.map(x => [x.k, +x.n || 0]));
-    if (ev.length) Object.assign(visits, { view: m['열어 봄'] || 0, call: m['전화'] || 0, way: m['길찾기'] || 0, order: m['주문'] || 0, site: m['홈페이지'] || 0, auto: 1 });
+    // view(본 사람 수)는 GA 사람 수로만 채움. 연 횟수는 opens에 따로 (플랜 스레드 12-26: 사람 수가 부풀지 않게)
+    if (ev.length) Object.assign(visits, { call: m['전화'] || 0, way: m['길찾기'] || 0, order: m['주문'] || 0, site: m['홈페이지'] || 0, opens: m['열어 봄'] || 0, auto: 1 });
   }
   const p = await planOut(db, a, monday), w = p && p.weeks.find(x => x.n === week + 1);
   const ch0 = ch.find(c => c['상태'] === '제안');
   const next = ch0 ? { change: ch0['번호'], why: s(ch0['이유'], 120), now: ch0['지금'], text: ch0['바꿀문장'], f: ch0['칸'] } : { text: w ? w.title + ': ' + w.desc : '' };
   const cw = p && p.weeks.find(x => x.n === week);
   const owner = { t: cw ? cw.owner : '' };
-  const reach = visits.auto ? '카드에서 전화 ' + visits.call + '번, 길찾기 ' + visits.way + '번' + (visits.order ? ', 주문 ' + visits.order + '번' : '') : '';
+  // 실제 통화가 아니라 단추를 누른 수. 0인 것은 빼고, 모두 0이면 첫 줄에 넣지 않음(숫자 칸에는 0)
+  const rc = visits.auto ? [['전화', visits.call], ['길찾기', visits.way], ['주문', visits.order], ['홈페이지', visits.site]].filter(x => x[1] > 0) : [];
+  const reach = rc.length ? '손님이 카드에서 ' + rc.map(x => x[0] + ' ' + x[1] + '번').join(', ') + ' 눌렀어요' : '';
   const headline = [reach, done.filter(x => !x.wait).length ? '이번 주 ' + done.filter(x => !x.wait).length + '가지를 했어요' : '', ai ? 'AI 질문 ' + ai.of + '개 중 ' + ai.hit + '개에 나왔어요' : ''].filter(Boolean).join('. ') + (reach || done.length || ai ? '.' : '');
   const body = { week, monday, from, to, headline, done, ai, visits, next, owner };
   return { ok: true, body, state: need(body) };
@@ -192,7 +195,7 @@ export async function reportMake(db, d, { now, day, host }) {
   if (await isTest(db, a['접수번호'])) r.body.test = 1; // 시험 가게: 리포트·카톡에 '시험용', 숫자를 고객 성과로 쓰지 않음
   if (old) { // 다시 채울 때 사람이 넣은 방문 숫자·사장님 할 일·머리말은 그대로
     const o = J(old['내용'], {});
-    if (o.visits && o.visits.view != null && !o.visits.auto) r.body.visits = o.visits;
+    if (o.visits && o.visits.view != null) r.body.visits = o.visits.auto ? { ...r.body.visits, view: o.visits.view, prevView: o.visits.prevView } : o.visits; // 사람이 넣은 본 사람 수는 지키고, 누른 수는 새로 셈
     if (o.owner && o.owner.t) r.body.owner = o.owner;
     if (o.headline && o.edited) { r.body.headline = o.headline; r.body.edited = 1; }
     await db.prepare('UPDATE reports SET "주차" = ?, "내용" = ?, "카톡" = ?, "상태" = ?, "최근수정" = ? WHERE "번호" = ?').bind(r.body.week, JSON.stringify(r.body), kakao(a, r.body, host), need(r.body), now(), old['번호']).run();
@@ -209,8 +212,7 @@ export async function reportSave(db, d, { now, host }) {
   if (!r) return err('그 리포트가 없어요');
   if (r['상태'] === '보냈어요') return err('이미 보낸 리포트예요');
   const b = J(r['내용'], {}), f = d.fields || {}, n = v => v === '' || v == null ? null : Math.max(0, Math.round(+v)) || (+v === 0 ? 0 : null);
-  if (f.visits) delete b.visits.auto;
-  if (f.visits) for (const k of ['view', 'call', 'way', 'order', 'site', 'prevView']) if (k in f.visits) b.visits[k] = n(f.visits[k]);
+  if (f.visits) for (const k of ['view', 'call', 'way', 'order', 'site', 'prevView']) if (k in f.visits) { b.visits[k] = n(f.visits[k]); if (k !== 'view' && k !== 'prevView') delete b.visits.auto; }
   if (f.headline != null) { b.headline = s(f.headline, 120); b.edited = 1; }
   if (f.owner != null) b.owner = { t: s(f.owner, 80) };
   if (Array.isArray(f.done)) b.done = f.done.slice(0, 8).map(x => ({ t: s(x.t, 60), sub: s(x.sub, 100), wait: !!x.wait })).filter(x => x.t);
