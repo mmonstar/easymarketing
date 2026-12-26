@@ -407,7 +407,7 @@ function checkBox(a){
   <input id="cq-why" maxlength="80" placeholder="왜 묻는지 한 줄 (사장님께 보여요, 비워도 돼요)">
   <div class="cqr"><select id="cq-how" aria-label="답 받는 방식">${Object.keys(CQ_HOW).map(k=>`<option value="${k}">${CQ_HOW[k]}</option>`).join('')}</select><select id="cq-field" aria-label="반영할 카드 칸">${Object.keys(CQ_FIELD).map(k=>`<option value="${k}">${CQ_FIELD[k]}</option>`).join('')}</select><input type="date" id="cq-due" aria-label="기한"></div>
   <input id="cq-now" maxlength="80" placeholder="지금 적힌 값 (맞아요/달라요일 때, 예: 매주 일요일 휴무)">
-  <input id="cq-opts" maxlength="200" placeholder="보기 (고르기일 때 / 로 나눠요, 예: 031-000-1111 / 031-000-2222)">
+  <input id="cq-opts" maxlength="200" placeholder="보기 (/ 로 나눠요. 고르기는 보기, 글로 적기는 추천 답으로 보여요. 예: 031-000-1111 / 031-000-2222)">
   <div class="cqr"><select id="cq-team" aria-label="요청한 팀">${CQ_TEAM.map(t=>`<option>${t}</option>`).join('')}</select><label class="small"><input type="checkbox" id="cq-tt"> 그 팀이 홈페이지·지도 등에 고쳐야 해요</label></div>
   <p class="small" style="margin:0">맡기신 일에 꼭 필요한 질문만 보내요. 권유나 만족도 질문은 넣지 않아요.</p>
   <button class="btn p" type="button" data-cqadd="${esc(a.접수번호)}">모아 두기</button></div></details>`;
@@ -575,7 +575,9 @@ function postBox(a){
   <div><button class="btn p" type="button" id="pnsave">${e?'고친 내용 초안으로 저장':'초안 저장'}</button>${e?' <button class="btn" type="button" id="pncancel">고치기 그만</button>':''}</div>
  </div>
  <h4>다음 주에 적을 것 <span class="small">(사장님 ‘내 가게’에 하나 보여요)</span></h4>
- <div class="cost"><input id="pxt" value="${esc(nx?nx.제목:'')}" placeholder="물을 말 (예: 아이와 와도 괜찮은가요?)" style="flex:1" maxlength="60"><input id="pxd" value="${esc(nx?nx.본문:'')}" placeholder="설명 (예: 아기 의자가 있는지 알려 주세요)" style="flex:1" maxlength="200"><button class="btn" type="button" id="pxsave">저장</button></div>`;
+ <div class="cost"><input id="pxt" value="${esc(nx?nx.제목:'')}" placeholder="물을 말 (예: 아이와 와도 괜찮은가요?)" style="flex:1" maxlength="60"><input id="pxd" value="${esc(nx?nx.본문:'')}" placeholder="설명 (예: 아기 의자가 있는지 알려 주세요)" style="flex:1" maxlength="200"></div>
+ <div class="cost"><input id="pxe" value="${esc(nx?(()=>{try{return JSON.parse(nx.사실||'[]').join(' / ')}catch(e){return ''}})():'')}" placeholder="답 예시 (/ 로 나눠요, 예: 아기 의자 ○○개 있어요 / 맵지 않은 메뉴는 ○○예요)" style="flex:1" maxlength="200"><button class="btn" type="button" id="pxsave">저장</button></div>
+ <p class="small" style="margin:4px 0 0">답 예시는 사장님 화면에 '이렇게 답하셔도 돼요'로 보여요. 모르는 자리는 ○○로 두세요. 지어낸 사실을 넣지 마세요.</p>`;
 }
 function tmpl(a){
  const n=a.가게이름,end=a.유료전환일||'(전환일)',tot=won(monthly(a))+'원',me=a.현황키&&window.GN?'\n\n▼ 내 가게 보기 (사장님 전용 링크)\n'+GN.meUrl(a.현황키):''; // 주소는 맨 아래, 한 줄 띄우고 주소만 한 줄 (대표 12-25: 눌러지기 쉽게)
@@ -692,7 +694,7 @@ document.addEventListener('click',async e=>{
  if(b=g('[data-pedit]')){PE=(D.posts||[]).find(x=>x.번호===b.dataset.pedit)||null;return panel()}
  if(e.target.id==='pncancel'){PE=null;return panel()}
  if(e.target.id==='pnsave'||e.target.id==='pxsave'||(b=g('[data-pset]'))){if(DEMO)return toast('예시 화면이에요');const v=k=>($(k)||{}).value||'';let r;
-  if(e.target.id==='pxsave')r=await call({action:'postSave',id:sel,next:1,title:v('pxt'),body:v('pxd')});
+  if(e.target.id==='pxsave')r=await call({action:'postSave',id:sel,next:1,title:v('pxt'),body:v('pxd'),ex:v('pxe').split('/').map(x=>x.trim()).filter(Boolean)});
   else if(e.target.id==='pnsave')r=await call({action:'postSave',id:sel,no:PE&&PE.접수번호===sel?PE.번호:'',date:v('pndate'),title:v('pntitle'),body:v('pnbody'),facts:v('pnfacts'),photo:v('pnphoto')});
   else{const [no,op]=b.dataset.pset.split('|');if(op==='del'&&!confirm('이 글을 지울까요? 되돌릴 수 없어요.'))return;if(op==='pub'&&!confirm('사장님께 맞는지 확인받은 글인가요? 올리면 공개 노트에 바로 보여요.'))return;r=await call({action:'postSet',no,op})}
   if(!r.ok)return toast(r.error||'안 됐어요');if(e.target.id==='pnsave')PE=null;toast('저장했어요');return load(true)}

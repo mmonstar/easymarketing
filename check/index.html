@@ -166,6 +166,7 @@ h1{font-family:var(--hf);font-weight:400;letter-spacing:-.01em;line-height:1.2}
 .addr{border:3px solid #111;box-shadow:var(--sh)}.addr b{color:var(--pinkt)}.addr i{border-color:#111}
 .copy{background:var(--soft);border:2px dashed #111}
 input[type=text],input[type=tel],select{border:2px solid #6b6b6b}
+.wishs{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.wishs button{border:1.5px solid #bbb;border-radius:20px;padding:6px 12px;background:#fff;font:inherit;font-size:15px;cursor:pointer}
 </style>
 </head>
 <body>
@@ -406,7 +407,7 @@ openBox(){
     <div class="field"><label class="f" for="o-cat">업종</label><select id="o-cat"><option value="">골라 주세요</option>${cats.map(c=>`<option ${c===pre?'selected':''}>${c}</option>`).join('')}</select>${err('ocat')}</div>
     ${ph?`<div class="field"><label class="f" for="o-phone">휴대폰 번호</label><input type="tel" id="o-phone" value="${esc(o.phone||'')}" placeholder="010-0000-0000" inputmode="tel" autocomplete="tel">${err('ophone')}</div>
     <div class="field"><label class="f" for="o-dong">동네 (원하실 때만)</label><input type="text" id="o-dong" value="${esc(o.dong||S.dong||'')}" placeholder="예) 판교동"></div>
-    <div class="field"><label class="f" for="o-wish">가게나와에 바라는 점 (원하실 때만)</label><input type="text" id="o-wish" value="${esc(o.wish||'')}" maxlength="200" placeholder="예) 예약 손님이 늘었으면 해요"></div>
+    <div class="field"><label class="f" for="o-wish">가게나와에 바라는 점 (원하실 때만)</label><input type="text" id="o-wish" value="${esc(o.wish||'')}" maxlength="200" placeholder="예) 예약 손님이 늘었으면 해요"><div class="wishs">${['예약 손님이 늘었으면 해요','AI 검색에 우리 가게가 나왔으면 해요','지도 정보를 맞추고 싶어요','동네 손님에게 새 소식을 알리고 싶어요'].map(x=>`<button type="button" data-wish="${esc(x)}">${esc(x)}</button>`).join('')}</div></div>
     <label style="display:flex;gap:10px;align-items:flex-start;margin:4px 0 12px;font-size:16px"><input type="checkbox" id="o-agree" ${o.agree?'checked':''} style="width:22px;height:22px;flex:none;margin-top:2px"><span>(필수) 업종이 열릴 때 안내드리고 어떤 업종부터 열지 정하려고 가게 이름, 업종, 휴대폰 번호를 모아요. 안내를 마치면 지우고, 늦어도 1년 뒤에는 지워요. 동의하지 않으셔도 되지만, 그러면 열릴 때 안내를 못 드려요. 동네와 바라는 점은 원하실 때만 적어 주세요.</span></label>${err('oagree')}`
     :`<p class="small" style="margin:0 0 12px">이름이나 연락처는 받지 않고 업종만 세요.</p>`}
     ${err('osend')}
@@ -898,6 +899,7 @@ const H = window.claude?.hot;
 H?.snapshot(()=>{const {_list, ...rest} = S; return JSON.parse(JSON.stringify({...rest, phone:''}));});
 if (H?.ready) H.ready(d=>{ if (d && d.step){ Object.assign(S,d,{err:{}}); if (S.step==='pick') S.step='find'; } render(); });
 else render();
+document.addEventListener('click',e=>{const b=e.target.closest('[data-wish]');if(!b)return;const t=document.getElementById('o-wish');if(t){t.value=b.dataset.wish;t.focus()}});
 </script>
 </body>
 </html>

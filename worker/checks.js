@@ -21,7 +21,7 @@ export async function checkAdd(db, d, { now, insert }) {
   const how = Object.hasOwn(HOW, f.how) ? f.how : '', q = s(f.q, 60);
   if (!how) return err('답 받는 방식을 골라 주세요');
   if (!q) return err('물을 내용을 적어 주세요');
-  const opts = how === 'pick' ? (Array.isArray(f.opts) ? f.opts : []).map(x => s(x, 40)).filter(Boolean).slice(0, 5) : [];
+  const opts = how === 'pick' || how === 'text' ? (Array.isArray(f.opts) ? f.opts : []).map(x => s(x, 40)).filter(Boolean).slice(0, how === 'pick' ? 5 : 3) : []; // 적기는 보기를 추천 답으로 보여 줌
   if (how === 'pick' && opts.length < 2) return err('보기를 두 개 이상 적어 주세요');
   const field = Object.hasOwn(FIELDS, f.field) ? f.field : '';
   const team = TEAMS.includes(f.team) ? f.team : '가게나와';

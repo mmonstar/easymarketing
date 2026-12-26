@@ -42,7 +42,7 @@ export async function noteWeeks(db, id, start, base, extra) {
   const last = W.size ? Math.max(...W.keys()) : 0, now = t0 == null ? last : Math.max(last, wk(new Date(Date.now() + 9 * 36e5).toISOString().slice(0, 10)));
   let total = 0; const weeks = [];
   for (let w = 1; w <= now; w++) { const L = W.get(w) || []; const n = L.reduce((a, x) => a + x.n, 0); total += n; weeks.push({ w, n, total, list: L }); }
-  return { weeks: weeks.reverse(), total, posts: P.filter(p => !p.mat).length, next: next ? { t: next['제목'], d: next['본문'] } : null };
+  return { weeks: weeks.reverse(), total, posts: P.filter(p => !p.mat).length, next: next ? { t: next['제목'], d: next['본문'], ex: (() => { try { const a = JSON.parse(next['사실'] || '[]'); return Array.isArray(a) ? a.filter(x => typeof x === 'string') : []; } catch { return []; } })() } : null };
 }
 
 // 관리자: 초안 저장(새로 또는 고치기). 올린 글을 고치면 다시 초안이 됨(확인 뒤 다시 올림)
@@ -51,7 +51,8 @@ export async function postSave(db, d, now) {
   if (!await db.prepare('SELECT 1 AS x FROM apply WHERE "접수번호" = ?').bind(id).first()) return { ok: false, error: '가게를 찾지 못했어요' };
   if (d.next) { // 다음 주에 적을 것: 가게마다 하나만
     await db.prepare(`DELETE FROM posts WHERE "접수번호" = ? AND "상태" = '다음'`).bind(id).run();
-    if (title) await db.prepare(`INSERT INTO posts ("번호","접수번호","날짜","제목","본문","상태","만든시각") VALUES (?,?,?,?,?,'다음',?)`).bind('NX-' + id, id, now.slice(0, 10), title, s(d.body, 200), now).run();
+    const ex = JSON.stringify((Array.isArray(d.ex) ? d.ex : []).map(x => s(x, 60)).filter(Boolean).slice(0, 3)); // 답 예시(추천 먼저, 대표 12-26 19:23)
+    if (title) await db.prepare(`INSERT INTO posts ("번호","접수번호","날짜","제목","본문","사실","상태","만든시각") VALUES (?,?,?,?,?,?,'다음',?)`).bind('NX-' + id, id, now.slice(0, 10), title, s(d.body, 200), ex, now).run();
     return { ok: true };
   }
   const date = DATE.test(d.date || '') ? d.date : now.slice(0, 10), body = s(d.body, 600), facts = JSON.stringify(factsIn(d.facts)), photo = PHOTO(String(d.photo || '')) ? d.photo : '';

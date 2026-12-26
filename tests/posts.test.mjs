@@ -49,13 +49,13 @@ assert.equal(sql.prepare('SELECT "상태" s FROM posts WHERE "번호"=?').get('N
 await admin({ action: 'postSet', no: 'NP-0001', op: 'pub' });
 // 다음 주에 적을 것은 하나만
 await admin({ action: 'postSave', id: 'GN-T-1', next: 1, title: '아이와 와도 괜찮은가요?', body: '아기 의자' });
-await admin({ action: 'postSave', id: 'GN-T-1', next: 1, title: '단체 자리는요?', body: '' });
+await admin({ action: 'postSave', id: 'GN-T-1', next: 1, title: '단체 자리는요?', body: '', ex: ['○○명까지 앉을 수 있어요', '', 7] });
 assert.equal(sql.prepare(`SELECT count(*) n FROM posts WHERE "상태"='다음'`).get().n, 1);
 pg = await page(DB, { slug: 'test-food' }); assert.equal(pg.posts.length, 1); // '다음'은 공개 안 함
 // 내 가게: 주마다 더한 것, 실제로 센 값만. 1주(1/4~)는 기본 정보 5칸 + 자랑 1 + 손님 2, 2주는 글 1편 사실 1줄, 3주는 없음
 at('2027-01-19T10:00:00');
 let st = await own({ action: 'status' });
-assert.equal(st.note.total, 9); assert.equal(st.note.posts, 1); assert.deepEqual(st.note.next, { t: '단체 자리는요?', d: '' });
+assert.equal(st.note.total, 9); assert.equal(st.note.posts, 1); assert.deepEqual(st.note.next, { t: '단체 자리는요?', d: '', ex: ['○○명까지 앉을 수 있어요', '7'] });
 assert.deepEqual(st.note.weeks.map(w => [w.w, w.n, w.total]), [[3, 0, 9], [2, 1, 9], [1, 8, 8]]);
 assert.equal(st.note.weeks[0].list.length, 0); // 더한 것이 없는 주는 없다고
 // 내리기·지우기
