@@ -52,11 +52,13 @@ export async function exposeOut(db, id) {
   const r = await db.prepare('SELECT *, (SELECT count(*) FROM exposes WHERE "접수번호" = ?1) AS n FROM exposes WHERE "접수번호" = ?1 ORDER BY seq DESC LIMIT 1').bind(id).first();
   return r && { day: r['확인일'], ai: r['AI'] === '' ? null : +r['AI'], qs: arr(r['질문']), maps: { kakao: r['카카오맵'], naver: r['네이버'], google: r['구글'], tmap: r['티맵'] }, memo: r['메모'], n: r.n };
 }
-export async function exposeAdd(db, f, { now, day, date }) {
+// 지도 칸을 보내지 않으면 지난번 값을 이어 씀. 봇이 AI 수를 비우면(검색 실패) 질문도 비워 0개로 보이지 않게 함
+export async function exposeAdd(db, f, { now, day, date, bot }) {
   if (!await db.prepare('SELECT 1 AS x FROM apply WHERE "접수번호" = ?').bind(String(f['접수번호'])).first()) return err('접수번호가 없어요');
   const ai = f['AI'] === '' || f['AI'] == null ? '' : Math.max(0, Math.min(5, +f['AI'] || 0)), st = v => STATES.includes(v) ? v : '';
-  const q = (Array.isArray(f['질문']) ? f['질문'] : []).slice(0, 5).map(x => ({ q: s(x && x.q, 80), ok: !!(x && x.ok) }));
+  const last = await db.prepare('SELECT * FROM exposes WHERE "접수번호" = ? ORDER BY seq DESC LIMIT 1').bind(String(f['접수번호'])).first() || {}, mp = k => st(f[k] === undefined ? last[k] : f[k]);
+  const q = (Array.isArray(f['질문']) && !(bot && ai === '') ? f['질문'] : []).slice(0, 5).map(x => ({ q: s(x && x.q, 80), ok: !!(x && x.ok) }));
   await db.prepare('INSERT INTO exposes ("접수번호","확인일","AI","질문","카카오맵","네이버","구글","티맵","메모","기록시각") VALUES (?,?,?,?,?,?,?,?,?,?)')
-    .bind(String(f['접수번호']), date(f['확인일']) || day(), String(ai), JSON.stringify(q), st(f['카카오맵']), st(f['네이버']), st(f['구글']), st(f['티맵']), s(f['메모'], 300), now()).run();
+    .bind(String(f['접수번호']), date(f['확인일']) || day(), String(ai), JSON.stringify(q), mp('카카오맵'), mp('네이버'), mp('구글'), mp('티맵'), s(f['메모'], 300), now()).run();
   return { ok: true };
 }

@@ -83,7 +83,7 @@ const BOT_COLS = {
   opslog: ['시각', '일', '접수번호', '내용'], // 대표가 수동으로 처리한 기록
   checks: ['번호', '접수번호', '팀', '질문', '방식', '칸', '팀할일', '상태', '기한', '답', '답시각', '반영메모'] // 사장님 확인 요청
 };
-const BOT_OK = ['list', 'taskUpdate', 'reqUpdate', 'reqStart', 'changeAdd', 'reportList', 'reportMake', 'checkAdd']; // checkAdd: 다른 팀 질문을 서비스팀이 넣기만(보내기·반영은 대표)
+const BOT_OK = ['list', 'taskUpdate', 'reqUpdate', 'reqStart', 'changeAdd', 'reportList', 'reportMake', 'checkAdd', 'exposeAdd']; // checkAdd: 다른 팀 질문을 서비스팀이 넣기만(보내기·반영은 대표) · exposeAdd: 3일마다 확인한 결과 저장(대표 2026-12-26)
 async function admin(env, key, action) {
   if (env.BOT_KEY && key === env.BOT_KEY) return BOT_OK.includes(action) ? 'bot' : false;
   if (await count(env.DB, 'adminbad') >= 20) return false;
@@ -402,7 +402,7 @@ const secured = {
     return { ok: true, code: r['번호'] };
   },
   foundSet: (db, d) => foundSet(db, d.fields || {}, now()),
-  exposeAdd: (db, d) => exposeAdd(db, d.fields || {}, { now, day, date }),
+  exposeAdd: (db, d) => exposeAdd(db, d.fields || {}, { now, day, date, bot: d.bot }),
   // 고객관리 플랜: 계획·바꿀 문장·월요일 리포트 (보내기는 카톡 복사, 자동 발송 없음)
   planSet: (db, d) => planSet(db, d, now),
   changeAdd: (db, d) => changeAdd(db, d, now),
@@ -614,7 +614,7 @@ async function botReach(db, d) {
   if (Date.now() >= START_AT || d.action === 'list') return true;
   const get = async (sql, id) => ((await db.prepare(sql).bind(String(id)).first()) || {}).x, f = d.fields || {};
   const to = f['접수번호'] === undefined ? null : String(f['접수번호']);
-  const own = { changeAdd: () => to, checkAdd: () => to, reportMake: () => d.id, taskUpdate: () => get('SELECT "접수번호" AS x FROM tasks WHERE "작업번호" = ?', d.id), reqUpdate: () => get('SELECT "접수번호" AS x FROM reqs WHERE "번호" = ?', d.id),
+  const own = { changeAdd: () => to, checkAdd: () => to, exposeAdd: () => to, reportMake: () => d.id, taskUpdate: () => get('SELECT "접수번호" AS x FROM tasks WHERE "작업번호" = ?', d.id), reqUpdate: () => get('SELECT "접수번호" AS x FROM reqs WHERE "번호" = ?', d.id),
     reqStart: () => /^N-/.test(String(d.id)) ? get('SELECT a."접수번호" AS x FROM notes n JOIN apply a ON a."휴대폰" = n."휴대폰" WHERE n."번호" = ? ORDER BY a.seq DESC LIMIT 1', d.id) : get('SELECT "접수번호" AS x FROM reqs WHERE "번호" = ?', d.id) }[d.action];
   const id = own && await own(); // reportList는 여러 가게가 섞여 있어 그날까지 막음
   return !!id && await isTest(db, id) && (to === null || await isTest(db, to));

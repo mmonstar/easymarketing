@@ -25,6 +25,19 @@ for (const t of ['pays', 'joins', 'sent']) assert.equal(L[t], undefined, '봇에
 assert.equal((await call({ action: 'update', key: 'bot-test', id: 'GN-T-1', fields: { 상태: '해지' } })).ok, false);
 assert.ok(JSON.stringify(await call({ action: 'list', key: 'admin-test' })).includes('홍길동'));
 
+// 3일마다 확인한 결과: 봇 키로 저장, 1/2 전에는 시험 가게만, 실패한 날은 빈칸
+{ const real = Date.now, ex = (id, AI) => call({ action: 'exposeAdd', key: 'bot-test', fields: { 접수번호: id, 확인일: '2026-12-29', AI, 질문: [{ q: '판교동 방앗간 추천해 줘', ok: false }], 메모: '시험' } });
+  sql.exec(`INSERT INTO meta(k,v) VALUES('teststores','GN-T-1')`);
+  sql.exec(`INSERT INTO apply("접수번호","가게이름","상태") VALUES('GN-T-8','다른가게','체험 중')`);
+  Date.now = () => Date.parse('2026-12-29T09:00:00+09:00');
+  assert.ok((await call({ action: 'exposeAdd', key: 'admin-test', fields: { 접수번호: 'GN-T-1', AI: 2, 카카오맵: '나와요', 네이버: '정보 다름' } })).ok);
+  assert.ok((await ex('GN-T-1', '')).ok); const e = sql.prepare('SELECT * FROM exposes ORDER BY seq DESC LIMIT 1').get();
+  assert.deepEqual([e['카카오맵'], e['네이버'], e['질문']], ['나와요', '정보 다름', '[]']); // 지도는 이어 쓰고, 실패한 날은 질문도 빈칸
+  assert.equal((await ex('GN-T-8', 1)).ok, false);
+  Date.now = () => Date.parse('2027-01-03T00:00:00+09:00'); assert.ok((await ex('GN-T-8', 1)).ok); Date.now = real;
+  assert.deepEqual(sql.prepare('SELECT "AI" AS a FROM exposes ORDER BY seq').all().map(r => r.a), ['2', '', '1']);
+  sql.exec(`DELETE FROM exposes; DELETE FROM apply WHERE "접수번호" = 'GN-T-8'; DELETE FROM meta WHERE k = 'teststores'`); }
+
 // 인증번호: 답변·메모에 숫자가 남지 않고, 한 번 꺼내면 사라짐
 let st = await call({ action: 'status', k: 'aaaaaaaaaaaa' });
 assert.equal(st.asks[0].kind, 'code'); assert.equal(st.planUi, false);
