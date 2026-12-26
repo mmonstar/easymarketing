@@ -61,7 +61,7 @@ export async function saysOut(db, id) {
 // 내 가게: 이번 주 수, 답을 기다리는 글, 가장 많은 말
 export async function saysMine(db, id, from) {
   const all = (await db.prepare(`SELECT * FROM says WHERE "접수번호" = ? AND "상태" <> '내림' ORDER BY seq DESC LIMIT 1000`).bind(id).all()).results, o = await saysOut(db, id);
-  return { n: o.n, week: all.filter(r => r['날짜'] >= from).length, wait: all.filter(r => r['상태'] === '확인 전').length, tags: o.tags.slice(0, 6), top: (o.tags.find(t => !BAD.has(t[0]) && t[1] >= 3) || [])[0] || '',
+  return { n: o.n, week: all.filter(r => r['상태'] === '공개' && r['날짜'] >= from).length, wait: all.filter(r => r['상태'] === '확인 전').length, tags: o.tags.slice(0, 6), top: (o.tags.find(t => !BAD.has(t[0]) && t[1] >= 3) || [])[0] || '',
     list: all.filter(r => r['상태'] === '공개' && r['글']).slice(0, 20).map(r => ({ ...row(r), reply: r['답'], rs: r['답상태'] })) };
 }
 // 사장님 답: 관리페이지에서 확인한 뒤 공개

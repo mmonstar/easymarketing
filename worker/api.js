@@ -564,6 +564,7 @@ const secured = {
     delete f['유료전환일'];
     if (f['체험시작일']) f['유료전환일'] = month1(f['체험시작일']);
     else if (f['상태'] === '유료' && !a['유료전환일']) f['유료전환일'] = day();
+    if (f['상태'] === '해지') await db.prepare('DELETE FROM says WHERE "접수번호" = ?').bind(String(d.id)).run(); // 손님 한마디는 가게가 그만둘 때까지만 둠(처리방침)
     return rowUpdate(db, 'apply', '접수번호', ['상태', '체험시작일', '유료전환일', '담당메모', '부가서비스', '사장님성함', '홈페이지디자인'], { 상태: STATES }, { id: d.id, fields: f });
   },
   taskAdd,
