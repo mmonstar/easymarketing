@@ -465,10 +465,11 @@ const secured = {
     return { ok: true, started: !!r.meta.changes };
   },
   async payAdd(db, d) {
-    const f = d.fields || {}, amt = Math.max(0, Math.round(+f['금액'] || 0));
+    // 요금은 부가세 포함(대표 2026-12-26). 합계가 오면 그것이 받을 돈이고 공급가·부가세는 그 안에서 나눔. 합계 없이 금액만 오면 예전처럼 금액=공급가
+    const f = d.fields || {}, tot = Math.max(0, Math.round(+f['합계'] || 0)), amt = tot ? Math.round(tot / 1.1) : Math.max(0, Math.round(+f['금액'] || 0)), sum = tot || Math.round(amt * 1.1);
     if (!date(f['결제예정일'])) return err('결제일 오류');
-    await insert(db, 'pays', '결제번호', 'P-', 4, { 접수번호: s(f['접수번호'], 30), 가게이름: s(f['가게이름'], 60), 결제예정일: f['결제예정일'], 금액: String(amt), 부가세: String(Math.round(amt * .1)),
-      합계: String(Math.round(amt * 1.1)), 상태: PAY_STATES.includes(f['상태']) ? f['상태'] : '예정', 입금일: date(f['입금일']), 메모: s(f['메모'], 300), 최근수정: now() });
+    await insert(db, 'pays', '결제번호', 'P-', 4, { 접수번호: s(f['접수번호'], 30), 가게이름: s(f['가게이름'], 60), 결제예정일: f['결제예정일'], 금액: String(amt), 부가세: String(sum - amt),
+      합계: String(sum), 상태: PAY_STATES.includes(f['상태']) ? f['상태'] : '예정', 입금일: date(f['입금일']), 메모: s(f['메모'], 300), 최근수정: now() });
     return { ok: true };
   },
   async sentAdd(db, d) {
