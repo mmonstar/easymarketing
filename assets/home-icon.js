@@ -22,19 +22,23 @@
   const chromeUrl = u => { const x = u.replace(/^https:\/\//, '').replace('#icon', ''); return 'intent://' + x + (x.includes('?') ? '&' : '?') + 'icon#Intent;scheme=https;package=com.android.chrome;end'; };
   const kakaoUrl = u => 'kakaotalk://web/openExternal?url=' + encodeURIComponent(u);
   const I = { menu: '<path d="M4 6h16M4 12h16M4 18h16"/>', dots: '<path d="M5 12h.01M12 12h.01M19 12h.01" stroke-width="3.4"/>', vdots: '<path d="M12 5v.01M12 12v.01M12 19v.01" stroke-width="3.4"/>', plus: '<rect x="3.5" y="3.5" width="17" height="17" rx="4"/><path d="M12 8v8M8 12h8"/>', home: '<path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/>', share: '<path d="M12 15V3M8 7l4-4 4 4M7 11H5v10h14V11h-2"/>' };
-  const pic = n => I[n] ? `<span class="hi-p"><svg viewBox="0 0 24 24" aria-hidden="true">${I[n]}</svg></span>` : `<span class="hi-p t">${n}</span>`;
+  // 그림은 '이렇게 생겼어요'만 보여 줌. 테두리나 바탕을 넣으면 단추인 줄 알고 누르심(대표 12-27 00:39)
+  const svg = n => `<svg viewBox="0 0 24 24" aria-hidden="true">${I[n]}</svg>`, pic = n => I[n] ? `<span class="hi-p">${svg(n)}</span>` : '';
   const wj = t => t.replace(/’(?=[가-힣])/g, '’\u2060'); // ‘공유’와 ‘를’이 줄에서 떨어지지 않게
   const steps = L => '<ol class="hi-s">' + L.map((x, i) => `<li><b class="hi-n">${i + 1}</b><div><b>${wj(x[0])}</b>${x[2] ? `<small>${wj(x[2])}</small>` : ''}</div>${pic(x[1])}</li>`).join('') + '</ol>';
   const STEPS = {
-    safari: [['점 세 개를 누르고 ‘공유’를 눌러요', 'dots', '화면 맨 아래에 있어요. 점 세 개가 없으면 네모에 화살표가 있는 그림을 눌러요'], ['‘홈 화면에 추가’를 눌러요', 'plus', '안 보이면 목록을 위로 밀어요'], ['오른쪽 위 ‘추가’를 눌러요', '추가', '‘웹 앱으로 열기’는 켜진 그대로 두세요']],
-    ioschrome: [['주소 옆 ‘공유’ 그림을 눌러요', 'share', '네모에 화살표가 있는 그림이에요'], ['‘홈 화면에 추가’를 눌러요', 'plus', '안 보이면 목록을 위로 밀어요'], ['‘추가’를 눌러요', '추가']],
-    samsung: [['맨 아래 줄 세 개를 눌러요', 'menu'], ['‘현재 페이지 추가’를 눌러요', 'plus'], ['‘홈 화면’을 눌러요', 'home'], ['‘추가’를 눌러요', '추가', '한 번 더 나오면 또 눌러요']],
-    chrome: [['오른쪽 위 점 세 개를 눌러요', 'vdots'], ['‘홈 화면에 추가’를 눌러요', 'plus'], ['‘설치’를 눌러요', '설치', '‘추가’라고 나오면 ‘추가’를 눌러요']],
-    out_ios: [['맨 아래 ‘공유’ 그림을 눌러요', 'share', '네모에 화살표가 있는 그림이에요'], ['목록에서 ‘Safari’를 눌러요', 'Safari']],
-    out_android: [['점 세 개를 눌러요', 'vdots', '화면 맨 아래나 맨 위에 있어요'], ['‘다른 브라우저로 열기’를 눌러요', 'share']],
+    safari: [['휴대폰 맨 아래 점 세 개를 누르고 ‘공유’를 눌러요', 'dots', '주소가 적힌 줄 옆에 있어요. 점 세 개가 없으면 네모에 화살표가 있는 그림을 눌러요'], ['‘홈 화면에 추가’를 눌러요', 'plus', '안 보이면 목록을 위로 밀어요'], ['오른쪽 위 ‘추가’를 눌러요', '', '‘웹 앱으로 열기’는 켜진 그대로 두세요']],
+    ioschrome: [['주소가 적힌 줄에서 ‘공유’ 그림을 눌러요', 'share', '네모에 화살표가 있는 그림이에요'], ['‘홈 화면에 추가’를 눌러요', 'plus', '안 보이면 목록을 위로 밀어요'], ['‘추가’를 눌러요', '']],
+    samsung: [['휴대폰 맨 아래 줄 세 개를 눌러요', 'menu', '화면 맨 아래 오른쪽에 있어요'], ['‘현재 페이지 추가’를 눌러요', 'plus'], ['‘홈 화면’을 눌러요', ''], ['‘추가’를 눌러요', '', '한 번 더 나오면 또 눌러요']],
+    chrome: [['휴대폰 오른쪽 맨 위 점 세 개를 눌러요', 'vdots', '주소가 적힌 줄 옆에 있어요'], ['‘홈 화면에 추가’를 눌러요', ''], ['‘설치’를 눌러요', '', '‘추가’라고 나오면 ‘추가’를 눌러요']],
+    out_ios: [['휴대폰 맨 아래 ‘공유’ 그림을 눌러요', 'share', '네모에 화살표가 있는 그림이에요'], ['목록에서 ‘Safari’를 눌러요', '']],
+    out_android: [['점 세 개를 눌러요', 'vdots', '휴대폰 화면 맨 아래나 맨 위에 있어요'], ['‘다른 브라우저로 열기’를 눌러요', '']],
   };
+  // 진짜 단추가 있는 쪽을 가리키는 띠: [위·아래, 왼쪽·오른쪽, 그림, 글]
+  const POINT = { safari: ['down', 'right', 'dots', '진짜 단추는 여기 아래에 있어요'], samsung: ['down', 'right', 'menu', '진짜 단추는 여기 아래에 있어요'], chrome: ['up', 'right', 'vdots', '진짜 단추는 여기 위에 있어요'] };
+  const pointFor = w => w.inapp ? null : w.os === 'ios' ? (w.br === 'safari' ? POINT.safari : null) : POINT[w.br] || null;
   const stepsFor = w => w.inapp ? STEPS['out_' + w.os] : w.os === 'ios' ? (w.br === 'safari' ? STEPS.safari : STEPS.ioschrome) : w.br === 'samsung' ? STEPS.samsung : STEPS.chrome;
-  root.GN_ICON = { OPEN, where, manifestUrl, pageUrl, chromeUrl, kakaoUrl, STEPS, stepsFor };
+  root.GN_ICON = { OPEN, where, manifestUrl, pageUrl, chromeUrl, kakaoUrl, STEPS, stepsFor, pointFor };
   if (typeof document === 'undefined') return;
 
   const W = where(navigator.userAgent, navigator.maxTouchPoints || 0);
@@ -48,7 +52,9 @@
   const css = document.createElement('style');
   css.textContent = '.hi-h{display:flex;gap:14px;align-items:center}.hi-h img{flex:none;width:72px;height:72px;border-radius:16px}.hi-h h2{margin:0;font-size:24px;line-height:1.3}.hi-later{display:block;margin:6px auto 0;min-height:48px;border:0;background:none;font-weight:700;font-size:17px;text-decoration:underline;cursor:pointer}'
     + '.hi-s{list-style:none;margin:0;padding:0}.hi-s li{display:flex;gap:12px;align-items:center;padding:14px 0;border-top:1.5px solid #eee5c9}.hi-s li:first-child{border-top:0}.hi-s li>div{flex:1}.hi-s li>div>b{display:block;font-weight:900;line-height:1.4}.hi-s small{display:block;font-size:16px;line-height:1.45;color:#444}'
-    + '.hi-n{flex:none;width:38px;height:38px;border-radius:50%;background:var(--ink);color:#fff;text-align:center;line-height:38px;font-weight:900}.hi-p{flex:none;min-width:54px;height:54px;padding:0 8px;border:2px solid var(--ink);border-radius:12px;background:var(--y);display:flex;align-items:center;justify-content:center}.hi-p svg{width:30px;height:30px;fill:none;stroke:#141414;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}.hi-p.t{font-weight:900;font-size:17px}';
+    + '.hi-n{flex:none;width:38px;height:38px;border-radius:50%;background:var(--ink);color:#fff;text-align:center;line-height:38px;font-weight:900}.hi-p{flex:none;width:40px}.hi-p svg{display:block;width:40px;height:40px;fill:none;stroke:#141414;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}'
+    + '.hi-at{position:fixed;left:0;right:0;z-index:6;background:var(--ink);color:#fff;display:flex;align-items:center;justify-content:flex-end;gap:12px;padding:12px 18px;font-weight:900;font-size:19px;line-height:1.35;text-align:right}.hi-at small{display:block;font-weight:500;font-size:16px}.hi-at.down{bottom:0}.hi-at.up{top:0}.hi-at svg{flex:none;width:44px;height:44px;fill:none;stroke:var(--y);stroke-width:3;stroke-linecap:round;stroke-linejoin:round;animation:hi-b 1s ease-in-out infinite alternate}.hi-at.up svg{rotate:180deg}@keyframes hi-b{to{transform:translateY(5px)}}.hi-at.hit{background:var(--pinkt)}@media(prefers-reduced-motion:reduce){.hi-at svg{animation:none}}'
+    + 'body.hi-on .tabs{display:none}body.hi-on.hi-up{padding-top:84px}';
   document.head.appendChild(css);
   const link = document.querySelector('link[rel=manifest]');
   const IMG = '<img src="/assets/icon/app-192.png" alt="가게나와 아이콘" width="72" height="72">';
@@ -56,11 +62,11 @@
   Object.assign(root.GN_ICON, {
     app,
     // 지금 보는 가게에 맞춰 앱 설정 주소를 바꿈
-    set(k, demo) { K = k; DEMO = demo; const u = manifestUrl(W.os, k, demo); if (link && link.getAttribute('href') !== u) link.setAttribute('href', u); },
+    set(k, demo, tab) { K = k; DEMO = demo; const P = tab === 'icon' && !app() && pointFor(W); document.body.classList.toggle('hi-on', !!P); document.body.classList.toggle('hi-up', !!P && P[0] === 'up'); const u = manifestUrl(W.os, k, demo); if (link && link.getAttribute('href') !== u) link.setAttribute('href', u); },
     // '내 가게' 첫 화면 카드. 이미 아이콘으로 열었거나, 두었거나, 나중에 한다고 하면 안 보임
     card() {
       if (!(OPEN || DEMO) || !W.os || app() || get() > new Date().toISOString()) return '';
-      return `<div class="card" id="hi-card"><div class="hi-h">${IMG}<h2>휴대폰 첫 화면에<br>내 가게 두기</h2></div><p style="margin:12px 0 14px">다음부터는 아이콘만 누르면 바로 열려요. 돈은 들지 않아요.</p><button class="btn p" type="button" data-hi="go" style="width:100%">첫 화면에 두기</button><button class="hi-later" type="button" data-hi="later">다음에 할게요</button></div>`;
+      return `<div class="card" id="hi-card"><div class="hi-h">${IMG}<h2>휴대폰 첫 화면에<br>내 가게 두기</h2></div><p style="margin:12px 0 14px">다음부터는 아이콘만 누르면 바로 열려요.</p><button class="btn p" type="button" data-hi="go" style="width:100%">첫 화면에 두기</button><button class="hi-later" type="button" data-hi="later">다음에 할게요</button></div>`;
     },
     help() { return !(OPEN || DEMO) || !W.os || app() ? '' : `<div class="card"><div class="hi-h">${IMG}<h2>휴대폰 첫 화면에<br>내 가게 두기</h2></div><button class="btn" type="button" data-hi="go" style="width:100%;margin-top:14px">두는 방법 보기</button></div>`; },
     view() {
@@ -71,9 +77,12 @@
       const list = `<div class="card">${steps(stepsFor(W))}</div>`;
       if (W.inapp) return `<div class="card"><div class="hi-h">${IMG}<h2>${W.os === 'ios' ? '사파리' : '크롬'}로 먼저<br>옮겨 갈게요</h2></div><p style="margin:12px 0 14px">${W.inapp === 'kakao' ? '카톡' : '이 앱'} 안에서는 아이콘을 만들 수 없어요.</p>${W.inapp === 'kakao' || W.os === 'android' ? '<button class="btn p" type="button" data-hi="out" style="width:100%">옮겨 가기</button>' : ''}</div><p class="sec">안 넘어가면 이렇게 해 주세요</p>${list}${back}`;
       const one = W.os === 'android' && W.br !== 'other' ? `<div class="card"><div class="hi-h">${IMG}<h2>거의 다 됐어요</h2></div><p style="margin:12px 0 14px">아래 단추를 누르고, 창이 뜨면 <b>설치</b>를 눌러 주세요.</p><button class="btn p" type="button" data-hi="install" style="width:100%">내 가게 아이콘 만들기</button></div><p class="sec" id="hi-man">창이 안 뜨면 이렇게 해 주세요</p>` : `<div class="card"><div class="hi-h">${IMG}<h2>이 순서대로<br>눌러 주세요</h2></div></div>`;
-      return done + one + list + `<button class="btn p" type="button" data-hi="done" style="width:100%">다 했어요</button>` + back;
+      const P = pointFor(W), at = P ? `<div class="hi-at ${P[0]}" id="hi-at"><div>${P[3]}<small>안 보이면 화면을 살짝 아래로 내려 보세요</small></div><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v16M5 13l7 7 7-7"/></svg></div>` : '';
+      return at + done + one + list + `<button class="btn p" type="button" data-hi="done" style="width:100%">다 했어요</button>` + back;
     },
   });
+  // 안내 그림이나 글을 누르시면 진짜 단추 쪽 띠를 눈에 띄게 함
+  document.addEventListener('click', e => { const at = e.target.closest('.hi-s') && document.getElementById('hi-at'); if (!at) return; at.classList.add('hit'); setTimeout(() => at.classList.remove('hit'), 1500); });
   document.addEventListener('click', async e => {
     const b = e.target.closest('[data-hi]'); if (!b) return; const a = b.dataset.hi;
     if (a === 'later') { put('9999'); const c = document.getElementById('hi-card'); return c && c.remove(); }

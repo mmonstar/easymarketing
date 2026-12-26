@@ -30,4 +30,7 @@ const u = G.pageUrl('https://gagenawa.co.kr', K, false); assert.equal(u, 'https:
 assert.equal(G.chromeUrl(u), 'intent://gagenawa.co.kr/me/?k=' + K + '&icon#Intent;scheme=https;package=com.android.chrome;end');
 assert.equal(G.chromeUrl('https://gagenawa.co.kr/me/#icon'), 'intent://gagenawa.co.kr/me/?icon#Intent;scheme=https;package=com.android.chrome;end');
 assert.equal(decodeURIComponent(G.kakaoUrl(u).split('url=')[1]), u);
+// 그림을 단추로 알고 누르지 않게(대표 12-27): 테두리·바탕 없음, 진짜 단추 쪽을 가리킴
+assert.doesNotMatch(fs.readFileSync(new URL('../assets/home-icon.js', import.meta.url), 'utf8').match(/\.hi-p\{[^}]*\}/)[0], /border|background/);
+assert.equal(G.pointFor({ os: 'ios', inapp: '', br: 'safari' })[0], 'down'); assert.equal(G.pointFor({ os: 'android', inapp: '', br: 'chrome' })[0], 'up'); assert.equal(G.pointFor({ os: 'ios', inapp: 'kakao', br: '' }), null);
 console.log('모두 통과');
