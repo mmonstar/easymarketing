@@ -171,6 +171,14 @@ async function cardNo(url, env) {
   return t ? new Response(null, { status: 302, headers: { Location: t.u.slice(t.u.indexOf('/store/')), 'Cache-Control': 'no-store' } }) : none;
 }
 
+// '내 가게'를 휴대폰 첫 화면 아이콘으로 앱처럼 여는 설정. 아이폰만 ?k=현황키로 부르고(assets/home-icon.js), 그때 시작 주소에 넣음
+function appManifest(url) {
+  const k = url.searchParams.get('k') || '', a = /^[0-9a-f]{12}$/.test(k) ? '?a=' + k : url.searchParams.has('demo') ? '?demo' : '';
+  const icon = (n, purpose) => ({ src: '/assets/icon/app-' + n + '.png', sizes: n.replace(/\D/g, '') + 'x' + n.replace(/\D/g, ''), type: 'image/png', purpose });
+  return new Response(JSON.stringify({ id: '/me/', name: '내 가게 · 가게나와', short_name: '내 가게', lang: 'ko', start_url: '/me/' + a, scope: '/me/', display: 'standalone', orientation: 'portrait', background_color: '#ffe14d', theme_color: '#ffe14d', icons: [icon('192', 'any'), icon('512', 'any'), icon('mask-512', 'maskable')] }),
+    { headers: { 'Content-Type': 'application/manifest+json; charset=utf-8', 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex, nofollow', 'Referrer-Policy': 'no-referrer' } });
+}
+
 export default {
   // 5분마다: 못 보낸 메일·파일을 다시 보내고 시트에 백업. 하루 한 번(밤 10시): 새로 공개한 홈페이지를 검색 사이트에 알림
   async scheduled(event, env, ctx) { if (env.BACKEND) return; await (event.cron === '0 13 * * *' ? ping(event.scheduledTime, env, ctx) : scheduled(env)); },
@@ -178,6 +186,7 @@ export default {
     const url = new URL(request.url);
     if ((OLD.includes(url.hostname) || (url.hostname === 'gagenawa.co.kr' && url.protocol === 'http:')) && /^(GET|HEAD)$/.test(request.method) && !/^\/(api|kakao|assets)(\/|$)/.test(url.pathname)) return move(url);
     if (/^(GET|HEAD)$/.test(request.method)) { const r = short(url); if (r) return r; }
+    if (url.pathname === '/me/app.webmanifest') return appManifest(url);
     if (url.pathname.startsWith('/assets/video/')) return video(request, env);
     if (env.BACKEND && url.pathname === '/sitemap.xml') return edgeSitemap(env);
     if (env.BACKEND && FAR(url.pathname)) return backend(request, env, ctx, url);

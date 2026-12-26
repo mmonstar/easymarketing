@@ -15,6 +15,11 @@
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="600">
 <meta property="og:url" content="https://gagenawa.co.kr/me/">
+<!-- 휴대폰 첫 화면 아이콘으로 앱처럼 열기: assets/home-icon.js -->
+<link rel="manifest" href="/me/app.webmanifest">
+<link rel="apple-touch-icon" href="/assets/icon/app-180.png">
+<meta name="apple-mobile-web-app-title" content="내 가게">
+<meta name="theme-color" content="#ffe14d">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Noto+Sans+KR:wght@400;500;700;900&display=swap">
 <style>
 :root{color-scheme:light;--y:#ffe14d;--bg:#fffaf0;--ink:#111;--pink:#ff2e7e;--pinkt:#c80f57;--sub:#5c5c5c;--soft:#fff3b8;--ok:#13795b}
@@ -157,6 +162,7 @@ ol.tdo{margin:6px 0 10px;padding-left:24px}ol.tdo li{margin:4px 0}.say{backgroun
 <script src="../assets/tips.js?v=1226"></script>
 <script src="../assets/season.js?v=1226"></script>
 <script src="../assets/gn-api.js?v=1224b"></script>
+<script src="../assets/home-icon.js?v=1227"></script>
 <script>
 // 쇼츠 대신 올리기 동의: 처리방침 안내 8일 뒤 0시 10분부터 받음. 빈 값이면 아직 안 받고 영상만 보내 드림
 const SHORTS_CONSENT_FROM='2027-01-03T00:10:00+09:00';const SHORTS_CONSENT_VER='v1';
@@ -180,8 +186,11 @@ const q=new URLSearchParams(location.search).get('k')||'';
 const NEW=new URLSearchParams(location.search).has('new');
 // 카톡 링크 /me/?k=…&ask=작업번호: 주소 정리 전에 기억해 두고 로그인 뒤에도 그 할 일을 펼침
 const ASKQ=new URLSearchParams(location.search).get('ask');if(ASKQ)try{sessionStorage.setItem('gn_ask',ASKQ)}catch(e){}
-let k=DEMO?'demo':(q||GN.myKey());
-if(q&&!DEMO){GN.saveKey(q);history.replaceState(null,'',location.pathname+location.hash)}
+// 아이폰 첫 화면 아이콘의 시작 주소(?a=현황키). 이 앱에 저장된 가게가 있으면 그것이 먼저고, '나가기'를 누른 뒤에는 쓰지 않음
+const QS=new URLSearchParams(location.search),appKey=/^[0-9a-f]{12}$/.test(QS.get('a')||'')&&!appOut()?QS.get('a'):'';
+function appOut(){try{return localStorage.getItem('gn_out')==='1'}catch(e){return false}}
+let k=DEMO?'demo':(q||GN.myKey()||appKey);
+if(!DEMO&&(q||QS.has('a')||QS.has('icon'))){if(k)GN.saveKey(k);history.replaceState(null,'',location.pathname+(QS.has('icon')?'#icon':location.hash))}
 function msg(h){app.innerHTML='<div class="card">'+h+'</div>'}
 if(!DEMO&&!GN.live())return msg('<h2>준비 중이에요</h2><p class="muted">곧 열려요.</p>');
 // 내 가게 로그인 (2026-12-24): 이 휴대폰에 저장된 링크가 없으면 휴대폰 번호 + 비밀번호 4자리
@@ -263,8 +272,8 @@ function demo0(t){const s=addD(t,-4);return {ok:true,접수번호:'GN-1219-003',
  ...demoPlan(t,s),
  expose:/new/.test(location.search)?null:{day:addD(t,-1),ai:2,qs:[{q:'판교 반찬가게 추천',ok:true},{q:'판교동 두부조림 파는 곳',ok:true},{q:'판교 집반찬 배달',ok:false},{q:'분당 반찬가게 영업시간',ok:false},{q:'판교 반찬 맛집',ok:false}],maps:{kakao:'나와요',naver:'정보 다름',google:'나와요',tmap:'안 나와요'},n:2}}}
 
-const TABS=[['home','내 가게'],['report','리포트'],['req','요청'],['guide','도움말']],VIEWS=['home','report','req','guide','card','map','more','pay','plan','tips','tip','today'];
-let R=null,tab=(location.hash||'#home').slice(1);if(VIEWS.indexOf(tab)<0)tab='home';
+const TABS=[['home','내 가게'],['report','리포트'],['req','요청'],['guide','도움말']],VIEWS=['home','report','req','guide','card','map','more','pay','plan','tips','tip','today','icon'];
+let R=null,tab=QS.has('icon')?'icon':(location.hash||'#home').slice(1);if(VIEWS.indexOf(tab)<0)tab='home';
 async function load(){
  let r;
  try{r=DEMO?demo():await GN.status(k)}catch(e){return msg('<h2>잠깐 연결이 안 돼요</h2><p>잠시 뒤 다시 열어 주세요.</p><div class="row"><button class="btn" type="button" id="again">다시 불러오기</button></div>'),$('again').onclick=load}
@@ -560,6 +569,7 @@ function vHome(r){const c=r.card,last=(r.reports||[]).slice(-1)[0],up=upApplied(
   :`<div class="todo now"><span class="n">1</span><h3>맛집 AI노트 등록</h3><p>지금 해 주세요 · 1분이면 돼요</p><button class="btn p" type="button" data-go="card" style="width:100%;margin-top:10px">맛집 AI노트 등록하기</button></div>`;
  return `<div class="card" style="margin-bottom:0"><div class="store">${esc(r.가게이름)}</div><div class="muted">${esc(r.동네)}${(c&&c.cat||r.업종)?' · '+esc(c&&c.cat||r.업종):''}</div><p style="margin:8px 0 0;font-weight:700">${esc(planLine(r)||trialLine(r))}</p></div>
  ${checkHome(r)}
+ ${GN_ICON.card()}
  ${planHome(r)}
  ${seasonHome(r)}
  ${todayHome(r)}
@@ -591,7 +601,7 @@ function addons(r){const up=upApplied(r),shorts=(r.notes||[]).some(n=>/^\[쇼츠
 function pinCard(r){return `<div class="card"><h2>다른 휴대폰에서도 내 가게 보기</h2>${WAYS&&WAYS.kakao&&r.kakao===false?'<button class="btn kk" type="button" id="p-kk" style="width:100%;margin:4px 0 12px">카카오로 연결하기</button>':''}
  ${r.pin===false?`<p class="muted" style="margin:0 0 6px">비밀번호 숫자 4자리를 정해 두면, 다른 휴대폰이나 컴퓨터에서 휴대폰 번호와 비밀번호로 들어올 수 있어요.</p>
  <form id="pf" novalidate><input class="in" id="p-pin" type="password" inputmode="numeric" maxlength="4" autocomplete="new-password" placeholder="숫자 4자리" style="letter-spacing:.4em"><p class="err" id="p-err" role="alert"></p><button class="btn p" type="submit" style="width:100%;margin-top:6px">비밀번호 정하기</button></form>`:''}</div>`}
-function bindHome(){const lo=$('logout');lo&&(lo.onclick=()=>{GN.forget();location.href='/'});
+function bindHome(){const lo=$('logout');lo&&(lo.onclick=()=>{GN.forget();if(GN_ICON.app()){try{localStorage.setItem('gn_out','1')}catch(e){}location.href='/me/'}else location.href='/'});
  const kk=$('p-kk');kk&&(kk.onclick=()=>kakaoGo(k));
  const f=$('pf');f&&f.addEventListener('submit',async e=>{e.preventDefault();const pin=$('p-pin').value.trim(),b=f.querySelector('button');
   if(!/^\d{4}$/.test(pin))return $('p-err').textContent='숫자 4자리로 정해 주세요';
@@ -864,17 +874,18 @@ const GUIDE=[
  {id:'pay',i:'💳',t:'요금·그만두기',s:[['g-pay-1v.jpg','‘요금’에서 월 요금과 결제일을 볼 수 있어요. 무료 한 달 동안은 돈이 나가지 않아요.'],['g-pay-2.jpg','그만두실 땐 ‘요청·사진’에 “그만”이라고 보내 주세요. 약정은 없어요.']]}];
 let gsel='join';
 function vGuide(){const g=GUIDE.find(x=>x.id===gsel)||GUIDE[0];
- return `<div class="card"><h2>쓰는 법</h2><p class="muted" style="margin:0">궁금한 것을 누르면 그림으로 보여 드려요.</p>
+ return GN_ICON.help()+`<div class="card"><h2>쓰는 법</h2><p class="muted" style="margin:0">궁금한 것을 누르면 그림으로 보여 드려요.</p>
  <div class="gt" role="group" aria-label="쓰는 법 주제">${GUIDE.map(x=>`<button type="button" data-g="${x.id}" aria-pressed="${x.id===g.id}"><i aria-hidden="true">${x.i}</i>${x.t}</button>`).join('')}</div></div>
  <div class="card"><h2>${g.i} ${g.t}</h2><div class="gs">${g.s.map((x,i)=>`<figure><img src="${IMG+x[0]}" alt="${esc(x[1])}" loading="lazy"><figcaption><b>${i+1}</b><span>${esc(x[1])}</span></figcaption></figure>`).join('')}</div>
  <p class="muted" style="margin:0">그래도 어려우시면 ‘요청·사진’에 “전화 주세요”라고 남겨 주세요. 저희가 전화로 도와드려요.</p></div>`}
 const help=id=>`<button type="button" class="help" data-help="${id}">❓ 이 화면 쓰는 법 보기</button>`;
-function draw(){const r=R;if(VIEWS.indexOf(tab)<0)tab='home';
+GN_ICON.goto=t=>{tab=t;history.replaceState(null,'',location.pathname+(DEMO?location.search:'')+'#'+t);draw();scrollTo({top:0})};
+function draw(){const r=R;GN_ICON.set(k,DEMO);if(VIEWS.indexOf(tab)<0)tab='home';
  if(!r.가입){$('tabs').innerHTML='';app.innerHTML=vJoin(r)+'<p class="foot">이 페이지 주소는 사장님만 아는 링크예요. 다른 사람에게 보내지 마세요.<br><a href="/privacy/" target="_blank" rel="noopener">개인정보처리방침</a></p>';return bindJoin()}
  const open=(r.reqs||[]).filter(x=>x.상태!=='완료').length+(r.notes||[]).filter(x=>!noteDone(x)).length;
- const cur={card:'home',map:'home',more:'home',pay:'guide',plan:'home',tips:'home',tip:'home',today:'home'}[tab]||tab;
+ const cur={card:'home',map:'home',more:'home',pay:'guide',plan:'home',tips:'home',tip:'home',today:'home',icon:'home'}[tab]||tab;
  $('tabs').innerHTML='<div class="w" role="tablist">'+TABS.map(t=>`<button type="button" role="tab" aria-selected="${cur===t[0]}" data-go="${t[0]}">${t[1]}${t[0]==='req'&&open?'<b>'+open+'</b>':''}</button>`).join('')+'</div>';
- app.innerHTML=({home:vHome,report:vReport,req:vReq,map:vMap,pay:vPay,guide:vGuide,card:vCard,more:vMore,plan:vPlan,tips:vTips,tip:vTip,today:vToday})[tab](r)+KCARD+fab(r)+ideaSheet()+'<p class="foot">카톡으로 받은 내 가게 링크는 사장님만 쓰세요. 다른 사람에게 보내지 마세요. 전화번호는 이 화면에 나오지 않아요.<br><a href="/privacy/" target="_blank" rel="noopener">개인정보처리방침</a></p>';
+ app.innerHTML=({home:vHome,report:vReport,req:vReq,map:vMap,pay:vPay,guide:vGuide,card:vCard,more:vMore,plan:vPlan,tips:vTips,tip:vTip,today:vToday,icon:GN_ICON.view})[tab](r)+KCARD+(tab==='icon'?'':fab(r))+ideaSheet()+'<p class="foot">카톡으로 받은 내 가게 링크는 사장님만 쓰세요. 다른 사람에게 보내지 마세요. 전화번호는 이 화면에 나오지 않아요.<br><a href="/privacy/" target="_blank" rel="noopener">개인정보처리방침</a></p>';
  bindPlan();bindFab();bindIdea();if(tab==='home')bindHome();if(tab==='req'){bindForm();bindFix()}if(tab==='card')bindCard();if(tab==='more')bindMore();if(tab==='today')bindToday();
 }
 function bindJoin(){const all=$('jall'),T=[...document.querySelectorAll('.jt')];
