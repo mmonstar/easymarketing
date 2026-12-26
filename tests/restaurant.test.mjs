@@ -38,12 +38,12 @@ assert.equal((await admin({ action: 'list' })).mats.length, 1); // 관리페이�
 // 2 손님 화면: 채운 칸만, 검색용 표시는 식당이면 Restaurant와 메뉴
 const c = (await own({ action: 'cardGet' })).card, o = fromApply({ 가게이름: '시험식당', 동네: '운중동', 업종: '식당' }, null, null, c);
 let html = await storePage(o, 'card', true, 'https://gagenawa.co.kr/store/x').text();
-assert.match(html, /이런 손님께 좋아요/); assert.match(html, /우리 집 자랑/); assert.match(html, /메뉴 이야기/); assert.match(html, /10,000원/);
+assert.match(html, /이런 손님께 좋아요/); assert.match(html, /우리 집 자랑/); assert.match(html, /고기 김치찌개 이야기/); assert.match(html, /사장님이 알려 준 내용을 가게나와가 정리해요. 손님 후기가 아니에요./); assert.match(html, /지금까지 글 3개/); assert.match(html, /10,000원/);
 const ld = JSON.parse(html.match(/<script type="application\/ld\+json">(.*?)<\/script>/)[1].replace(/\\u003c/g, '<'))['@graph'][0];
 assert.equal(ld['@type'], 'Restaurant'); assert.equal(ld.hasMenu.hasMenuSection.hasMenuItem[0].name, '고기 김치찌개'); assert.equal(ld.hasMenu.hasMenuSection.hasMenuItem[0].description, '단골이 많이 시켜요');
 assert.equal(ld.makesOffer, undefined); assert.match(ld.description, /고기가 많아요: 한 그릇에 200g/); assert.equal(ld.keywords, '점심 혼밥');
 html = await storePage(fromApply({ 가게이름: '빈칸식당', 업종: '식당' }, null, null, { cat: '식당' }), 'card', true, 'x').text();
-assert.doesNotMatch(html, /이런 손님께 좋아요|우리 집 자랑|메뉴 이야기/); // 빈 칸은 그리지 않음
+assert.doesNotMatch(html, /이런 손님께 좋아요|우리 집 자랑| 이야기</); // 빈 칸은 그리지 않음
 assert.deepEqual(['식당', '분식', '카페·빵·디저트', '반찬·김치', '떡볶이', '장어구이', '미용실'].map(ldType), ['Restaurant', 'Restaurant', 'CafeOrCoffeeShop', 'LocalBusiness', 'Restaurant', 'Restaurant', 'LocalBusiness']);
 html = await storePage({ n: '시험반찬', cat: '반찬·김치', it: [['두부조림', '', '6,000원']] }, 'card', true, 'x').text();
 assert.match(html, /"@type":"LocalBusiness"/); assert.match(html, /makesOffer/); // 반찬가게는 그대로

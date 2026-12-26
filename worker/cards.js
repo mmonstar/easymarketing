@@ -14,7 +14,7 @@ const obj = v => { try { const x = JSON.parse(v || '{}'); return x && typeof x =
 export async function matOut(db, id) {
   const m = await db.prepare('SELECT * FROM mats WHERE "접수번호" = ?').bind(id).first();
   const st = m ? obj(m['메뉴이야기']) : {};
-  return { pride: m ? arr(m['자랑']).filter(x => x && x.t) : [], guests: m ? arr(m['손님']).filter(Boolean) : [], story: st.n && st.d ? { n: st.n, d: st.d } : null };
+  return { pride: m ? arr(m['자랑']).filter(x => x && x.t) : [], guests: m ? arr(m['손님']).filter(Boolean) : [], story: st.n && st.d ? { n: st.n, d: st.d } : null, matAt: m ? String(m['최근수정'] || '').slice(0, 10) : '' };
 }
 const matIn = f => ({
   pride: (Array.isArray(f.pride) ? f.pride : []).map(x => ({ t: s(x && x.t, 30), d: s(x && x.d, 80) })).filter(x => x.t).slice(0, 3),

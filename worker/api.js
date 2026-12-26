@@ -10,6 +10,7 @@ import { gas, later, flush, backup, importAll, compare } from './files.js';
 import { login, pinSet, pinPut, loginWays, kakaoLogin, smsSend, smsCheck, loginOf } from './login.js';
 import { foundOut, foundOk, foundSet, foundFromKakao } from './found.js';
 import { card, cardOut, exposeOut, exposeAdd, ladderOut } from './cards.js';
+import { postsOut, noteWeeks, postSave, postSet, matPosts, baseFacts } from './posts.js';
 import { mapGet, mapSave, mapUpdate, mapAsks, upGet, up, upOf } from './maps.js';
 import { firstMonday, planOut, consentOut, changesOut, weeklyOut, consent, changeAnswer, planSet, changeAdd, changeUpdate, reportMake, reportSave, reportSend, reportList } from './plan.js';
 const STATES = ['새 신청', '연락 완료', '체험 중', '유료', '보류', '해지'];
@@ -20,6 +21,8 @@ const REQ_STATES = ['새 요청', '답변 대기', '처리 중', '완료']; // �
 const LINK = '링크가 맞지 않아요. 카톡으로 받은 링크를 다시 눌러 주세요';
 const kst = (t = Date.now()) => new Date(t + 9 * 36e5).toISOString();
 const now = () => kst().slice(0, 16).replace('T', ' ');
+// 내 가게의 노트 주별 수: 기본 정보 칸 + 이미 채운 칸(자랑·손님·메뉴 이야기) + 올린 글. 실제로 센 값만
+async function noteOf(db, id, start) { const c = await cardOut(db, id); return noteWeeks(db, id, start, c ? baseFacts(c) : null, c ? matPosts(c) : []); }
 // 오픈 요청 번호 받기 시작: 처리방침 안내를 올린 날에서 8일 뒤 0시 10분(플랜 스레드). 안내가 실제 화면에 보인 뒤에 정함.
 // 정하기 전에는 번호를 받지 않음. meta open_phone_from('YYYY-MM-DD HH:MM')으로 정하고, check/index.html의 OPEN_PHONE_FROM도 같은 때로
 export const OPEN_PHONE_FROM = '2027-01-03 00:10'; // 방침 안내 ③ 12-26 18:51 화면 확인(플랜 스레드)
@@ -229,7 +232,7 @@ const open = {
       homepage: ((tasks.filter(t => (t['종류'] === CARD || /홈페이지/.test(t['종류'])) && /^https:\/\//.test(t['결과물링크'])).pop() || {})['결과물링크'] || '').replace(/^https:\/\/(gagenawa\.oposs\.workers\.dev|gagenawa\.pages\.dev|www\.gagenawa\.co\.kr)(?=\/)/, 'https://gagenawa.co.kr'),
       reqs: reqs.map(r => pick(r, ['번호', '받은시각', '경로', '내용', '상태', '처리메모'])), pays: pays.map(r => pick(r, ['결제예정일', '합계', '상태'])),
       upgrade: { need: all.some(r => /내 도메인|업그레이드/.test(r['부가서비스'])) || tasks.some(t => t['종류'] === '홈페이지 업그레이드'), sentAt: u ? u['보낸시각'] : '' },
-      card: await cardOut(db, id), found: await foundOut(db, id), expose: await exposeOut(db, id), ladder: await ladderOut(db, id, day(-13)),
+      card: await cardOut(db, id), found: await foundOut(db, id), expose: await exposeOut(db, id), ladder: await ladderOut(db, id, day(-13)), note: await noteOf(db, id, a['체험시작일'] || String(a['접수시각'] || '').slice(0, 10)),
       asks: asksOf(tasks, reqs, pui ? await planOut(db, a, day()) : null, await mapAsks(db, id)), planUi: pui, test: await isTest(db, a['접수번호']), checks: await checksOut(db, id),
       tips: rows(await db.prepare('SELECT "번호" FROM tips WHERE "접수번호" = ? ORDER BY "번호"').bind(id).all()).map(t => +t['번호']),
       line: await todayOut(db, id, false),
@@ -439,6 +442,9 @@ async function opsLog(db, env, job, store, text) {
   await wakeClaude(env, { 일: AUTO_JOBS[job] || job, 접수번호: store || '', 내용: text || '' }, '가게나와 관리페이지 수동 처리');
 }
 const secured = {
+  // 맛집 AI노트 글(대표 12-26 18:49): 초안 저장, 올리기·내리기·지우기, 다음 주에 적을 것
+  async postSave(db, d) { return postSave(db, d, now()); },
+  async postSet(db, d) { return postSet(db, d, now()); },
   // 그 업종을 열고 안내를 마쳤으면 그 업종 요청을 모두 지움(처리방침 '안내를 마칠 때까지')
   async opensClear(db, d) {
     const cat = s(d.cat, 40); if (!cat) return err('업종을 골라 주세요');
@@ -521,7 +527,7 @@ const secured = {
   },
   async list(db, d, env) {
     // Claude 예약 작업(봇 키)에는 필요한 칸만: 성함·휴대폰·현황키·결제·가입 동의·보낸 카톡·카카오 구분값은 주지 않음 (처리방침 약속)
-    const T = d.bot ? BOT_COLS : { apply: '*', notes: '*', tasks: '*', pays: '*', sent: '*', reqs: '*', ups: '*', joins: '*', cards: '*', exposes: '*', consents: '*', plans: '*', reports: '*', changes: '*', checks: '*', todays: '*', mats: '*', opens: '*' };
+    const T = d.bot ? BOT_COLS : { apply: '*', notes: '*', tasks: '*', pays: '*', sent: '*', reqs: '*', ups: '*', joins: '*', cards: '*', exposes: '*', consents: '*', plans: '*', reports: '*', changes: '*', checks: '*', todays: '*', mats: '*', opens: '*', posts: '*' };
     // 처리방침에 알린 날(START_AT) 전에는 Claude 열쇠로 시험 가게(meta teststores) 것만 보임
     const T1 = `"접수번호" <> '' AND instr(',' || replace(COALESCE((SELECT v FROM meta WHERE k = 'teststores'), ''), ' ', '') || ',', ',' || "접수번호" || ',') > 0`;
     const W = t => !d.bot || Date.now() >= START_AT ? '' : t === 'notes' ? ` WHERE "휴대폰" IN (SELECT "휴대폰" FROM apply WHERE ${T1})` : ` WHERE ${T1}`;

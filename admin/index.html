@@ -249,11 +249,11 @@ async function call(body){
  return r.json();
 }
 async function load(quiet){
- if(DEMO){if(!quiet){D=demoData();D.opens=[['나와꽃집','꽃·식물','운중동'],['햇살미용실','미용실','판교동'],['골목꽃방','꽃·식물','백현동'],['바른세무','그 밖의 가게','정자동'],['동네네일','미용실','서현동'],['정든꽃집','꽃·식물','삼평동']].map((x,i)=>({seq:i+1,받은시각:today()+' 1'+i+':0'+i,가게이름:x[0],업종:x[1],동네:x[2],휴대폰:'0100000001'+i,바라는점:i===0?'예약 손님이 늘었으면 해요':'',상태:'기다림'}));D.auto={sheet:true,backupAt:today()+' 11:40',backupBehind:false,mailWait:0,ai:false,aiManual:false,aiKeys:false,aiFrom:'1월 2일 0시 10분',alim:[],alimKeys:false,alimSwitch:false,log:[{시각:today()+' 11:20',일:'시트 백업',접수번호:'',내용:'지금 하기를 눌렀어요'}]};{const A0=D.apply[0].접수번호;D.reqs.unshift({번호:'R-0900',받은시각:today()+' 10:12',접수번호:D.apply[0].접수번호,가게이름:D.apply[0].가게이름,경로:'개선 요청',내용:'[이런 기능이 있으면] 리포트 글씨가 더 컸으면 좋겠어요',상태:'새 요청',처리메모:'',최근수정:''});D.checks=[{번호:'CQ-0001',접수번호:A0,팀:'지도등록',질문:'전화번호가 어느 것이 맞나요?',방식:'pick',칸:'tel',팀할일:'지도등록',상태:'팀에 넘김',답:'031-000-1111',반영메모:'카드 전화에 넣음 (자동)',답시각:today()+' 10:12'},{번호:'CQ-0002',접수번호:A0,팀:'홈페이지 업그레이드',질문:'일요일에 쉬시나요?',방식:'yesno',칸:'closed',팀할일:'',상태:'반영함',답:'맞아요',반영메모:'맞다고 하셔서 그대로 둠'},{번호:'CQ-0003',접수번호:A0,팀:'서비스 홍보',질문:'대표 사진으로 쓸 사진을 보내 주세요',방식:'photo',칸:'',팀할일:'',상태:'답 옴',답:'사진 1장',답사진:'Lx0',답시각:today()+' 10:13'},{번호:'CQ-0004',접수번호:A0,팀:'가게나와',질문:'주차는 어디에 하면 되나요?',방식:'text',칸:'parking',팀할일:'',상태:'모아 둠',기한:addD(today(),3)}]}D.alimBad=[{키:'weekly:GN-1224-011:RP-0001',접수번호:D.apply[0].접수번호,가게이름:D.apply[0].가게이름,종류:'주간 결과',상태:'도착 못 함',시각:today()+' 10:02',결과:'G1 · 카카오톡 미사용자'}]}return draw()}
+ if(DEMO){if(!quiet){D=demoData();{const i=(D.apply.find(a=>a.상태==='체험 중')||D.apply[0]||{}).접수번호;D.posts=[{번호:'NP-0001',접수번호:i,날짜:addD(today(),-14),제목:'김치찌개에 들어가는 재료',본문:'한 그릇에 돼지고기 200g이 들어가요.',사실:'[["돼지고기","한 그릇 200g"],["김치","직접 담금"]]',사진:'',상태:'올림'},{번호:'NP-0002',접수번호:i,날짜:addD(today(),-7),제목:'혼자 점심 먹기에 어떤가요?',본문:'1인분도 주문할 수 있어요.',사실:'[["1인분","주문 가능"]]',사진:'',상태:'올림'},{번호:'NP-0003',접수번호:i,날짜:today(),제목:'단체 자리와 포장 안내',본문:'10명까지 한자리에 앉을 수 있어요.',사실:'[["10명 자리","하루 전에 전화"]]',사진:'',상태:'초안'},{번호:'NX-'+i,접수번호:i,날짜:today(),제목:'아이와 와도 괜찮은가요?',본문:'아기 의자가 있는지 알려 주세요.',상태:'다음'}]}D.opens=[['나와꽃집','꽃·식물','운중동'],['햇살미용실','미용실','판교동'],['골목꽃방','꽃·식물','백현동'],['바른세무','그 밖의 가게','정자동'],['동네네일','미용실','서현동'],['정든꽃집','꽃·식물','삼평동']].map((x,i)=>({seq:i+1,받은시각:today()+' 1'+i+':0'+i,가게이름:x[0],업종:x[1],동네:x[2],휴대폰:'0100000001'+i,바라는점:i===0?'예약 손님이 늘었으면 해요':'',상태:'기다림'}));D.auto={sheet:true,backupAt:today()+' 11:40',backupBehind:false,mailWait:0,ai:false,aiManual:false,aiKeys:false,aiFrom:'1월 2일 0시 10분',alim:[],alimKeys:false,alimSwitch:false,log:[{시각:today()+' 11:20',일:'시트 백업',접수번호:'',내용:'지금 하기를 눌렀어요'}]};{const A0=D.apply[0].접수번호;D.reqs.unshift({번호:'R-0900',받은시각:today()+' 10:12',접수번호:D.apply[0].접수번호,가게이름:D.apply[0].가게이름,경로:'개선 요청',내용:'[이런 기능이 있으면] 리포트 글씨가 더 컸으면 좋겠어요',상태:'새 요청',처리메모:'',최근수정:''});D.checks=[{번호:'CQ-0001',접수번호:A0,팀:'지도등록',질문:'전화번호가 어느 것이 맞나요?',방식:'pick',칸:'tel',팀할일:'지도등록',상태:'팀에 넘김',답:'031-000-1111',반영메모:'카드 전화에 넣음 (자동)',답시각:today()+' 10:12'},{번호:'CQ-0002',접수번호:A0,팀:'홈페이지 업그레이드',질문:'일요일에 쉬시나요?',방식:'yesno',칸:'closed',팀할일:'',상태:'반영함',답:'맞아요',반영메모:'맞다고 하셔서 그대로 둠'},{번호:'CQ-0003',접수번호:A0,팀:'서비스 홍보',질문:'대표 사진으로 쓸 사진을 보내 주세요',방식:'photo',칸:'',팀할일:'',상태:'답 옴',답:'사진 1장',답사진:'Lx0',답시각:today()+' 10:13'},{번호:'CQ-0004',접수번호:A0,팀:'가게나와',질문:'주차는 어디에 하면 되나요?',방식:'text',칸:'parking',팀할일:'',상태:'모아 둠',기한:addD(today(),3)}]}D.alimBad=[{키:'weekly:GN-1224-011:RP-0001',접수번호:D.apply[0].접수번호,가게이름:D.apply[0].가게이름,종류:'주간 결과',상태:'도착 못 함',시각:today()+' 10:02',결과:'G1 · 카카오톡 미사용자'}]}return draw()}
  if(quiet&&pend)return;
  if(quiet&&/INPUT|TEXTAREA|SELECT/.test((document.activeElement||{}).tagName||'')){clearTimeout(syncT);syncT=setTimeout(()=>load(true),4000);return}
  $('refresh').disabled=true;
- try{const r=await call({action:'list'});if(!r.ok)throw new Error(r.error);D={checks:r.checks||[],auto:r.auto||null,photoWait:r.photoWait||null,alimBad:r.alimBad||[],apply:r.apply||[],notes:r.notes||[],tasks:r.tasks||[],pays:r.pays||[],sent:r.sent||[],reqs:r.reqs||[],ups:r.ups||[],joins:r.joins||[],cards:r.cards||[],mats:r.mats||[],opens:r.opens||[],exposes:r.exposes||[]};draw()}
+ try{const r=await call({action:'list'});if(!r.ok)throw new Error(r.error);D={checks:r.checks||[],auto:r.auto||null,photoWait:r.photoWait||null,alimBad:r.alimBad||[],apply:r.apply||[],notes:r.notes||[],tasks:r.tasks||[],pays:r.pays||[],sent:r.sent||[],reqs:r.reqs||[],ups:r.ups||[],joins:r.joins||[],cards:r.cards||[],mats:r.mats||[],posts:r.posts||[],opens:r.opens||[],exposes:r.exposes||[]};draw()}
  catch(e){if(quiet){fails.push('새로 불러오기: '+e.message);sbar()}else toast('불러오지 못했어요: '+e.message)}
  $('refresh').disabled=false;
 }
@@ -541,6 +541,24 @@ function cardBox(a){const c=cardOf(a.접수번호),ex=exOf(a.접수번호);let i
  ${[['카카오맵','exk'],['네이버','exn'],['구글','exg'],['티맵','ext']].map(m=>`<label class="small">${m[0]} <select id="${m[1]}">${EXS.map(v=>`<option ${ex&&ex[m[0]]===v?'selected':''}>${v}</option>`).join('')}</select></label>`).join('')}
  <input id="exm" placeholder="메모 (고객에게 보여요, 선택)" style="flex:1;min-width:160px"><button class="btn a" type="button" id="exadd">결과 기록</button></div>
  <div class="small">주간 리포트에 적은 질문 결과가 있으면 함께 저장돼요. 기록하면 고객 '내 가게' 화면에 바로 보이고, 아래 카톡 문구에 '점검 결과'가 생겨요.</div>`}
+// 맛집 AI노트 글(대표 12-26 18:49): 날짜별 정보 글. 초안을 쓰고 사장님께 맞는지 여쭌 뒤 '올리기'. 올린 글만 공개 노트와 '내 가게'에 보임
+let PE=null; // 고치는 중인 글
+function postBox(a){
+ const P=(D.posts||[]).filter(x=>x.접수번호===a.접수번호),L=P.filter(x=>x.상태!=='다음').sort((x,z)=>x.날짜<z.날짜?1:-1),nx=P.find(x=>x.상태==='다음'),e=PE&&PE.접수번호===a.접수번호?PE:null;
+ const fx=x=>{try{return JSON.parse(x.사실||'[]')}catch(_){return []}};
+ return `<h4>AI노트 글 · 올림 ${L.filter(x=>x.상태==='올림').length} · 초안 ${L.filter(x=>x.상태==='초안').length}</h4>
+ <p class="small">사장님이 확인한 사실만 올려요. 초안을 쓰고 카톡으로 맞는지 여쭌 뒤 ‘올리기’를 눌러 주세요. 올린 글은 공개 노트(최근 것 먼저)와 사장님 ‘내 가게’의 주별 수에 들어가요. 올린 글을 고치면 다시 초안이 돼요.</p>
+ ${L.length?`<table><tbody>${L.map(x=>`<tr><td>${esc(x.날짜)}</td><td><b>${esc(x.제목)}</b><div class="small">${esc(x.본문).slice(0,60)}${fx(x).length?' · 사실 '+fx(x).length+'줄':''}</div></td><td>${x.상태==='올림'?'<span class="demo" style="background:#c8f7c5">올림</span>':'<span class="demo">초안</span>'}</td><td style="white-space:nowrap"><button class="btn" type="button" data-pedit="${esc(x.번호)}">고치기</button> ${x.상태==='올림'?`<button class="btn" type="button" data-pset="${esc(x.번호)}|off">내리기</button>`:`<button class="btn a" type="button" data-pset="${esc(x.번호)}|pub">올리기</button>`} <button class="btn" type="button" data-pset="${esc(x.번호)}|del">지우기</button></td></tr>`).join('')}</tbody></table>`:'<p class="small">아직 글이 없어요.</p>'}
+ <div class="cost" style="flex-direction:column;align-items:stretch;gap:6px">
+  <div style="display:flex;gap:6px"><input type="date" id="pndate" value="${esc(e?e.날짜:today())}" aria-label="적은 날"><input id="pntitle" value="${esc(e?e.제목:'')}" placeholder="제목 (예: 단체 자리와 포장 안내)" style="flex:1" maxlength="60"></div>
+  <textarea id="pnbody" rows="3" maxlength="600" placeholder="짧은 본문. 사장님이 알려 준 사실만 적어요">${esc(e?e.본문:'')}</textarea>
+  <textarea id="pnfacts" rows="3" placeholder="사실 표, 한 줄에 하나 (이름: 값)&#10;10명 자리: 하루 전에 전화&#10;포장: 모든 메뉴 가능">${esc(e?fx(e).map(f=>f[0]+': '+f[1]).join('\n'):'')}</textarea>
+  <input id="pnphoto" value="${esc(e?e.사진:'')}" placeholder="사진 주소 (선택, 맛집 AI노트에 올린 사진 주소만)">
+  <div><button class="btn p" type="button" id="pnsave">${e?'고친 내용 초안으로 저장':'초안 저장'}</button>${e?' <button class="btn" type="button" id="pncancel">고치기 그만</button>':''}</div>
+ </div>
+ <h4>다음 주에 적을 것 <span class="small">(사장님 ‘내 가게’에 하나 보여요)</span></h4>
+ <div class="cost"><input id="pxt" value="${esc(nx?nx.제목:'')}" placeholder="물을 말 (예: 아이와 와도 괜찮은가요?)" style="flex:1" maxlength="60"><input id="pxd" value="${esc(nx?nx.본문:'')}" placeholder="설명 (예: 아기 의자가 있는지 알려 주세요)" style="flex:1" maxlength="200"><button class="btn" type="button" id="pxsave">저장</button></div>`;
+}
 function tmpl(a){
  const n=a.가게이름,end=a.유료전환일||'(전환일)',tot=won(monthly(a))+'원',me=a.현황키&&window.GN?'\n\n▼ 내 가게 보기 (사장님 전용 링크)\n'+GN.meUrl(a.현황키):''; // 주소는 맨 아래, 한 줄 띄우고 주소만 한 줄 (대표 12-25: 눌러지기 쉽게)
  const T={
@@ -599,6 +617,7 @@ function panel(){
    <div class="rq" style="grid-template-columns:1fr"><input id="rpdone" value="${esc(RP.done)}" placeholder="이번 주 가게나와가 한 일 (예: 카카오맵 업종을 바로잡았어요)"><input id="rptodo" value="${esc(RP.todo)}" placeholder="사장님 할 일 하나 (선택)"></div>
    <div class="msg" id="rpview">${esc(reportText(a,RP))}</div><button class="btn a" type="button" id="rpsend">복사하고 보낸 내역에 기록</button> <span class="small">이번 주 리포트 작업도 ‘넘김 완료’로 바뀌어요.</span>`:''}
   ${cardBox(a)}
+  ${postBox(a)}
   ${checkBox(a)}
   <h4>작업 ${tasks.filter(x=>x.단계==='넘김 완료').length}/${tasks.length} 완료</h4>
   <table><thead><tr><th>마감</th><th>종류</th><th>단계</th><th>결과물·메모</th></tr></thead><tbody>${tasks.map(x=>`<tr><td class="${x.단계==='넘김 완료'?'done':dcls(x.마감일)}">${md(x.마감일)}</td><td>${esc(x.종류)}${x.제목?' '+esc(x.제목):''}</td><td>${stageSel(x)}${handBtn(x)}</td><td><input data-tf="${esc(x.작업번호)}|결과물링크" value="${esc(x.결과물링크)}" placeholder="https://" style="width:140px" aria-label="결과물 주소"> <input data-tf="${esc(x.작업번호)}|메모" value="${esc(x.메모)}" placeholder="메모" style="width:110px" aria-label="메모"></td></tr>`).join('')}</tbody></table>
@@ -651,6 +670,13 @@ document.addEventListener('click',async e=>{
   b.disabled=true;const r=await call({action:'checkAdd',fields:f});b.disabled=false;if(!r.ok)return toast(r.error||'안 됐어요');toast('모아 뒀어요');return load(true)}
  if(b=g('[data-cqsend]')){if(DEMO)return toast('예시 화면이에요');b.disabled=true;const r=await call({action:'checkSend',id:b.dataset.cqsend});b.disabled=false;if(!r.ok)return toast(r.error||'안 됐어요');
   if(r.alim)toast(r.n+'가지를 알림톡으로 보냈어요');else{const ok=await copy(r.kakao);toast(ok?'카톡 문구를 복사했어요. 사장님께 붙여 넣어 보내 주세요':'복사가 안 됐어요. 보낸 내역에서 문구를 복사해 주세요')}return load(true)}
+ if(b=g('[data-pedit]')){PE=(D.posts||[]).find(x=>x.번호===b.dataset.pedit)||null;return panel()}
+ if(e.target.id==='pncancel'){PE=null;return panel()}
+ if(e.target.id==='pnsave'||e.target.id==='pxsave'||(b=g('[data-pset]'))){if(DEMO)return toast('예시 화면이에요');const v=k=>($(k)||{}).value||'';let r;
+  if(e.target.id==='pxsave')r=await call({action:'postSave',id:sel,next:1,title:v('pxt'),body:v('pxd')});
+  else if(e.target.id==='pnsave')r=await call({action:'postSave',id:sel,no:PE&&PE.접수번호===sel?PE.번호:'',date:v('pndate'),title:v('pntitle'),body:v('pnbody'),facts:v('pnfacts'),photo:v('pnphoto')});
+  else{const [no,op]=b.dataset.pset.split('|');if(op==='del'&&!confirm('이 글을 지울까요? 되돌릴 수 없어요.'))return;if(op==='pub'&&!confirm('사장님께 맞는지 확인받은 글인가요? 올리면 공개 노트에 바로 보여요.'))return;r=await call({action:'postSet',no,op})}
+  if(!r.ok)return toast(r.error||'안 됐어요');if(e.target.id==='pnsave')PE=null;toast('저장했어요');return load(true)}
  if(b=g('[data-opclear]')){if(DEMO)return toast('예시 화면이에요');const c=b.dataset.opclear;if(!confirm(c+' 업종 오픈 요청을 모두 지울까요? 안내를 마친 뒤에만 눌러 주세요. 지우면 되돌릴 수 없어요.'))return;const r=await call({action:'opensClear',cat:c});if(!r.ok)return toast(r.error||'안 됐어요');toast(r.n+'건 지웠어요');return load(true)}
  if(b=g('[data-cq]')){if(DEMO)return toast('예시 화면이에요');const [id,op,card]=b.dataset.cq.split('|');if(op==='cancel'&&!confirm('이 질문을 취소할까요?'))return;
   const r=await call({action:'checkUpdate',id,op,toCard:card==='card'});if(!r.ok)return toast(r.error||'안 됐어요');toast(op==='again'?'다시 모아 뒀어요. 내일 함께 보내 주세요':'표시했어요');return load(true)}
