@@ -20,8 +20,8 @@ export function matPosts(c) {
   if (!c) return [];
   const date = c.matAt || String(c.edited || c.at || '').slice(0, 10), L = [];
   if (!DATE.test(date)) return L;
-  if ((c.pride || []).length) L.push({ date, title: '우리 집 자랑', body: c.pride.map(x => x.t + (x.d ? ' (' + x.d + ')' : '')).join('. ') + '.', facts: [], n: c.pride.length, items: c.pride.map(x => x.t), mat: 1 });
-  if ((c.guests || []).length) L.push({ date, title: '이런 손님께 좋아요', body: '', facts: [['어울리는 손님', c.guests.join(', ')]], n: c.guests.length, items: c.guests, mat: 1 });
+  if ((c.pride || []).length) L.push({ date, title: '이 가게의 특징', body: c.pride.map(x => x.t + (x.d ? ' (' + x.d + ')' : '')).join('. ') + '.', facts: [], n: c.pride.length, items: c.pride.map(x => x.t), mat: 1 });
+  if ((c.guests || []).length) L.push({ date, title: '어떤 손님에게 어울리나요?', body: '', facts: [['어울리는 손님', c.guests.join(', ')]], n: c.guests.length, items: c.guests, mat: 1 });
   if (c.story && c.story.n && c.story.d) L.push({ date, title: c.story.n + ' 이야기', body: c.story.d, facts: [], n: 1, items: [c.story.n], mat: 1 });
   return L;
 }

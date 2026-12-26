@@ -36,13 +36,13 @@ assert.equal(row['상태'], '초안'); assert.deepEqual(JSON.parse(row['사실']
 // 초안은 공개 노트에 안 보임
 let pg = await page(DB, { slug: 'test-food' }); assert.equal(pg.posts.length, 0);
 const html = async () => (await storePage(Object.assign(fromApply(pg.page, pg.map, pg.info, pg.card, pg.found), { posts: pg.posts }), 'card', true, 'https://gagenawa.co.kr/store/test-food')).text();
-let h = await html(); assert.doesNotMatch(h, /혼자 점심/); assert.match(h, /우리 집 자랑/); assert.match(h, /손님 후기가 아니에요/);
+let h = await html(); assert.doesNotMatch(h, /혼자 점심/); assert.match(h, /이 가게의 특징/); assert.match(h, /손님 후기가 아니에요/);
 assert.match(h, /data-ev="store_call"/); assert.match(h, /data-ev="store_map"/);
 // 올리면 보임(최근 것 먼저), 사실 표도
 assert.ok((await admin({ action: 'postSet', no: 'NP-0001', op: 'pub' })).ok);
 pg = await page(DB, { slug: 'test-food' }); assert.equal(pg.posts.length, 1); h = await html();
 assert.match(h, /혼자 점심 먹기에 어떤가요\?/); assert.match(h, /혼자 앉는 자리<\/th><td>4개/); assert.match(h, /지금까지 글 3개/);
-assert.ok(h.indexOf('혼자 점심') < h.indexOf('우리 집 자랑')); // 1/12 글이 1/5에 채운 칸보다 위
+assert.ok(h.indexOf('혼자 점심') < h.indexOf('이 가게의 특징')); // 1/12 글이 1/5에 채운 칸보다 위
 // 고치면 다시 초안
 assert.ok((await admin({ action: 'postSave', id: 'GN-T-1', no: 'NP-0001', date: '2027-01-12', title: '혼자 점심 먹기에 어떤가요?', body: '1인분 주문돼요.', facts: [['1인분', '주문 가능']] })).ok);
 assert.equal(sql.prepare('SELECT "상태" s FROM posts WHERE "번호"=?').get('NP-0001').s, '초안');
