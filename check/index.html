@@ -792,7 +792,7 @@ function pending(p, qs){
 }
 function startConfirm(){
   const p = S.place;
-  if (BLOCK_CAT.test(p.cat) || (p.cat!==HAIR && p.cat!=='반려동물' && BLOCK_CAT.test(p.name))){ S.blockReason='네일·피부관리 업종은 네이버 예약으로 이미 관리하는 곳이 많아 지금은 받지 않고 있어요. 미용실, 방앗간, 반찬가게, 시장 가게처럼 동네 독립 가게를 먼저 돕고 있어요.'; S.step='blocked'; return render(); }
+  if (BLOCK_CAT.test(p.cat) || (p.cat!==HAIR && p.cat!=='반려동물' && BLOCK_CAT.test(p.name))){ S.blockReason='네일·피부관리 업종은 네이버 예약으로 이미 관리하는 곳이 많아 지금은 받지 않고 있어요. 지금은 식당, 분식, 카페, 반찬가게 같은 음식점을 먼저 돕고 있어요.'; S.step='blocked'; return render(); }
   if (BLOCK_MED.test(p.name) || (p.cat==='의료·약국' && !/약국/.test(p.name))){ S.blockReason='병원·의원·치과는 의료광고 사전심의 대상이라 지금은 받지 않고 있어요. 확인이 끝나면 다시 안내드릴게요.'; S.step='blocked'; return render(); }
   const xl = kwLabel(p.name);
   if (!S.unblock && xl==='EX_의료' && !/약국/.test(p.name)){ S.blockReason='병원·의원·치과는 의료광고 사전심의 대상이라 지금은 받지 않고 있어요. 확인이 끝나면 다시 안내드릴게요.'; S.blockSoft=true; S.step='blocked'; return render(); }
