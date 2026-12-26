@@ -487,7 +487,7 @@ let tdPre={};
 function seasonHome(r){const s=window.GN_SEASON&&GN_SEASON.next(CAT(r).id,sDay());if(!s)return '';
  const pre={kind:'알려요',text:s.off?(s.off+' 영업 안내'):s.t};
  return `<div class="card sea"><span class="k">🗓️ 동네 장사 달력 · ${esc(s.name)}까지 ${s.left}일</span><h2>${esc(s.t)}</h2><p style="margin:0">${esc(s.s)}</p>
- <div class="why2">🤝 한 줄만 적어 주시면 가게나와가 확인해서 맛집 AI노트 맨 위에 올려 드려요. 손님과 AI가 함께 봐요.</div>
+ <div class="why2">🤝 한 줄만 적어 주시면 가게나와가 확인해서 맛집 AI노트 맨 위에 올려 드려요. AI가 오늘 소식도 알 수 있어요.</div>
  <button class="btn p" type="button" data-tdpre='${esc(JSON.stringify(pre))}' style="width:100%">오늘의 한 줄로 알리기</button></div>`}
 function todayHome(r){const t=r.line;
  if(t)return `<div class="card tdc"><span class="k">📣 오늘의 한 줄</span><p class="tdl">${tdIcon(t.kind)} ${esc(t.text)}</p>
@@ -556,7 +556,7 @@ async function tipMark(n,b){if(b)b.disabled=true;try{if(!DEMO){const x=await pos
 function vHome(r){const c=r.card,last=(r.reports||[]).slice(-1)[0],up=upApplied(r);
  const F=r.found,fN=F?['hours','tel','items','addr','site'].filter(k=>(F.ok||{})[k]!=='ok'&&(k==='items'?(F.items||[]).length:F[k])).length:0;
  const cardTodo=F&&!(c&&c.at)?`<div class="todo now"><span class="n">1</span><h3>맛집 AI노트 확인</h3><p>가게나와가 찾은 정보로 노트를 만들었어요.${fN?' 맞는지 '+fN+'곳만 확인해 주세요.':''} 사진과 주차를 넣으면 더 좋아요.</p><button class="btn p" type="button" data-go="card" style="width:100%;margin-top:10px">맛집 AI노트 확인하기</button></div>`
-  :c&&c.at?`<div class="todo"><span class="n">1</span><h3>맛집 AI노트 등록 <span class="st ok" style="font-size:13px">완료</span></h3><p>${r.homepage?'손님과 AI가 보는 맛집 AI노트가 있어요':'가게나와가 AI 언어로 노트를 만들고 있어요'}</p><div class="row"><button class="btn" type="button" data-go="card">맛집 AI노트 보기</button></div></div>`
+  :c&&c.at?`<div class="todo"><span class="n">1</span><h3>맛집 AI노트 등록 <span class="st ok" style="font-size:13px">완료</span></h3><p>${r.homepage?'AI가 읽는 맛집 AI노트가 있어요':'가게나와가 AI 언어로 노트를 만들고 있어요'}</p><div class="row"><button class="btn" type="button" data-go="card">맛집 AI노트 보기</button></div></div>`
   :`<div class="todo now"><span class="n">1</span><h3>맛집 AI노트 등록</h3><p>지금 해 주세요 · 1분이면 돼요</p><button class="btn p" type="button" data-go="card" style="width:100%;margin-top:10px">맛집 AI노트 등록하기</button></div>`;
  return `<div class="card" style="margin-bottom:0"><div class="store">${esc(r.가게이름)}</div><div class="muted">${esc(r.동네)}${(c&&c.cat||r.업종)?' · '+esc(c&&c.cat||r.업종):''}</div><p style="margin:8px 0 0;font-weight:700">${esc(planLine(r)||trialLine(r))}</p></div>
  ${checkHome(r)}
@@ -780,7 +780,7 @@ function home(r){
   <div class="kv"><div><span>다음 리포트</span><strong>${md(nextMon())}</strong></div><div><span>${r.상태==='유료'?'다음 결제일':'무료 끝나는 날'}</span><strong>${r.유료전환일?md(r.상태==='유료'?payDay(r):r.유료전환일):'-'}</strong></div>
   <div><span>지도등록 처리 예정</span><strong>${(()=>{const d=r.map||(MG&&MG.ok&&MG.dates);return d&&d.done?'완료':d&&d.due?md(d.due):'자료 받으면 안내'})()}</strong></div><div><span>확인 중인 요청</span><strong>${open}건</strong></div></div></div>
   ${upCard(r)}${todo(r)}
-  ${r.homepage?`<div class="card"><h2>맛집 AI노트</h2><p class="muted" style="margin:0 0 8px">손님과 AI가 읽는 맛집 AI노트예요.</p>
+  ${r.homepage?`<div class="card"><h2>맛집 AI노트</h2><p class="muted" style="margin:0 0 8px">AI가 읽는 맛집 AI노트예요.</p>
   <div class="alert" style="margin:0 0 10px">지금은 사진과 설명이 부족해서 기본 문구로 먼저 만들어 두었어요. <b>가게 사진, 소개 글, 상품 설명</b>을 아래 ‘사진·설명 보내기’나 카톡 답장으로 보내 주세요. 받는 대로 맛집 AI노트에 넣어 드려요. 부탁하신 수정과 한 줄 소식은 한 주에 한 번까지예요. 저희가 매주 여쭤보고 더하는 정보는 세지 않아요.</div><div class="row"><a class="btn p" href="${esc(r.homepage)}" target="_blank" rel="noopener">홈페이지 열기</a><button class="btn" type="button" data-go="req">사진·설명 보내기</button><button class="btn" type="button" data-copy="${esc(r.homepage)}">주소 복사</button></div></div>`:''}
   ${last&&!(r.weekly||[]).length?`<div class="card"><h2>최근 리포트 · ${md(last.보낸시각.slice(0,10))}</h2><div style="white-space:pre-wrap;max-height:9.6em;overflow:hidden">${esc(last.내용)}</div><div class="row"><button class="btn" type="button" data-go="report">리포트 모두 보기</button></div></div>`:''}
   <div class="card"><h2>신청한 내용</h2><dl><dt>대표 상품</dt><dd>${esc(r.대표상품)||'요청·사진 탭에 알려 주세요'}</dd><dt>부가 서비스</dt><dd>${r.부가서비스.length?r.부가서비스.map(esc).join('<br>'):'없음'}</dd></dl></div>`}
