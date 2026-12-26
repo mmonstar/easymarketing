@@ -23,7 +23,7 @@ let r = await call({ action: 'checkAdd', fields: { 접수번호: 'GN-T-1', how: 
 r = await call({ action: 'checkAdd', fields: { 접수번호: 'GN-T-1', how: 'pick', q: '전화번호가 어느 것이 맞나요?', why: '손님이 거는 번호를 맞춰 둘게요.', opts: ['031-000-1111', '031-000-2222'], field: 'tel', team: '지도등록', teamTodo: true } }); assert.ok(r.ok, JSON.stringify(r)); const q1 = r.id;
 r = await call({ action: 'checkAdd', fields: { 접수번호: 'GN-T-1', how: 'yesno', q: '일요일에 쉬시나요?', now: '매주 일요일 휴무', field: 'closed' } }); const q2 = r.id;
 r = await call({ action: 'checkAdd', fields: { 접수번호: 'GN-T-1', how: 'photo', q: '대표 사진으로 쓸 떡 사진', team: '서비스 홍보' } }); const q3 = r.id;
-r = await call({ action: 'checkAdd', fields: { 접수번호: 'GN-T-1', how: 'text', q: '주차는 어디에 하면 되나요?', field: 'parking' } }); const q4 = r.id;
+r = await call({ action: 'checkAdd', fields: { 접수번호: 'GN-T-1', how: 'text', q: '주차는 어디에 하면 되나요?', field: 'parking', opts: ['가게 앞 ○○대', '근처 공영주차장'] } }); const q4 = r.id;
 // 서비스팀 봇 키: 넣기는 되고 보내기·반영은 안 됨
 Object.assign(env, { BOT_KEY: 'bot-1' }); const realNow = Date.now; Date.now = () => Date.parse('2027-01-03T00:00:00+09:00'); // 알린 날 뒤
 r = await api(JSON.stringify({ action: 'checkAdd', key: 'bot-1', fields: { 접수번호: 'GN-T-2', how: 'yesno', q: '영업시간이 맞나요?', now: '9시~6시', field: 'hours' } }), env, ctx); assert.ok(r.ok, JSON.stringify(r));
@@ -34,7 +34,8 @@ r = await own({ action: 'status' }); assert.equal((r.checks || []).length, 0, JS
 r = await own({ action: 'checkAnswer', no: q2, yes: true }); assert.ok(!r.ok);
 // 묶어 보내기: 4가지 한 번에, 주소는 맨 아래 한 줄, 시험 가게 표시
 r = await call({ action: 'checkSend', id: 'GN-T-1' }); await settle();
-assert.ok(r.ok && r.n === 4, JSON.stringify(r)); assert.match(r.kakao, /^\[가게나와\]\(시험용\) 시험떡집 사장님, 가게 정보 4가지/); assert.match(r.kakao, /\n\n▼ 확인하러 가기\nhttps:\/\/gagenawa\.co\.kr\/q\/aaaaaaaaaaa1$/);
+assert.ok(r.ok && r.n === 4, JSON.stringify(r));
+{ const st = await own({ action: 'status' }); assert.deepEqual(st.checks.find(c => c.no === q4).opts, ['가게 앞 ○○대', '근처 공영주차장']); } // 적기 질문의 추천 답 assert.match(r.kakao, /^\[가게나와\]\(시험용\) 시험떡집 사장님, 가게 정보 4가지/); assert.match(r.kakao, /\n\n▼ 확인하러 가기\nhttps:\/\/gagenawa\.co\.kr\/q\/aaaaaaaaaaa1$/);
 assert.equal(sql.prepare(`SELECT count(*) AS n FROM sent WHERE "종류" = '확인 부탁'`).get().n, 1);
 // 같은 날 두 번은 안 됨
 await call({ action: 'checkAdd', fields: { 접수번호: 'GN-T-1', how: 'yesno', q: '가게 이름이 맞나요?', now: '시험떡집' } });
