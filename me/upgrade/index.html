@@ -100,6 +100,7 @@ const $=i=>document.getElementById(i),app=$('app'),dlg=$('dlg');
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 // 비밀 링크의 키. 주소창에는 남기지 않음
 const q=new URLSearchParams(location.search).get('k')||'',k=q||GN.myKey();
+const EVQ=/[?&]ev=jan/.test(location.search);let EVNOW=/[?&]demo/.test(location.search)&&/[?&]evnow/.test(location.search);try{if(EVQ)sessionStorage.setItem('gn_ev','jan');if(EVNOW)sessionStorage.setItem('gn_evnow','1');EVNOW=EVNOW||sessionStorage.getItem('gn_evnow')==='1'}catch(e){} // 주소를 지우기 전에 1월 이벤트 링크인지 기억
 if(q){GN.saveKey(q);history.replaceState(null,'',location.pathname+location.hash)}
 const post=b=>fetch(GN_API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({k,...b})}).then(r=>r.json());
 // 샘플. 공개해도 되는 시안이 오면 ready:true 와 pc·m(전체 화면 그림), url 을 넣음. ready가 아니면 '준비하고 있어요'로 보임
@@ -137,6 +138,8 @@ const KEY='gn_home_'+k,TH='gn_upth_';
 const fresh=()=>({step:0,later:[],kind:[STORE.kind],good:[],way:[],menu:'',say:'',tel:STORE.tel,hr:STORE.hr,dom:['추천해 주세요'],d1:'',ref:'',a1:false,a2:false}),live=x=>x.src?`<img src="${x.src}" alt="">`:'<span class="got">받은<br>사진</span>';
 let S=fresh(),P={},sent=false,view='home',vs=null,vk='m';
 const fee='월 49,000원';
+// 1월 홈페이지 6개월 무료 이벤트(대표 12-26 20:20 '공개하기', 선착순 10곳). 카톡 신청 뒤 받은 링크(?ev=jan)로 1월에 열면 이벤트 요금과 동의로 보임. 10곳 확인은 대표가 함
+const EV=(EVQ||(()=>{try{return sessionStorage.getItem('gn_ev')==='jan'}catch(e){return false}})())&&(()=>{const t=EVNOW?Date.parse('2027-01-05T10:00:00+09:00'):Date.now();return t>=Date.parse('2027-01-01T00:00:00+09:00')&&t<Date.parse('2027-02-01T00:00:00+09:00')})();
 
 const chips=(k,L,one)=>`<div class="chips" role="group">${L.map((x,i)=>`<button type="button" class="chip" id="b-${k}-${i}" data-k="${k}" data-v="${esc(x)}"${one?' data-one="1"':''} aria-pressed="${S[k].includes(x)}">${esc(x)}</button>`).join('')}</div>`;
 const field=(id,l,ph,s,t)=>`<label class="f" for="${id}">${l}${s?`<small>${s}</small>`:''}</label><input id="${id}" type="${t||'text'}" data-f="${id}" value="${esc(S[id])}" placeholder="${ph}" autocomplete="off" maxlength="300">`;
@@ -155,7 +158,7 @@ const HOME=()=>`<main>
 <section id="samples"><div class="w"><h2>샘플 홈페이지</h2><p class="why">가상의 가게로 만든 샘플이에요. 가게 이름과 메뉴, 가격은 지어낸 예시이고 음식 사진은 AI로 만든 예시 사진이에요. 사장님 홈페이지는 업종에 따라 가게나와 AI가 맞춤형으로 설정해 드려요.</p>
  <ul class="sam">${SAM.map(s=>`<li><button type="button" class="shotb ${s.ready?'':'soon'}" data-see="${s.id}" ${s.ready?'':'disabled'} aria-label="${s.name} 크게 보기">${pic(s)}<em class="${s.ready?'':'w8'}">${s.ready?s.type:'준비하고 있어요'}</em></button><div class="cap"><h3>${s.name}</h3><p>${s.d}</p>${s.ready?`<div><button type="button" class="btn s" data-see="${s.id}">크게 보기</button></div>`:''}</div></li>`).join('')}</ul></div></section>
 <section class="yel"><div class="w"><h2>사진과 장점만 보내 주세요</h2><ol class="how"><li><b>1</b><h3>가게 사진은 꼭 찍어서</h3><p>휴대폰으로 찍어서 올려 주세요. 가게나와가 예쁘게 보정해 드려요.</p></li><li><b>2</b><h3>우리 가게 장점은 글로</h3><p>예) 매일 아침 끓이는 육수, 고기를 듬뿍 넣은 김치찌개</p></li><li><b>3</b><h3>홈페이지는 맞춤형으로</h3><p>업종과 장점에 맞춰 가게나와 AI가 바로 만들어요. 몇 시간 뒤면 볼 수 있어요.</p></li></ol></div></section>
-<section class="end"><div class="w fee"><div><h2 style="font-size:26px">홈페이지 만들기</h2><strong>${fee}</strong></div><ul><li>내 가게에 맞춘 새 디자인, 홈과 메뉴 등 다섯 페이지까지</li><li>우리가게.com 같은 내 주소 (주소 사는 비용은 별도)</li><li>부가세 포함</li><li>요금은 첫 화면을 보고 좋다고 하신 날부터 시작돼요</li></ul></div></section>
+<section class="end"><div class="w fee">${EV?`<div><h2 style="font-size:26px">1월 이벤트 · 홈페이지 만들기</h2><strong>6개월 0원</strong><p style="margin:6px 0 0;font-weight:700"><s>${fee}</s> → 홈페이지를 연 날부터 6개월 무료</p></div><ul><li>디자인비 없이, 홈과 메뉴 등 다섯 페이지까지</li><li>AI가 읽을 가게 정보는 가게나와가 뒤에서 넣어 드려요</li><li>끝나기 2주 전에 카톡으로 여쭤보고, 동의하실 때만 ${fee}(부가세 포함)이 시작돼요. 답이 없으면 요금 없이 닫아요</li><li>따로 내시는 것: 가게나와 기본 요금(월 19,900원), 주소 사는 비용, 여섯 번째 페이지부터</li><li>선착순 10곳이에요. 다 찼으면 카톡으로 알려 드리고 일반 요금으로 할지 여쭤봐요</li></ul>`:`<div><h2 style="font-size:26px">홈페이지 만들기</h2><strong>${fee}</strong></div><ul><li>내 가게에 맞춘 새 디자인, 홈과 메뉴 등 다섯 페이지까지</li><li>AI가 읽을 가게 정보는 가게나와가 뒤에서 넣어 드려요</li><li>우리가게.com 같은 내 주소 (주소 사는 비용은 별도)</li><li>부가세 포함</li><li>요금은 첫 화면을 보고 좋다고 하신 날부터 시작돼요</li></ul>`}</div></section>
 <div class="stick" id="hs" hidden><div class="w n">${CTA()}</div></div></main>`;
 
 const V=[
@@ -176,7 +179,7 @@ const V=[
  (S.dom[0]&&S.dom[0]!=='추천해 주세요'?field('d1',S.dom[0]==='이미 가지고 있어요'?'가지고 있는 주소':'쓰고 싶은 주소','예) nawabanchan.com',S.dom[0]==='이미 가지고 있어요'?'비밀번호는 적지 마세요.':''):'')+
  field('ref','마음에 든 다른 홈페이지 (선택)','주소를 붙여 넣어 주세요','','url')+
  `<h3>신청 전에 확인해 주세요</h3><label class="ok" for="a1"><input type="checkbox" id="a1" ${S.a1?'checked':''}><span>제가 써도 되는 사진이고, 내 가게 홈페이지에 넣어도 좋아요.</span></label>
- <label class="ok" for="a2"><input type="checkbox" id="a2" ${S.a2?'checked':''}><span>${fee}(부가세 포함)과 주소 사는 비용이 따로 드는 것을 확인했어요. 요금은 첫 화면을 보고 제가 좋다고 한 날부터 시작돼요.</span></label><p class="err" id="aerr" role="alert"></p>`];
+ <label class="ok" for="a2"><input type="checkbox" id="a2" ${S.a2?'checked':''}><span>${EV?`1월 이벤트로 신청해요. 홈페이지를 연 날부터 6개월 동안 ${fee}(부가세 포함)이 무료이고, 끝나기 2주 전에 여쭤보실 때 제가 동의해야만 요금이 시작되는 것을 확인했어요. 기본 요금과 주소 사는 비용, 여섯 번째 페이지부터는 따로예요.`:`${fee}(부가세 포함)과 주소 사는 비용이 따로 드는 것을 확인했어요. 요금은 첫 화면을 보고 제가 좋다고 한 날부터 시작돼요.`}</span></label>${EV?`<label class="ok" for="a3"><input type="checkbox" id="a3" ${S.a3?'checked':''}><span>(선택) 완성된 홈페이지를 가게나와 제작 사례로 소개해도 좋아요. 표시하지 않으셔도 혜택은 똑같아요.</span></label>`:''}<p class="err" id="aerr" role="alert"></p>`];
 const J=(...a)=>a.flat().filter(Boolean).join(', '),n=k=>(P[k]||[]).length;
 const rows=()=>[['내 가게',J(STORE.name,STORE.ad,S.kind[0]),-1],['사진',J(SHOTS.filter(x=>n(x[0])).map(x=>x[1]+' '+n(x[0])+'장'),S.later),0],['우리 가게 장점',J(S.say.trim().split('\n').filter(Boolean).join(' / '),S.good),1],[KIND[S.kind[0]].m,J(S.menu.trim().split('\n').filter(Boolean).join(' / '),!S.menu.trim()&&n('menu')&&'가격표 사진으로 받음'),1],[KIND[S.kind[0]].q.includes('예약')?'예약 방법':S.kind[0].includes('사무소')?'상담 방법':'손님이 오는 방법',J(S.way),1]];
 const FORM=()=>`<header class="top"><div class="w n"><p>${esc(STORE.name)} 사장님, ${T.length}단계 중 ${S.step+1}번째 ${T[S.step]}</p><div class="bar" aria-hidden="true">${T.map((_,i)=>`<i class="${i<=S.step?'on':''}"></i>`).join('')}</div></div></header><main class="w n form">${V[S.step]()}</main><div class="stick nav"><div class="w n"><button type="button" class="btn" id="back">이전</button><button type="button" class="btn p" id="next">${busy?'사진 올리는 중이에요':S.step===LAST?(sentAt?'고친 내용 보내기':'신청하기'):'다음'}</button></div></div>`;
@@ -185,7 +188,7 @@ const DONE=()=>`<header class="top"><div class="w n"><p>${esc(STORE.name)} 사�
  <p style="margin-top:34px"><a class="btn p" href="/me/">내 가게로 가기</a></p><p style="margin-top:12px"><button type="button" class="btn" id="again">보낸 내용 고치기</button></p></main>`;
 const SAY=(h,p,b='')=>`<header class="top"><div class="w n"><p>내 가게 홈페이지 만들기</p></div></header><main class="w n form"><h2 id="hd" tabindex="-1">${h}</h2><p class="why">${p}</p><p style="margin-top:22px">${b}</p></main>`;
 const GATE=()=>state==='load'?SAY('내 가게 정보를 불러오고 있어요','5초쯤 걸려요.'):state==='nokey'?SAY('내 가게에서 열어 주세요','가입하신 휴대폰에서 ‘내 가게’를 열거나, 카톡으로 받은 링크를 눌러 주세요.','<a class="btn p" href="/me/">내 가게로 가기</a>'):state==='bad'?SAY('링크를 다시 눌러 주세요','카톡으로 받은 링크를 다시 눌러 주세요.'):SAY('지금 연결이 안 돼요','인터넷 연결을 확인하고 아래 버튼을 눌러 주세요.','<button type="button" class="btn p" id="retry">다시 열기</button>');
-const brief=()=>['[맞춤형 홈페이지 신청]',...rows().map(([t,v])=>t+': '+(v||'(비어 있음, 카톡으로 여쭤볼 것)')),'사진 보정 분위기: '+{warm:'따뜻하고 먹음직스럽게',clear:'맑고 환하게',calm:'차분하고 또렷하게'}[GNPhoto.tone(S.kind[0])],'전화번호: '+(S.tel||'(비어 있음)'),'영업시간: '+(S.hr||'(비어 있음)'),'홈페이지 주소: '+(J(S.dom,S.d1)||'(비어 있음)'),S.ref&&'참고 홈페이지: '+S.ref,'사진 사용 동의: '+(S.a1?'받음':'아직'),'요금 확인: '+(S.a2?'받음':'아직')].filter(Boolean).join('\n');
+const brief=()=>[EV?'[맞춤형 홈페이지 신청 · 1월 6개월 무료 이벤트]':'[맞춤형 홈페이지 신청]',...(EV?['요금: 1월 이벤트(연 날부터 6개월 무료, 끝나기 2주 전 여쭙고 동의할 때만 유료, 선착순 10곳 확인 필요)','제작 사례 소개: '+(S.a3?'좋아요':'안 함')]:[]),...rows().map(([t,v])=>t+': '+(v||'(비어 있음, 카톡으로 여쭤볼 것)')),'사진 보정 분위기: '+{warm:'따뜻하고 먹음직스럽게',clear:'맑고 환하게',calm:'차분하고 또렷하게'}[GNPhoto.tone(S.kind[0])],'전화번호: '+(S.tel||'(비어 있음)'),'영업시간: '+(S.hr||'(비어 있음)'),'홈페이지 주소: '+(J(S.dom,S.d1)||'(비어 있음)'),S.ref&&'참고 홈페이지: '+S.ref,'사진 사용 동의: '+(S.a1?'받음':'아직'),'요금 확인: '+(S.a2?'받음':'아직')].filter(Boolean).join('\n');
 function save(){if(state==='ok')try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
 function draw(f){
  app.innerHTML=view==='home'?HOME():state!=='ok'?GATE():sent?DONE():FORM();
@@ -222,7 +225,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('button');i
  else if(b.id==='again'){sent=false;S.step=LAST;draw(true)}
 });
 dlg.addEventListener('click',e=>{if(e.target===dlg)dlg.close()});
-app.addEventListener('input',e=>{const t=e.target;if(t.dataset.f){S[t.dataset.f]=t.value;save()}else if(t.id==='a1'||t.id==='a2'){S[t.id]=t.checked;$('aerr').textContent='';save()}});
+app.addEventListener('input',e=>{const t=e.target;if(t.dataset.f){S[t.dataset.f]=t.value;save()}else if(t.id==='a1'||t.id==='a2'||t.id==='a3'){S[t.id]=t.checked;$('aerr').textContent='';save()}});
 // 사진은 고를 때마다 한 장씩 저장
 app.addEventListener('change',async e=>{const t=e.target,kind=t.dataset.p;if(!kind||busy)return;const a=P[kind]=P[kind]||[],max=+t.dataset.max,room=max-a.length,all=[...t.files],L=all.slice(0,room);if(!L.length)return;
  let bad=0,fail='',i=0;busy=1;$('next').disabled=$('back').disabled=true;$('next').textContent='사진 올리는 중이에요';app.querySelectorAll('[data-p]').forEach(x=>x.disabled=true);const lb=t.closest('.add');lb.classList.add('busy');
@@ -232,7 +235,7 @@ app.addEventListener('change',async e=>{const t=e.target,kind=t.dataset.p;if(!ki
  busy=0;keep(()=>{});const p=$('pe-'+kind);
  if(p)p.textContent=[bad&&`사진 ${bad}장은 열 수 없었어요. 다른 사진으로 골라 주세요.`,fail&&`${L.length-i+1}장을 올리지 못했어요. ${fail.replace(/[.]?$/,'')} 다시 골라 주세요.`,all.length>room&&`여기는 ${max}장까지 들어가요. 앞에서부터 넣었어요.`].filter(Boolean).join(' ')});
 async function send(){const n=$('next');n.disabled=$('back').disabled=true;n.textContent='보내는 중이에요. 5초쯤 걸려요';$('aerr').textContent='';busy=1;
- try{const {step,a1,a2,ref,...data}=S,r=await post({action:'upSave',agree:true,fee:true,data:{...data,ref,refs:ref.trim()?[{u:ref,l:[]}]:[]},text:brief()});if(!r.ok)throw new Error(r.error);
+ try{const {step,a1,a2,a3,ref,...data}=S,r=await post({action:'upSave',agree:true,fee:true,data:{...data,...(EV?{ev:'2701',caseOk:!!S.a3}:{}),ref,refs:ref.trim()?[{u:ref,l:[]}]:[]},text:brief()});if(!r.ok)throw new Error(r.error);
   busy=0;sent=true;sentAt=r.sentAt||new Date(Date.now()+9*36e5).toISOString().slice(0,10);try{localStorage.removeItem(KEY)}catch(e){}draw(true)}
  catch(x){busy=0;n.disabled=$('back').disabled=false;n.textContent='다시 보내기';$('aerr').textContent=(/[가-힣]/.test(x.message||'')?x.message:'보내지 못했어요. 인터넷 연결을 확인해 주세요')+'. 적은 내용은 그대로 있어요.'}}
 addEventListener('hashchange',route);
