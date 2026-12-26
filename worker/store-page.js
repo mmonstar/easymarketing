@@ -53,7 +53,7 @@ const OIL = '<svg viewBox="0 0 400 190" role="img" aria-label="참기름병 그�
 
 // 내 가게 카드 (2026-12-24 대표 승인): 모든 가게가 같은 심플한 모양. 사진 → 이름·업종 → 전화·길찾기 → 주소·영업시간·전화·주차 → 대표 상품
 // 사진이 없을 때 넣는 업종 그림 (사진처럼 보이지 않는 그림만)
-const ICON = [[/방앗간|참기름|들기름/, ''], [/카페|커피|베이커리|빵|디저트/, '☕'], [/미용|헤어|네일|뷰티/, '✂️'], [/반찬|도시락|김밥|분식/, '🍱'], [/라멘|국수|면|우동|중식|중국/, '🍜'], [/고기|구이|갈비|정육/, '🥩'], [/꽃|플라워/, '💐'], [/세무|법률|회계|사무소/, '📋'], [/병원|의원|약국|치과|한의원/, '🩺']];
+const ICON = [[/방앗간|참기름|들기름/, ''], [/카페|커피|베이커리|빵|디저트/, '☕'], [/미용|헤어|네일|뷰티/, '✂️'], [/반찬|도시락|김밥|분식/, '🍱'], [/라멘|국수|면|우동|중식|중국/, '🍜'], [/식당|한식|찌개|백반|국밥|탕|음식/, '🍲'], [/고기|구이|갈비|정육/, '🥩'], [/꽃|플라워/, '💐'], [/세무|법률|회계|사무소/, '📋'], [/병원|의원|약국|치과|한의원/, '🩺']];
 function hero(o) {
   const t = (o.n || '') + (o.cat || ''), hit = ICON.find(x => x[0].test(t));
   if (hit && !hit[1]) return `<div class="ph art">${OIL}</div>`;
@@ -66,7 +66,7 @@ function cardBody(o, map) {
   const row = (ic, h) => h ? `<div class="ir"><i aria-hidden="true">${ic}</i><div>${h}</div></div>` : '';
   const act = [tel && `<a href="tel:${esc(tel)}" data-ev="store_call"><i aria-hidden="true">📞</i>전화</a>`, `<a href="${esc(map)}" data-ev="store_map"><i aria-hidden="true">🧭</i>길찾기</a>`, o.shop && /^https:\/\//.test(o.shop) ? (isOrder(o.shop) ? `<a href="${esc(o.shop)}" data-ev="store_order"><i aria-hidden="true">🛒</i>주문</a>` : `<a href="${esc(o.shop)}" data-ev="store_site"><i aria-hidden="true">🏠</i>홈페이지</a>`) : '', `<a href="#" data-share><i aria-hidden="true">↗</i>공유</a>`].filter(Boolean).join('');
   const mi = x => `<div class="mi"><span>${esc(x[0])}</span>${x[2] ? `<b>${esc(x[2])}</b>` : ''}</div>`, L = o.it || [];
-  const it = L.length ? `<section class="mn"><h2>대표 상품</h2>${L.slice(0, 5).map(mi).join('')}${L.length > 5 ? `<details><summary>상품 ${L.length - 5}개 더 보기</summary>${L.slice(5).map(mi).join('')}</details>` : ''}</section>` : '';
+  const it = L.length ? `<section class="mn"><h2>${ldType(o.cat) === 'LocalBusiness' ? '대표 상품' : '대표 메뉴'}</h2>${L.slice(0, 5).map(mi).join('')}${L.length > 5 ? `<details><summary>상품 ${L.length - 5}개 더 보기</summary>${L.slice(5).map(mi).join('')}</details>` : ''}</section>` : '';
   const fq = (o.fq || []).length ? `<section class="fq"><h2>손님이 자주 묻는 질문</h2>${o.fq.map((f, i) => `<details${i ? '' : ' open'}><summary>${esc(f[0])}</summary><p>${esc(f[1])}</p></details>`).join('')}</section>` : '';
   const story = o.story || (o.cat ? [o.dong && o.dong + '에 있는', o.cat + (/[가-힣]$/.test(o.cat) && (o.cat.charCodeAt(o.cat.length - 1) - 0xAC00) % 28 ? '이에요.' : '예요.')].filter(Boolean).join(' ') : '');
   const host = o.shop ? o.shop.replace(/^https:\/\/(www\.)?/, '').replace(/\/$/, '') : '';
