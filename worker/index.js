@@ -83,6 +83,7 @@ async function store(url, env, ctx) {
 
 // 검색 사이트에 알리기: sitemap.xml·robots.txt, 그리고 새로 공개한 홈페이지를 하루 한 번 IndexNow(빙·네이버 등)로 보냄. 무료.
 // INDEXNOW는 비밀값이 아니라 같은 이름의 .txt로 누구나 볼 수 있어야 하는 확인용 글자입니다.
+const NAVER = 'naver497e26be9ba53cde81ab8b50b506d2fb.html';
 const INDEXNOW = 'gb1c07a03e0978944292057e87dda4546', ORIGIN = 'https://gagenawa.co.kr';
 const home = env => env.HOST || ORIGIN;
 async function openPages(env, ctx) {
@@ -187,6 +188,8 @@ export default {
     if (url.pathname === '/sitemap.xml') return sitemap(env, ctx);
     if (url.pathname === '/robots.txt') return text('User-agent: *\nAllow: /\n\nSitemap: ' + home(env) + '/sitemap.xml\n', 'text/plain');
     if (url.pathname === '/' + INDEXNOW + '.txt') return text(INDEXNOW, 'text/plain');
+    // 네이버 서치어드바이저 소유 확인 파일(대표 12-26 20:55 캡처). 지우면 등록이 풀림. 정적 파일로 두면 .html이 떨어진 주소로 넘어가서 여기서 내보냄
+    if (url.pathname === '/' + NAVER) return text('naver-site-verification: ' + NAVER, 'text/html');
     // 짧은 주소: /가게이름 → /store/가게이름
     if (request.method === 'GET' && /^\/[^/]*%[a-e][0-9a-f][^/]*\/?$/i.test(url.pathname)) return Response.redirect(url.origin + '/store' + url.pathname.replace(/\/$/, ''), 302);
     if (url.pathname.startsWith('/store/') && request.method === 'GET') {
