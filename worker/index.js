@@ -92,7 +92,7 @@ async function openPages(env, ctx) {
 // 저장된 주소가 옛 주소여도 지금 쓰는 주소로 알림
 const at = (u, env) => home(env) + u.slice(u.indexOf('/store/'));
 const text = (s, type) => new Response(s, { headers: { 'Content-Type': type + '; charset=utf-8', 'Cache-Control': 'public, max-age=3600' } });
-const PAGES = ['/', '/how/', '/care/', '/pricing/', '/plus/']; // 가게나와 소개 화면. 검색에 나올 화면만 적음
+const PAGES = ['/', '/how/', '/care/', '/pricing/', '/plus/', '/guide/ai-search/']; // 가게나와 소개 화면. 검색에 나올 화면만 적음
 const wrap = s => text('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + s + '</urlset>\n', 'application/xml');
 const own = env => PAGES.map(p => '<url><loc>' + home(env) + p + '</loc></url>\n').join('');
 // 공개한 가게 주소는 서버가 알고 있어서 받아다 뒤에 붙임. 서버가 멈춰도 소개 화면 주소는 나감

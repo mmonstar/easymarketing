@@ -20,7 +20,7 @@
     "directory": "./",
     "binding": "ASSETS",
     // 화면 주소들은 옛 주소로 들어오면 새 주소로 보내려고 워커를 먼저 거침
-    "run_worker_first": ["/api", "/kakao", "/api/tmap", "/assets/video/*", "/", "/how/*", "/care/*", "/pricing/*", "/plus/*", "/privacy/*", "/join/*", "/check/*", "/me/*", "/admin/*", "/store/*", "/say/*", "/sample/*"],
+    "run_worker_first": ["/api", "/kakao", "/api/tmap", "/assets/video/*", "/", "/how/*", "/care/*", "/pricing/*", "/plus/*", "/guide/*", "/privacy/*", "/join/*", "/check/*", "/me/*", "/admin/*", "/store/*", "/say/*", "/sample/*"],
     "html_handling": "auto-trailing-slash",
     "not_found_handling": "none"
   }
