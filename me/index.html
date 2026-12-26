@@ -143,6 +143,7 @@ ol.tdo{margin:6px 0 10px;padding-left:24px}ol.tdo li{margin:4px 0}.say{backgroun
 .nw{display:grid;grid-template-columns:44px 1fr auto;gap:8px;padding:12px 8px;border-top:1px solid #e6e1d6}.nw.on{background:#FFD43B;border-top:0}.nw .wk{font-family:"Black Han Sans",sans-serif;font-weight:400;font-size:19px}.nw div b{display:block;font-size:17px}.nw div span{display:block;color:#5c564c;font-size:15px}.nw .no{color:#888;font-weight:400}.nw .tt{font-weight:700;font-size:14px;white-space:nowrap}
 .stg{list-style:none;margin:12px 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:4px 20px}.stg li{display:flex;gap:8px;justify-content:space-between}.sw{margin-top:14px;padding-top:14px;border-top:1.5px solid #e6e1d6}.sw span{display:block;font-size:15px;color:#5c564c}.sw>b{display:block;font-size:19px;line-height:1.5;margin:2px 0 10px}.sw label{font-weight:700}.sw textarea{display:block;width:100%;box-sizing:border-box;margin-top:6px;padding:12px;border:2px solid #111;border-radius:10px;font:inherit;font-size:18px;resize:none}
 .nnx{background:#141414;color:#fff}.nnx span{color:#FFD43B;font-weight:700;font-size:15px}.nnx b{display:block;font-family:"Black Han Sans",sans-serif;font-weight:400;font-size:24px;margin:6px 0}.nnx p{margin:0 0 12px;color:#ddd}
+.scon{border:2px solid var(--ink);border-radius:14px;padding:12px;margin:8px 0;background:#fffdf3}.scon ul{margin:8px 0 0;padding-left:20px;font-size:15px;line-height:1.55}.scon li{margin:4px 0}
 </style>
 </head>
 <body>
@@ -155,6 +156,9 @@ ol.tdo{margin:6px 0 10px;padding-left:24px}ol.tdo li{margin:4px 0}.say{backgroun
 <script src="../assets/season.js?v=1226"></script>
 <script src="../assets/gn-api.js?v=1224b"></script>
 <script>
+// 쇼츠 대신 올리기 동의: 처리방침 안내 8일 뒤 0시 10분부터 받음. 빈 값이면 아직 안 받고 영상만 보내 드림
+const SHORTS_CONSENT_FROM='';const SHORTS_CONSENT_VER='v1';
+const shortsConsentOpen=()=>(SHORTS_CONSENT_FROM&&Date.now()>=new Date(SHORTS_CONSENT_FROM).getTime())||(/[?&]demo/.test(location.search)&&/[?&]consent/.test(location.search));
 const KAKAO_CHAT='https://pf.kakao.com/_xlHEkX/chat'; // 가게나와 카카오톡 채널 채팅방
 const Q=i=>document.getElementById(i),noteDone=n=>!!n.처리&&!/^처리 중/.test(n.처리); // 사장님 글·사진이 끝났는지
 const KTALK='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3C6.5 3 2 6.6 2 11c0 2.8 1.9 5.3 4.7 6.7l-1 3.6c-.1.3.3.6.6.4l4.2-2.8c.5.1 1 .1 1.5.1 5.5 0 10-3.6 10-8S17.5 3 12 3z" fill="currentColor"/></svg>';
@@ -711,11 +715,28 @@ function vMore(r){const shorts=(r.notes||[]).some(n=>/^\[쇼츠 신청\]/.test(n
   <label class="row" style="margin:4px 0"><input type="radio" name="sch" value="둘 다" style="width:22px;height:22px"> 둘 다 있어요</label>
   <label class="row" style="margin:4px 0"><input type="radio" name="sch" value="계정 없음" style="width:22px;height:22px"> 계정이 없어요 → 영상만 받을게요</label>
   <label class="fld" for="s-id">계정 아이디 <span class="muted" style="font-weight:400;font-size:15px">(비밀번호는 받지 않아요)</span></label><input class="in" id="s-id" placeholder="예) @우리가게">
+  ${shortsConsentOpen()?shortsWho():''}
   <p class="err" id="s-err" role="alert"></p><button class="btn p" type="submit" style="width:100%;margin-top:6px">월 39,000원으로 신청</button>
   <p class="muted" style="font-size:14px;margin:8px 0 0">신청하시면 시작 전에 카톡으로 한 번 더 여쭤봐요.</p></form>`}</div>`}
-function bindMore(){const f=$('sf');if(!f)return;f.addEventListener('submit',async e=>{e.preventDefault();const ch=(f.querySelector('input[name=sch]:checked')||{}).value||'',id=$('s-id').value.trim();
+// 누가 올릴지 고르기와 대신 올리기 동의(미리 체크하지 않음, '영상만 받을게요'는 동의 없이)
+function shortsWho(){return `<div id="s-who"><p class="fld" style="margin:14px 0 4px">누가 올릴까요?</p>
+  <label class="row" style="margin:4px 0"><input type="radio" name="swho" value="가게나와" style="width:22px;height:22px"> 가게나와가 올려 주세요</label>
+  <label class="row" style="margin:4px 0"><input type="radio" name="swho" value="직접" style="width:22px;height:22px"> 영상만 받을게요 (제가 올릴게요)</label>
+  <div id="s-agree" class="scon" hidden><label style="display:flex;align-items:flex-start;gap:10px;font-weight:900;font-size:17px;line-height:1.45"><input type="checkbox" id="s-ok" style="width:24px;height:24px;flex:none;margin-top:2px"> 우리 가게 계정에 가게나와가 대신 올리는 것에 동의해요</label>
+   <ul><li><b>올리는 것</b>: 가게나와가 만든 우리 가게 쇼츠와 소개 글이에요. 올리기 전에 먼저 보여 드리고, 좋다고 하신 것만 올려요.</li>
+   <li><b>비밀번호는 받지 않아요.</b> 사장님이 인스타그램이나 유튜브에서 올리는 권한만 주시면 돼요. 방법은 카톡으로 안내해 드려요. 권한을 줄 수 없는 계정이면 영상을 보내 드려요.</li>
+   <li><b>하지 않는 것</b>: 메시지를 읽거나 답하지 않고, 계정 설정을 바꾸지 않고, 사장님이 올리신 글을 고치거나 지우지 않아요.</li>
+   <li><b>언제든 그만둘 수 있어요.</b> 카톡으로 말씀하시거나 계정에서 권한을 빼시면 바로 멈춰요. 이미 올린 영상은 사장님 계정에 남고, 지우고 싶으시면 도와드려요.</li>
+   <li>동의하지 않으셔도 돼요. 그러면 영상을 보내 드리고, 사장님이 직접 올리시면 돼요.</li></ul></div>
+  <p class="muted" style="font-size:15px;margin:10px 0 0">손님이나 직원 얼굴이 나온 사진은 그분이 허락하신 것만 보내 주세요.</p></div>`}
+function bindMore(){const f=$('sf');if(!f)return;const ag=()=>{const a=$('s-agree');if(!a)return;const w=f.querySelector('input[name=swho]:checked'),no=(f.querySelector('input[name=sch]:checked')||{}).value==='계정 없음';
+  a.hidden=!(w&&w.value==='가게나와')||no;$('s-who').querySelectorAll('input[name=swho]').forEach(x=>x.closest('label').hidden=no)};f.addEventListener('change',ag);ag();f.addEventListener('submit',async e=>{e.preventDefault();const ch=(f.querySelector('input[name=sch]:checked')||{}).value||'',id=$('s-id').value.trim();
  if(ch!=='계정 없음'&&!id){$('s-err').textContent='계정 아이디를 적어 주세요';return}
- const t='[쇼츠 신청] '+ch+(id?' · 아이디 '+id:''),b=f.querySelector('button[type=submit]');b.disabled=true;b.textContent='보내는 중…';
+ let who='';if($('s-who')){const w=(f.querySelector('input[name=swho]:checked')||{}).value||'';
+  if(ch==='계정 없음')who=' · 영상만 받음';else if(!w){$('s-err').textContent='누가 올릴지 골라 주세요';return}
+  else if(w==='직접')who=' · 영상만 받음';else if(!$('s-ok').checked){$('s-err').textContent='대신 올리기에 동의하시거나 \'영상만 받을게요\'를 골라 주세요';return}
+  else who=' · 가게나와가 올림 · 대신 올리기 동의('+SHORTS_CONSENT_VER+')'}
+ const t='[쇼츠 신청] '+ch+(id?' · 아이디 '+id:'')+who,b=f.querySelector('button[type=submit]');b.disabled=true;b.textContent='보내는 중…';
  try{if(DEMO){R.notes.push({받은시각:today(),문구:t,사진수:0,처리:''});return draw()}const x=await GN.note({k,text:t});if(!x.ok)throw new Error(x.error);await load()}
  catch(er){b.disabled=false;b.textContent='다시 신청하기';$('s-err').textContent=(er.message||'보내지 못했어요')+'. 다시 눌러 주세요.'}})}
 
