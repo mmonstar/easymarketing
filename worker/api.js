@@ -204,6 +204,7 @@ const open = {
       asks: asksOf(tasks, reqs, pui ? await planOut(db, a, day()) : null, await mapAsks(db, id)), planUi: pui, test: await isTest(db, a['접수번호']), checks: await checksOut(db, id),
       tips: rows(await db.prepare('SELECT "번호" FROM tips WHERE "접수번호" = ? ORDER BY "번호"').bind(id).all()).map(t => +t['번호']),
       line: await todayOut(db, id, false),
+      lineUsed: (await db.prepare(`SELECT count(*) AS n FROM todays WHERE "접수번호" = ? AND substr("올린시각", 1, 7) = ?`).bind(id, day().slice(0, 7)).first()).n, // 월 2회 수정에 셈(대표 12-26 '월 2회에 포함하기'): 카드에 올린 것만
       plan: await planOut(db, a, day()), firstReport: a['체험시작일'] ? firstMonday(a['체험시작일']) : '',
       // 이번 주(지난 7일)에 끝낸 일과 하고 있는 일. 가게나와 안의 일 이름만
       week: tasks.filter(t => t['완료일'] >= day(-7) || (!t['완료일'] && ['만드는 중', '자료 받는 중', '사장님 확인'].includes(t['단계']))).slice(-5)

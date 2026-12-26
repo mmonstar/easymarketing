@@ -67,3 +67,6 @@ const all = JSON.stringify(G.L); assert.ok(!/매출이 오|꼭 나와|보장|챗
 const cats = new Set(); fs.readFileSync(new URL('../assets/cat-kit.js', import.meta.url), 'utf8').replace(/id: '([a-z]+)'/g, (m, x) => cats.add(x));
 for (const e of G.L) for (const k of Object.keys(e.g)) assert.ok(k === 'all' || cats.has(k), '없는 업종 ' + k);
 console.log('today ok');
+// 5 월 2회 수정에 셈(대표 12-26 '월 2회에 포함하기'): 카드에 올린 것만
+{ Date.now = () => Date.parse('2027-01-20T10:00:00+09:00'); const st = await api(JSON.stringify({ action: 'status', k: 'aaaaaaaaaa11' }), env, ctx); assert.equal(st.lineUsed, 1); Date.now = real; }
+console.log('lineUsed ok');
