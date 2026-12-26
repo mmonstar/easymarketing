@@ -36,7 +36,7 @@ function draw(){document.title=I.name+' 손님 한마디';
  <label class="perk"><input type="checkbox" id="perk"><span>할인이나 음료 같은 혜택을 받고 남겨요.<span class="s">체크하면 혜택을 받고 남겼다고 함께 보여요.</span></span></label>
  <input class="hp" id="hp" tabindex="-1" autocomplete="off" aria-hidden="true">
  <div><button type="button" class="go" id="go">남기기</button><p class="err" id="e" role="alert"></p><p class="s">남기신 글은 ${esc(I.name)} 맛집 AI노트에 실려 누구나 볼 수 있어요. 지우고 싶으시면 <a href="https://pf.kakao.com/_xlHEkX">가게나와 카톡</a>으로 알려 주세요. <a href="/privacy/">개인정보처리방침</a></p></div>`}
-document.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;
+document.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;if($('e'))$('e').textContent='';
  if(b.dataset.m!=null){const L=I.menu.concat(''),v=+b.dataset.m,on=b.getAttribute('aria-pressed')==='true';app.querySelectorAll('[data-m]').forEach(x=>x.setAttribute('aria-pressed',!on&&x===b));menu=on?'':L[v];return}
  if(b.dataset.t!=null){const t=I.tags[+b.dataset.t];tags=tags.includes(t)?tags.filter(x=>x!==t):tags.concat(t);b.setAttribute('aria-pressed',tags.includes(t));return}
  if(b.id!=='go')return;const text=$('say')?$('say').value.trim():'';$('e').textContent='';
