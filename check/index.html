@@ -7,7 +7,7 @@
 <meta name="description" content="챗GPT와 지도에 우리 가게 정보가 정확히 나오게 정리해 드려요. 한 달 무료.">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="가게나와">
-<meta property="og:title" content="가게나와 | AI 검색에 나오게 우리 가게를 대신 준비해 드려요">
+<meta property="og:title" content="가게나와 | AI에 물으면 우리 가게가 나오게 홍보해 드려요">
 <meta property="og:description" content="내 가게 카드, 틀린 정보 바로잡기, 매주 AI 확인, 카톡 리포트까지 사장님 대신 해 드려요. 한 달 무료.">
 <meta property="og:image" content="https://gagenawa.co.kr/assets/og-1.jpg">
 <meta property="og:image:width" content="1200">
@@ -593,7 +593,7 @@ const FAQ = [
   [/어떻게|뭘|무엇|뭐|하는|방법|원리/, '무엇을 해 주나요?', '카카오·네이버·구글 지도에서 틀린 가게 정보를 찾아 바로잡고, AI가 읽기 좋은 가게 페이지를 만들고, 매주 AI 질문 5개로 결과를 확인해 리포트로 보내드려요.'],
   [/해지|취소|그만|환불/, '그만두려면요?', '내 가게 페이지나 알림톡에서 바로 해지할 수 있어요. 약정과 위약금은 없어요.'],
   [/비밀번호|아이디|계정|사업자|개인정보/, '비밀번호를 줘야 하나요?', '아니요. 비밀번호는 받지 않아요. 지도 정보를 고칠 때는 사장님께 방법을 안내하거나, 관리자 초대를 받아 처리해요.'],
-  [/챗\s?gpt|지피티|gpt|제미나이|gemini|퍼플렉시티|ai|에이아이/i, '챗GPT 답변을 고쳐 주나요?', '틀리게 답하면 AI가 참고하는 지도·내 가게 카드 정보를 바로잡고, 맞게 나올 때까지 매주 다시 확인해요.'],
+  [/챗\s?gpt|지피티|gpt|제미나이|gemini|퍼플렉시티|ai|에이아이/i, 'AI 답변을 고쳐 주나요?', '틀리게 답하면 AI가 참고하는 지도·내 가게 카드 정보를 바로잡고, 맞게 나올 때까지 매주 다시 확인해요.'],
 ];
 function faqBox(){
   const hits = FAQ.filter(f=>f[0].test(S.faq));
