@@ -66,7 +66,7 @@ async function freshPage(slug, env, ctx) {
 async function store(url, env, ctx) {
   const say = (t, status) => new Response(t, { status, headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' } });
   let slug; try { slug = decodeURIComponent(url.pathname.slice(7)).replace(/\/$/, ''); } catch (e) { slug = ''; }
-  if (!slug || slug.length > 80) return say('아직 없는 내 가게 카드예요', 404);
+  if (!slug || slug.length > 80) return say('아직 없는 맛집 노트예요', 404);
   // 옮긴 뒤에는 데이터베이스에서 바로 읽으므로(0.1초 안쪽) 따로 기억하지 않음
   const c = {}, live = await isLive(env).catch(() => false), old = !live && await env.DB.prepare('SELECT v, at FROM cache WHERE k = ?').bind(slug).first().catch(() => null);
   // ?fresh: 사장님이 '내 가게 카드'를 저장한 직후 바로 새 내용으로 보이게 (구글 서버에 다시 물어봄)
@@ -76,7 +76,7 @@ async function store(url, env, ctx) {
   } else {
     try { c.r = await (live ? ask({ action: 'page', slug }, env, ctx) : freshPage(slug, env, ctx)); } catch (e) { return say('잠깐 연결이 안 돼요. 잠시 뒤 다시 열어 주세요', 503); }
   }
-  if (!c.r.ok) return say('아직 없는 내 가게 카드예요', 404);
+  if (!c.r.ok) return say('아직 없는 맛집 노트예요', 404);
   // 내 가게 카드(2026-12-24 대표 승인): 모든 가게가 같은 심플한 모양
   return storePage(Object.assign(fromApply(c.r.page, c.r.map, c.r.info, c.r.card, c.r.found), { today: c.r.today || null }), 'card', c.r.done, home(env) + '/store/' + encodeURIComponent(slug), c.r.test);
 }
@@ -160,7 +160,7 @@ function short(url) {
   return new Response(null, { status: 302, headers: { Location: '/me/?k=' + m[2] + (m[1] === 'q' ? '#check' : ''), 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer' } });
 }
 async function cardNo(url, env) {
-  const n = +url.pathname.split('/')[2], none = new Response('아직 없는 내 가게 카드예요', { status: 404, headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' } });
+  const n = +url.pathname.split('/')[2], none = new Response('아직 없는 맛집 노트예요', { status: 404, headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' } });
   if (!(n > 0)) return none;
   const t = await env.DB.prepare(`SELECT t."결과물링크" AS u FROM tasks t JOIN apply a ON a."접수번호" = t."접수번호"
     WHERE t."접수번호" LIKE ?1 AND t."종류" IN ('내 가게 카드', '기본 홈페이지') AND instr(t."결과물링크", '/store/') > 0 AND COALESCE(a."상태", '') <> '해지' ORDER BY t.seq LIMIT 1`).bind('%-' + String(n).padStart(3, '0')).first();

@@ -8,7 +8,7 @@
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="가게나와">
 <meta property="og:title" content="가게나와 | AI에 물으면 우리 가게가 나오게 홍보해 드려요">
-<meta property="og:description" content="내 가게 카드, 틀린 정보 바로잡기, 매주 AI 확인, 카톡 리포트까지 사장님 대신 해 드려요. 한 달 무료.">
+<meta property="og:description" content="맛집 노트, 틀린 정보 바로잡기, 매주 AI 확인, 카톡 리포트까지 사장님 대신 해 드려요. 한 달 무료.">
 <meta property="og:image" content="https://gagenawa.co.kr/assets/og-1.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="600">
@@ -323,7 +323,7 @@ find(){
     <div class="ai"><small>AI 답변</small><ol><li class="me">우리 가게<em>여기에 나오게</em></li><li>다른 가게 A</li><li>다른 가게 B</li></ol></div>
     <p class="cap">예시 화면이에요. 가게 이름과 동네만 넣으면 지금 어떻게 나오는지 확인해 드려요.</p>
   </div>`}
-  <div class="price"><b>월 19,900원</b><span><b style="font:inherit;font-weight:700;color:inherit;white-space:normal">내 가게 카드와 지도등록 대행 포함.</b> 매주 AI 노출 결과를 받아보고 고칠 일은 저희가 처리해요. 우리 가게만의 도메인을 원하시면 구매비는 별도예요. 요금은 부가세 포함이에요.</span></div>
+  <div class="price"><b>월 19,900원</b><span><b style="font:inherit;font-weight:700;color:inherit;white-space:normal">맛집 노트와 지도등록 대행 포함.</b> 매주 AI 노출 결과를 받아보고 고칠 일은 저희가 처리해요. 우리 가게만의 도메인을 원하시면 구매비는 별도예요. 요금은 부가세 포함이에요.</span></div>
   ${S.faq?faqBox():''}
   ${getTpl()?`<p class="tpln" role="status">✓ 고른 디자인 <b>${getTpl()}</b></p>`:''}
   <form class="card" id="f-find" novalidate>
@@ -465,7 +465,7 @@ result(){
   <div class="card" style="margin-top:16px">
     <h2 style="margin:0 0 4px;font-size:22px;color:var(--navy)">이렇게 관리해 드려요</h2>
     ${LIVE()?'':'<p class="hint" style="margin:0 0 12px">체험판이라 여기서 바로 신청되지는 않아요. 써 보고 싶으시면 이 링크를 보내드린 카톡으로 “신청”이라고 남겨 주세요.</p>'}
-    <div class="alert">한 달은 무료예요. 끝나기 3일 전에 계속 쓰실지 여쭤보고, 동의하신 경우에만 <strong>월 19,900원(부가세 포함)</strong>으로 이어져요. 내 가게 카드와 지도등록 대행 포함, 약정 없음. 우리 가게만의 도메인을 원하시면 <strong>도메인 구매비는 별도</strong>예요.</div>
+    <div class="alert">한 달은 무료예요. 끝나기 3일 전에 계속 쓰실지 여쭤보고, 동의하신 경우에만 <strong>월 19,900원(부가세 포함)</strong>으로 이어져요. 맛집 노트와 지도등록 대행 포함, 약정 없음. 우리 가게만의 도메인을 원하시면 <strong>도메인 구매비는 별도</strong>예요.</div>
     <p class="f" style="font-weight:700;margin:16px 0 8px">가입하면 이런 우리 가게 주소가 생겨요</p>
     <div class="addr"><i></i><span>gagenawa.co.kr/<b>${esc(norm(p.name))}</b></span></div>
     <p class="hint" style="margin:6px 0 16px">명함·전단·QR에 그대로 쓰면 돼요. 카톡으로 보낼 땐 깨지지 않는 영문 주소(gagenawa.co.kr/${slug(p.name)})도 같이 드려요.</p>
@@ -484,14 +484,14 @@ apply(){
     <div class="copy" id="msg">${esc(msg)}</div>
     <button class="btn" id="copy" type="button">복사하기</button>
     <p class="hint" id="copied" role="status"></p>
-    <div class="alert" style="margin-top:16px">한 달은 무료예요. 끝나기 3일 전에 계속 쓰실지 여쭤보고, 동의하신 경우에만 <strong>월 19,900원(부가세 포함)</strong>으로 이어져요. 내 가게 카드와 지도등록 대행 포함, 약정 없음. 우리 가게만의 도메인을 원하시면 <strong>도메인 구매비는 별도</strong>예요.</div>
+    <div class="alert" style="margin-top:16px">한 달은 무료예요. 끝나기 3일 전에 계속 쓰실지 여쭤보고, 동의하신 경우에만 <strong>월 19,900원(부가세 포함)</strong>으로 이어져요. 맛집 노트와 지도등록 대행 포함, 약정 없음. 우리 가게만의 도메인을 원하시면 <strong>도메인 구매비는 별도</strong>예요.</div>
   </div>
   <p class="note"><button class="link" data-go="result">← 결과로 돌아가기</button></p>`;
 },
 done(){
   const tel=String(S.phone||'').replace(/\D/g,'').replace(/^(\d{3})(\d{3,4})(\d{4})$/,'$1-$2-$3');
   return `<h1 style="margin-top:32px">신청이 끝났어요 🎉</h1>
-  <div class="card">${S.applyId?`<p style="margin:0 0 8px">접수번호 <strong>${esc(S.applyId)}</strong></p>${getTpl()?`<p style="margin:0 0 8px">홈페이지 디자인 <strong>${getTpl()}</strong></p>`:''}<p style="margin:0 0 12px">${esc(S.who||'')} 사장님, 고객페이지 가입까지 끝났어요. 오늘 안에 내 가게 카드를 만들어 <b>${esc(tel)}</b> 카톡으로 보내 드릴게요.</p>${GN.myKey()?`<p style="margin:0 0 8px"><a class="btn pink" href="../me/?k=${encodeURIComponent(GN.myKey())}&new=1">고객페이지 열기</a></p><p class="hint" style="margin:0 0 12px">진행 상황, 리포트, 요청·사진 보내기를 여기서 해요. 같은 링크를 카톡으로도 보내 드려요.</p>`:''}`:`<p style="margin:0 0 8px">${esc(S.who||'사장님')}, 전체 결과를 알림톡으로 보내드릴게요. (데모라 실제로 보내지 않아요)</p>`}
+  <div class="card">${S.applyId?`<p style="margin:0 0 8px">접수번호 <strong>${esc(S.applyId)}</strong></p>${getTpl()?`<p style="margin:0 0 8px">홈페이지 디자인 <strong>${getTpl()}</strong></p>`:''}<p style="margin:0 0 12px">${esc(S.who||'')} 사장님, 고객페이지 가입까지 끝났어요. 오늘 안에 맛집 노트를 만들어 <b>${esc(tel)}</b> 카톡으로 보내 드릴게요.</p>${GN.myKey()?`<p style="margin:0 0 8px"><a class="btn pink" href="../me/?k=${encodeURIComponent(GN.myKey())}&new=1">고객페이지 열기</a></p><p class="hint" style="margin:0 0 12px">진행 상황, 리포트, 요청·사진 보내기를 여기서 해요. 같은 링크를 카톡으로도 보내 드려요.</p>`:''}`:`<p style="margin:0 0 8px">${esc(S.who||'사장님')}, 전체 결과를 알림톡으로 보내드릴게요. (데모라 실제로 보내지 않아요)</p>`}
   <p class="hint" style="margin:0 0 12px">한 달 무료 기간이 끝나기 3일 전에 계속 쓰실지 여쭤볼게요. 동의하신 경우에만 이어져요.</p>
   <p class="note"><a class="link" href="../">첫 화면으로</a></p></div>`;
 },
@@ -541,8 +541,8 @@ page(){
 };
 // 첫 화면에서 고른 홈페이지 디자인 ('gn_tpl'에 이름으로 저장)
 const TERMS=[
- ['svc','(필수) 서비스 이용 약관','가게나와(엠몬스타)는 AI 검색과 지도에 우리 가게가 잘 나오도록 가게 정보를 정리하고, 내 가게 카드를 만들고, 매주 확인 리포트를 보내 드려요. 어떤 답을 보여 줄지는 AI 회사가 정해서 노출을 보장하지는 않지만, 나올 때까지 반복해서 처리해요.'],
- ['agent','(필수) 대행·위임 동의','사장님을 대신해 네이버·카카오맵·구글·티맵 지도와 가게나와 내 가게 카드에 가게 정보를 등록하고 고치는 일을 맡겨요. 가게 정보의 주인은 사장님이에요. 그만두시면 7영업일 안에 관리 권한을 돌려드려요.'],
+ ['svc','(필수) 서비스 이용 약관','가게나와(엠몬스타)는 AI 검색과 지도에 우리 가게가 잘 나오도록 가게 정보를 정리하고, 맛집 노트를 만들고, 매주 확인 리포트를 보내 드려요. 어떤 답을 보여 줄지는 AI 회사가 정해서 노출을 보장하지는 않지만, 나올 때까지 반복해서 처리해요.'],
+ ['agent','(필수) 대행·위임 동의','사장님을 대신해 네이버·카카오맵·구글·티맵 지도와 가게나와 맛집 노트에 가게 정보를 등록하고 고치는 일을 맡겨요. 가게 정보의 주인은 사장님이에요. 그만두시면 7영업일 안에 관리 권한을 돌려드려요.'],
  ['priv','(필수) 개인정보 수집·이용','가게 이름·동네·성함·휴대폰 번호를 신청 접수와 안내 연락에만 써요. 가입하지 않으면 6개월 뒤, 해지하면 바로 지워요.'],
  ['ad','(선택) 새 기능·혜택 소식 받기','카톡으로 가끔 보내 드려요. 언제든 끌 수 있어요.']];
 const TPLS = [['간판 요약형','눈에 확 띄는 노랑·검정'],['벤토 타일형','정보가 칸칸이 정리'],['장인 스토리형','가게 이야기를 진하게'],['산뜻 카드형','밝고 부드러운 느낌']];
@@ -557,7 +557,7 @@ function applyLive(){
     <p style="margin:0 0 12px"><strong>${esc(p.name)}</strong> · ${esc(S.dong)} · ${esc(S.cat)}${S.products.length?' · '+esc(S.products.join(', ')):''}</p>
     <div class="field"><label class="f" for="ap-phone">휴대폰 번호</label>
       <input type="tel" id="ap-phone" value="${esc(S.phone||'')}" placeholder="010-1234-5678" autocomplete="tel" inputmode="tel" data-focus>
-      <p class="hint">접수 확인과 내 가게 카드 링크를 이 번호 카톡으로 보내 드려요.</p>
+      <p class="hint">접수 확인과 맛집 노트 링크를 이 번호 카톡으로 보내 드려요.</p>
       ${S.err.phone?`<p class="err">⚠ ${S.err.phone}</p>`:''}</div>
     <div class="field"><label class="f" for="ap-who">사장님 성함</label>
       <input type="text" id="ap-who" value="${esc(S.who||'')}" placeholder="예) 김나와" autocomplete="name">
@@ -573,7 +573,7 @@ function applyLive(){
       <p class="hint" style="margin:6px 0 0">이 동의로 고객페이지 가입까지 한 번에 끝나요.</p></div>
     ${S.err.agree?`<p class="err">⚠ ${S.err.agree}</p>`:''}
     <input type="text" id="ap-hp" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px">
-    <div class="alert" style="margin-top:16px">한 달은 무료예요. 끝나기 3일 전에 계속 쓰실지 여쭤보고, 동의하신 경우에만 <strong>월 19,900원(부가세 포함)</strong>으로 이어져요. 내 가게 카드와 지도등록 대행 포함, 약정 없음. 우리 가게만의 도메인을 원하시면 <strong>도메인 구매비는 별도</strong>예요.</div>
+    <div class="alert" style="margin-top:16px">한 달은 무료예요. 끝나기 3일 전에 계속 쓰실지 여쭤보고, 동의하신 경우에만 <strong>월 19,900원(부가세 포함)</strong>으로 이어져요. 맛집 노트와 지도등록 대행 포함, 약정 없음. 우리 가게만의 도메인을 원하시면 <strong>도메인 구매비는 별도</strong>예요.</div>
     ${S.err.send?`<p class="err" role="alert">⚠ ${esc(S.err.send)}</p>`:''}
     <button class="btn pink" type="submit" ${S.sending?'disabled':''} style="margin-top:12px">${S.sending?'접수하는 중…':'한 달 무료로 신청하기'}</button>
     ${S.sending?`<div class="sending" role="status" aria-live="assertive"><div><span class="spin" aria-hidden="true"></span><b>신청을 접수하고 있어요</b><br>5초쯤 걸려요. 이 화면을 닫지 말고 기다려 주세요.</div></div>`:''}
@@ -588,12 +588,12 @@ const ADDONS = [
 const slug = n => 'shop' + (Math.abs([...n].reduce((a,c)=>a*31+c.charCodeAt(0)|0,7))%9000+1000);
 
 const FAQ = [
-  [/얼마|가격|비용|요금|돈|유료|무료/, '얼마예요?', '진단은 무료예요. 결과를 받아보고 한 달 동안 무료로 써 보세요. 끝나기 3일 전에 계속 쓰실지 여쭤보고, 동의하신 경우에만 월 19,900원(부가세 포함)으로 이어져요. 내 가게 카드와 지도등록 대행이 포함이고 약정은 없어요. 우리 가게만의 도메인을 원하시면 구매비는 별도예요.'],
-  [/보장|진짜|정말|확실|나와|노출/, 'AI에 진짜 나오나요?', '우리 가게가 AI 답에 나올 때까지 반복해서 처리해요. 매주 직접 물어보고, 안 나온 질문은 지도·내 가게 카드 정보를 보완해서 다시 확인해요. 그 과정과 결과를 매주 카톡으로 보여 드려요.'],
+  [/얼마|가격|비용|요금|돈|유료|무료/, '얼마예요?', '진단은 무료예요. 결과를 받아보고 한 달 동안 무료로 써 보세요. 끝나기 3일 전에 계속 쓰실지 여쭤보고, 동의하신 경우에만 월 19,900원(부가세 포함)으로 이어져요. 맛집 노트와 지도등록 대행이 포함이고 약정은 없어요. 우리 가게만의 도메인을 원하시면 구매비는 별도예요.'],
+  [/보장|진짜|정말|확실|나와|노출/, 'AI에 진짜 나오나요?', '꼭 나온다고 약속드리지는 않아요. 3일마다 손님이 묻는 말로 AI에 물어보고 결과를 그대로 알려 드려요. 안 나온 말은 지도·맛집 노트 정보를 보완해서 다시 확인해요.'],
   [/어떻게|뭘|무엇|뭐|하는|방법|원리/, '무엇을 해 주나요?', '카카오·네이버·구글 지도에서 틀린 가게 정보를 찾아 바로잡고, AI가 읽기 좋은 가게 페이지를 만들고, 매주 AI 질문 5개로 결과를 확인해 리포트로 보내드려요.'],
   [/해지|취소|그만|환불/, '그만두려면요?', '내 가게 페이지나 알림톡에서 바로 해지할 수 있어요. 약정과 위약금은 없어요.'],
   [/비밀번호|아이디|계정|사업자|개인정보/, '비밀번호를 줘야 하나요?', '아니요. 비밀번호는 받지 않아요. 지도 정보를 고칠 때는 사장님께 방법을 안내하거나, 관리자 초대를 받아 처리해요.'],
-  [/챗\s?gpt|지피티|gpt|제미나이|gemini|퍼플렉시티|ai|에이아이/i, 'AI 답변을 고쳐 주나요?', '틀리게 답하면 AI가 참고하는 지도·내 가게 카드 정보를 바로잡고, 맞게 나올 때까지 매주 다시 확인해요.'],
+  [/챗\s?gpt|지피티|gpt|제미나이|gemini|퍼플렉시티|ai|에이아이/i, 'AI 답변을 고쳐 주나요?', '틀리게 답하면 AI가 참고하는 지도·맛집 노트 정보를 바로잡아요. 꼭 고쳐진다고 약속드리지는 않아요. 3일마다 확인하고 결과를 그대로 알려 드려요.'],
 ];
 function faqBox(){
   const hits = FAQ.filter(f=>f[0].test(S.faq));
@@ -781,12 +781,12 @@ function pending(p, qs){
     ${qs.map(q=>`<div class="q"><span>“${esc(q[0])}”</span><span style="white-space:nowrap;color:var(--sub)">확인 예정</span></div>`).join('')}
     <div class="cols">
       <div><h3>같이 볼 것</h3><ul><li>네이버·카카오·구글 지도의 영업시간과 주소가 같은지</li>${S.hoursOk===false?'<li>알려주신 대로 지도 영업시간이 다른 점</li>':''}<li>‘${esc(S.products.join(', '))}’ 정보를 AI가 찾을 수 있는지</li></ul></div>
-      <div><h3>저희가 만들어 드리는 것</h3><ul><li>상품·영업시간이 담긴 내 가게 카드</li><li>AI가 읽는 가게 정보(JSON-LD)</li></ul></div>
+      <div><h3>저희가 만들어 드리는 것</h3><ul><li>상품·영업시간이 담긴 맛집 노트</li><li>AI가 읽는 가게 정보(JSON-LD)</li></ul></div>
       <div><h3>보내 드리는 것</h3><ul><li>첫날과 한 달째 결과 비교</li><li>먼저 고치면 좋은 것 한 가지</li></ul></div>
     </div>
   </div>
   <div class="card" style="margin-top:16px">
-    <div class="alert">한 달은 무료예요. 끝나기 3일 전에 계속 쓰실지 여쭤보고, 동의하신 경우에만 <strong>월 19,900원(부가세 포함)</strong>으로 이어져요. 내 가게 카드와 지도등록 대행 포함, 약정 없음. 우리 가게만의 도메인을 원하시면 <strong>도메인 구매비는 별도</strong>예요.</div>
+    <div class="alert">한 달은 무료예요. 끝나기 3일 전에 계속 쓰실지 여쭤보고, 동의하신 경우에만 <strong>월 19,900원(부가세 포함)</strong>으로 이어져요. 맛집 노트와 지도등록 대행 포함, 약정 없음. 우리 가게만의 도메인을 원하시면 <strong>도메인 구매비는 별도</strong>예요.</div>
     <button class="btn pink" data-go="apply" style="margin-top:12px">무료로 확인 신청하기</button>
   </div>`;
 }

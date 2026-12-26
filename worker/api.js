@@ -153,7 +153,7 @@ const open = {
     if (/^\d{4}$/.test(String(d.pin || ''))) await pinPut(db, id, phone, String(d.pin), now()).catch(e => console.error('pin', e)); // 다른 기기에서 '내 가게' 열 때 쓰는 비밀번호
     await foundFromKakao(db, id, store, d.kk, now()).catch(e => console.error('found', e)); // 가입 화면이 카카오에서 받은 업종·전화·주소로 카드를 먼저 채움
     const home = await makePage(db, id, store, env.HOST).catch(e => { console.error('page', e); return ''; }); // 홈페이지 오류가 접수를 막지 않게
-    await later(db, 'mail', { subject: '새 신청: ' + store, body: id + ' · ' + store + ' (' + s(d.dong, 40) + ')\n부가 서비스: ' + (addons || '없음') + '\n경로: ' + s(d.source, 30) + (home ? '\n\n내 가게 카드를 만들었어요: ' + home : '') });
+    await later(db, 'mail', { subject: '새 신청: ' + store, body: id + ' · ' + store + ' (' + s(d.dong, 40) + ')\n부가 서비스: ' + (addons || '없음') + '\n경로: ' + s(d.source, 30) + (home ? '\n\n맛집 노트를 만들었어요: ' + home : '') });
     return { ok: true, id, k };
   },
   async note(db, d, env) {
