@@ -11,6 +11,7 @@ import { login, pinSet, pinPut, loginWays, kakaoLogin, smsSend, smsCheck, loginO
 import { foundOut, foundOk, foundSet, foundFromKakao } from './found.js';
 import { card, cardOut, exposeOut, exposeAdd, ladderOut } from './cards.js';
 import { postsOut, noteWeeks, postSave, postSet, matPosts, baseFacts } from './posts.js';
+import { sayInfo, sayPost, saysMine, sayReply, saySet } from './says.js';
 import { mapGet, mapSave, mapUpdate, mapAsks, upGet, up, upOf } from './maps.js';
 import { firstMonday, planOut, consentOut, changesOut, weeklyOut, consent, changeAnswer, planSet, changeAdd, changeUpdate, reportMake, reportSave, reportSend, reportList } from './plan.js';
 const STATES = ['새 신청', '연락 완료', '체험 중', '유료', '보류', '해지'];
@@ -210,6 +211,15 @@ const open = {
     await later(db, 'mail', { subject: '사장님 요청: ' + store, body: s(d.text, 1000) + (links.length ? '\n사진 ' + links.length + '장\n' + links.join('\n') : '') });
     return { ok: true, id };
   },
+  // 손님 한마디(대표 12-26 19:10): 가게 큐알로 연 화면. 누가 썼는지 알 수 있는 값은 받지 않음
+  sayInfo: (db, d) => sayInfo(db, d, { now }),
+  sayPost: (db, d) => sayPost(db, d, { now, insert, throttle, later }),
+  async sayReply(db, d) {
+    const a = await byKey(db, d.k); if (!a) return err(LINK);
+    if (!await throttle(db, 'sr' + a['접수번호'], 20)) return err('잠시 뒤 다시 보내 주세요');
+    const r = await sayReply(db, a['접수번호'], d, { now, later, store: a['가게이름'] });
+    return r.ok ? { ok: true, says: await saysMine(db, a['접수번호'], weekOf(day())[0]) } : r;
+  },
   async kakao(db, d) {
     const user = String(d.user || ''), text = s(d.text, 2000), media = (Array.isArray(d.media) ? d.media : []).filter(u => /^https:\/\/[^\s]+$/.test(String(u))).slice(0, 5);
     if (!/^[A-Za-z0-9_\-]{4,120}$/.test(user) || (!text && !media.length)) return err('형식 오류');
@@ -239,6 +249,7 @@ const open = {
       card: await cardOut(db, id), found: await foundOut(db, id), expose: await exposeOut(db, id), ladder: await ladderOut(db, id, day(-13)), note: await noteOf(db, id, a['체험시작일'] || String(a['접수시각'] || '').slice(0, 10)),
       asks: asksOf(tasks, reqs, pui ? await planOut(db, a, day()) : null, await mapAsks(db, id)), planUi: pui, test: await isTest(db, a['접수번호']), checks: await checksOut(db, id),
       tips: rows(await db.prepare('SELECT "번호" FROM tips WHERE "접수번호" = ? ORDER BY "번호"').bind(id).all()).map(t => +t['번호']),
+      says: await saysMine(db, id, weekOf(day())[0]),
       line: await todayOut(db, id, false),
       lineUsed: (await db.prepare(`SELECT count(*) AS n FROM todays WHERE "접수번호" = ? AND substr("올린시각", 1, 10) BETWEEN ? AND ?`).bind(id, ...weekOf(day())).first()).n, // 노트 수정은 주 1번(대표 12-26 18:55 '노트만 주 1번으로'): 월~일(한국), 노트에 올린 한 줄만 셈
       plan: await planOut(db, a, day()), firstReport: a['체험시작일'] ? firstMonday(a['체험시작일']) : '',
@@ -449,6 +460,8 @@ const secured = {
   // 맛집 AI노트 글(대표 12-26 18:49): 초안 저장, 올리기·내리기·지우기, 다음 주에 적을 것
   async postSave(db, d) { return postSave(db, d, now()); },
   async postSet(db, d) { return postSet(db, d, now()); },
+  // 손님 한마디: 공개·내리기(까닭 필수)·지우기, 사장님 답 올리기
+  async saySet(db, d) { return saySet(db, d, now()); },
   // 그 업종을 열고 안내를 마쳤으면 그 업종 요청을 모두 지움(처리방침 '안내를 마칠 때까지')
   async opensClear(db, d) {
     const cat = s(d.cat, 40); if (!cat) return err('업종을 골라 주세요');
@@ -531,7 +544,7 @@ const secured = {
   },
   async list(db, d, env) {
     // Claude 예약 작업(봇 키)에는 필요한 칸만: 성함·휴대폰·현황키·결제·가입 동의·보낸 카톡·카카오 구분값은 주지 않음 (처리방침 약속)
-    const T = d.bot ? BOT_COLS : { apply: '*', notes: '*', tasks: '*', pays: '*', sent: '*', reqs: '*', ups: '*', joins: '*', cards: '*', exposes: '*', consents: '*', plans: '*', reports: '*', changes: '*', checks: '*', todays: '*', mats: '*', opens: '*', posts: '*' };
+    const T = d.bot ? BOT_COLS : { apply: '*', notes: '*', tasks: '*', pays: '*', sent: '*', reqs: '*', ups: '*', joins: '*', cards: '*', exposes: '*', consents: '*', plans: '*', reports: '*', changes: '*', checks: '*', todays: '*', mats: '*', opens: '*', posts: '*', says: '*' };
     // 처리방침에 알린 날(START_AT) 전에는 Claude 열쇠로 시험 가게(meta teststores) 것만 보임
     const T1 = `"접수번호" <> '' AND instr(',' || replace(COALESCE((SELECT v FROM meta WHERE k = 'teststores'), ''), ' ', '') || ',', ',' || "접수번호" || ',') > 0`;
     const W = t => !d.bot || Date.now() >= START_AT ? '' : t === 'notes' ? ` WHERE "휴대폰" IN (SELECT "휴대폰" FROM apply WHERE ${T1})` : ` WHERE ${T1}`;
@@ -611,7 +624,7 @@ const secured = {
 };
 const setLive = (db, v) => db.prepare("INSERT INTO meta (k, v) VALUES ('live', ?1) ON CONFLICT(k) DO UPDATE SET v = ?1").bind(v).run();
 const MOVE = { moveIn: 1, moveBack: 1, compare: 1 };
-const READ = ['photoGet', 'codeTake', 'reportList', 'passSet', 'loginWays', 'cardGet', 'page', 'pages', 'status', 'list', 'mapGet', 'mapList', 'upGet', 'compare', 'moveIn', 'moveBack'];
+const READ = ['sayInfo', 'photoGet', 'codeTake', 'reportList', 'passSet', 'loginWays', 'cardGet', 'page', 'pages', 'status', 'list', 'mapGet', 'mapList', 'upGet', 'compare', 'moveIn', 'moveBack'];
 // 저장한 뒤 메일·파일 보내기는 뒤에서 하고, 시트 백업이 필요하다고 표시
 const KINDS_AT = { join: '가입 완료', first: '첫 점검 결과', card: '카드 확인 부탁', weekly: '주간 결과', ask: '사장님 확인 필요', done: '답변 처리 완료', apply: '신청 접수', made: '신청하신 일 완성' };
 async function autoStatus(db, env) {

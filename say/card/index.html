@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>손님 한마디 큐알 카드</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Noto+Sans+KR:wght@400;700;800&display=swap">
+<style>
+/* 식탁이나 계산대에 두는 큐알 카드 (A6). 큐알 주소는 /h/번호. 인쇄하면 카드만 나옴 */
+@page{size:105mm 148mm;margin:0}*{box-sizing:border-box}body{margin:0;background:#fffaf0;color:#141414;font:17px/1.6 'Noto Sans KR',system-ui,sans-serif;word-break:keep-all}p,h1{margin:0}
+.top{max-width:480px;margin:0 auto;padding:22px 20px;display:flex;flex-direction:column;gap:12px}.top ul{margin:0;padding-left:20px}.top button{min-height:56px;border:0;border-radius:14px;background:#141414;color:#fff;font:inherit;font-size:19px;font-weight:800;cursor:pointer}
+.c{width:105mm;height:148mm;margin:0 auto 40px;background:#ffe14d;padding:9mm 8mm 7mm;display:flex;flex-direction:column;gap:4mm;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.c .n{font-size:17px;font-weight:800}.c h1{font:400 36px/1.2 'Black Han Sans','Noto Sans KR',sans-serif}.c .q{background:#fff;border-radius:4mm;padding:4mm;width:58mm;align-self:center}.c .q svg{display:block;width:100%;height:auto}.c .h{text-align:center;font-weight:700;font-size:16px;line-height:1.5}.c .s{margin-top:auto;text-align:center;font-size:13px}
+@media print{.top{display:none}.c{margin:0}body{background:#fff}}
+@media (max-width:420px){.c{zoom:.85}}
+</style>
+</head>
+<body>
+<div class="top"><p id="m">가게를 찾고 있어요.</p></div><div id="c"></div>
+<script src="../../assets/qrcode.js"></script>
+<script>
+(async()=>{const $=i=>document.getElementById(i),esc=x=>String(x==null?'':x).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]),Q=new URLSearchParams(location.search),n=+Q.get('n')||0;
+ let r;try{r=Q.has('demo')?{ok:true,name:'나와식당'}:await fetch('/api',{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action:'sayInfo',n})}).then(x=>x.json())}catch(e){r={error:'연결이 안 됐어요. 잠시 뒤 다시 열어 주세요.'}}
+ if(!r.ok){$('m').textContent=r.error;return}
+ const q=qrcode(0,'M');q.addData('https://gagenawa.co.kr/h/'+n);q.make();
+ document.querySelector('.top').innerHTML='<p style="font-size:20px;font-weight:800">식탁이나 계산대에 두세요</p><ul><li>손님이 휴대폰 카메라로 비추면 바로 한마디를 남길 수 있어요.</li><li>음료나 할인을 드린다면 좋은 말을 조건으로 걸지 말아 주세요. 혜택을 받고 남긴 글에는 그 표시가 붙어요.</li></ul><button type="button" onclick="print()">인쇄하기</button>';
+ $('c').innerHTML='<div class="c"><p class="n">'+esc(r.name)+'</p><h1>오늘 어떠셨는지<br>한마디 남겨 주세요</h1><div class="q" role="img" aria-label="큐알 코드">'+q.createSvgTag({cellSize:4,margin:0,scalable:true})+'</div><p class="h">휴대폰 카메라로 비춰 주세요<br>가입 없이 1분이면 돼요</p><p class="s">좋았던 점도 아쉬웠던 점도 그대로 실어요. gagenawa.co.kr/h/'+n+'</p></div>'})();
+</script>
+</body>
+</html>
