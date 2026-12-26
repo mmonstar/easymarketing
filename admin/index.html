@@ -233,7 +233,7 @@ function demoData(){
   if(st==='유료'){
    for(let m=ym(a.유료전환일);m<=ym(t);m=addM(m,1)){const pd=payDay(a,m);if(pd<a.유료전환일||dd(pd)>0)continue;if(R(10)>0||dd(pd)<-20)pays.push({결제번호:'P-'+String(++pn).padStart(4,'0'),접수번호:a.접수번호,가게이름:a.가게이름,결제예정일:pd,금액:sup(monthly(a)),부가세:vat(monthly(a)),합계:monthly(a),상태:'입금 확인',입금일:addD(pd,R(3)),메모:''})}
    for(let w=nextMon(a.유료전환일);dd(w)<0;w=addD(w,7)){const qs=defQs(a).map((q,j)=>[q,j<2+R(3)?'나옴':R(3)?'아직 안 나옴':'틀리게 나옴']);S(a,'주간 리포트',w+' 10:'+String(R(60)).padStart(2,'0'),reportText(a,{week:md(w),qs,done:'카카오맵 업종을 바로잡았어요.',todo:'네이버 플레이스 영업시간을 한 번 확인해 주세요.'}))}
-   if(R(4)===0)reqs.push({번호:'R-'+String(++rn).padStart(4,'0'),받은시각:addD(t,-R(5))+' 1'+R(9)+':'+String(R(60)).padStart(2,'0'),접수번호:a.접수번호,가게이름:a.가게이름,경로:'카톡',내용:['다음 주 월요일 휴무예요. 내 가게 카드에 올려 주세요','신메뉴 사진 보냈어요','리포트에서 틀린 정보 나온 건 언제 고쳐지나요?','전화번호가 바뀌었어요 010-0000-0000'][R(4)],상태:R(3)?'새 요청':'완료',처리메모:'',최근수정:''});
+   if(R(4)===0)reqs.push({번호:'R-'+String(++rn).padStart(4,'0'),받은시각:addD(t,-R(5))+' 1'+R(9)+':'+String(R(60)).padStart(2,'0'),접수번호:a.접수번호,가게이름:a.가게이름,경로:'카톡',내용:['다음 주 월요일 휴무예요. 맛집 노트에 올려 주세요','신메뉴 사진 보냈어요','리포트에서 틀린 정보 나온 건 언제 고쳐지나요?','전화번호가 바뀌었어요 010-0000-0000'][R(4)],상태:R(3)?'새 요청':'완료',처리메모:'',최근수정:''});
   }
  }
  const mon=nextMon(addD(t,-7));
@@ -253,7 +253,7 @@ async function load(quiet){
  if(quiet&&pend)return;
  if(quiet&&/INPUT|TEXTAREA|SELECT/.test((document.activeElement||{}).tagName||'')){clearTimeout(syncT);syncT=setTimeout(()=>load(true),4000);return}
  $('refresh').disabled=true;
- try{const r=await call({action:'list'});if(!r.ok)throw new Error(r.error);D={checks:r.checks||[],auto:r.auto||null,photoWait:r.photoWait||null,alimBad:r.alimBad||[],apply:r.apply||[],notes:r.notes||[],tasks:r.tasks||[],pays:r.pays||[],sent:r.sent||[],reqs:r.reqs||[],ups:r.ups||[],joins:r.joins||[],cards:r.cards||[],exposes:r.exposes||[]};draw()}
+ try{const r=await call({action:'list'});if(!r.ok)throw new Error(r.error);D={checks:r.checks||[],auto:r.auto||null,photoWait:r.photoWait||null,alimBad:r.alimBad||[],apply:r.apply||[],notes:r.notes||[],tasks:r.tasks||[],pays:r.pays||[],sent:r.sent||[],reqs:r.reqs||[],ups:r.ups||[],joins:r.joins||[],cards:r.cards||[],mats:r.mats||[],exposes:r.exposes||[]};draw()}
  catch(e){if(quiet){fails.push('새로 불러오기: '+e.message);sbar()}else toast('불러오지 못했어요: '+e.message)}
  $('refresh').disabled=false;
 }
@@ -519,12 +519,14 @@ function vStores(){
  <tbody>${A.map(a=>{const k=tk(a);return `<tr><td class="small">${esc(a.접수번호)}</td><td>${sl(a.접수번호,a.가게이름)}${a.현황키?` <a class="l small" href="${esc(meLink(a))}" target="_blank" rel="noopener" title="이 고객이 보는 화면">고객페이지↗</a>`:''}</td><td>${esc(a.동네)}</td><td><span class="tag" data-s="${esc(a.상태)}">${esc(grp(a))}</span></td><td>${a.유료전환일?(a.상태==='유료'?'매달 '+(+a.유료전환일.slice(8))+'일':md(a.유료전환일)):''}</td><td class="${a.상태==='체험 중'?dcls(a.유료전환일):''}">${a.상태==='체험 중'?dlabel(a.유료전환일):''}</td><td class="n">${won(monthly(a))}</td><td>${lines(a).slice(1).map(l=>l[0]).join(', ')}</td><td class="n">${paid(a)?won(paid(a)):''}</td><td>${k[1]-k[0]}/${k[1]}${k[2]?' <span class="late">늦음 '+k[2]+'</span>':''}</td><td>${esc(tel(a.휴대폰))}</td><td class="small" style="max-width:220px;overflow:hidden;text-overflow:ellipsis">${f.st==='정보 덜 받음'?`<span class="late">${esc(missing(a).join(', '))}</span> <button class="btn" type="button" data-cplog="${esc(a.접수번호)}|정보 요청">요청 카톡 복사</button>`:esc(a.담당메모)}</td></tr>`}).join('')||'<tr><td colspan="12" class="small">없어요.</td></tr>'}</tbody></table></div>`;
 }
 function missing(a){const L=[];if(!a.대표상품)L.push('대표 상품 1~3개');if(!D.notes.some(x=>x.휴대폰===a.휴대폰&&x.사진))L.push('가게·상품 사진');return L}
-// 내 가게 카드·노출 점검 (2026-12-24): 가게가 등록한 카드와 3일마다 확인한 결과
+// 맛집 노트(옛 내 가게 카드)·노출 점검 (2026-12-24): 가게가 등록한 카드와 3일마다 확인한 결과
 const EXS=['나와요','정보 다름','안 나와요','확인 중'];
 const exOf=id=>(D.exposes||[]).filter(x=>x.접수번호===id).slice(-1)[0];
 const cardOf=id=>(D.cards||[]).find(x=>x.접수번호===id&&x.등록시각);
+// 맛집 노트 칸(대표 12-26): 우리 집 자랑, 이런 손님께 좋아요, 메뉴 이야기. 사장님이 '내 가게'에서 적은 그대로
+const matOf=id=>{const m=(D.mats||[]).find(x=>x.접수번호===id);if(!m)return null;const J=(v,d)=>{try{return JSON.parse(v)||d}catch(e){return d}};const st=J(m.메뉴이야기,{});return {pride:J(m.자랑,[]),guests:J(m.손님,[]),story:st.n?st:null}};
 function cardBox(a){const c=cardOf(a.접수번호),ex=exOf(a.접수번호);let it=[];try{it=JSON.parse(c&&c.상품||'[]')}catch(e){}
- return `<h4>내 가게 카드 ${c?'· '+esc(c.등록시각)+' 등록':'· 아직 등록 전'}</h4>${c?`<dl><dt>업종</dt><dd>${esc(c.업종)||'-'}</dd><dt>상품</dt><dd>${it.map(x=>esc(x.n)+(x.p?' '+esc(x.p):'')).join(', ')}</dd><dt>영업시간</dt><dd>${esc(c.영업시간)} ${esc(c.쉬는날)}</dd><dt>전화·주차</dt><dd>${esc(c.전화)||'-'} · ${esc(c.주차)||'-'}</dd><dt>소개</dt><dd>${esc(c.소개)||'-'}</dd><dt>사진</dt><dd>${(()=>{try{return JSON.parse(c.사진||'[]').map((id,i)=>`<a class="l" href="${/^Lp[0-9a-f]{32}$/.test(id)?'/photo/'+id+'.jpg':'https://drive.google.com/file/d/'+encodeURIComponent(id)+'/view'}" target="_blank" rel="noopener">사진 ${i+1}</a>`).join(' ')||'없음'}catch(e){return '없음'}})()}</dd></dl>`:''}
+ return `<h4>맛집 노트 ${c?'· '+esc(c.등록시각)+' 등록':'· 아직 등록 전'}</h4>${c?`<dl><dt>업종</dt><dd>${esc(c.업종)||'-'}</dd><dt>상품</dt><dd>${it.map(x=>esc(x.n)+(x.p?' '+esc(x.p):'')).join(', ')}</dd><dt>영업시간</dt><dd>${esc(c.영업시간)} ${esc(c.쉬는날)}</dd><dt>전화·주차</dt><dd>${esc(c.전화)||'-'} · ${esc(c.주차)||'-'}</dd><dt>소개</dt><dd>${esc(c.소개)||'-'}</dd>${(m=>m?`<dt>이런 손님</dt><dd>${m.guests.map(esc).join(', ')||'-'}</dd><dt>우리 집 자랑</dt><dd>${m.pride.map(x=>esc(x.t)+(x.d?' - '+esc(x.d):'')).join('<br>')||'-'}</dd><dt>메뉴 이야기</dt><dd>${m.story?esc(m.story.n)+' - '+esc(m.story.d):'-'}</dd>`:'')(matOf(a.접수번호))}<dt>사진</dt><dd>${(()=>{try{return JSON.parse(c.사진||'[]').map((id,i)=>`<a class="l" href="${/^Lp[0-9a-f]{32}$/.test(id)?'/photo/'+id+'.jpg':'https://drive.google.com/file/d/'+encodeURIComponent(id)+'/view'}" target="_blank" rel="noopener">사진 ${i+1}</a>`).join(' ')||'없음'}catch(e){return '없음'}})()}</dd></dl>`:''}
  <h4>노출 점검 ${ex?'· 마지막 '+esc(ex.확인일)+' (AI '+(ex.AI===''?'-':esc(ex.AI)+'/5')+')':'· 아직 없음 (고객 화면에 \'수집 중\', '+md(addD(String(a.접수시각).slice(0,10),1))+' 오후 6시까지 약속)'}</h4>
  <div style="display:flex;gap:4px;flex-wrap:wrap;align-items:center"><label class="small">AI <select id="exai">${['','0','1','2','3','4','5'].map(v=>`<option value="${v}">${v===''?'모름':v+'/5'}</option>`).join('')}</select></label>
  ${[['카카오맵','exk'],['네이버','exn'],['구글','exg'],['티맵','ext']].map(m=>`<label class="small">${m[0]} <select id="${m[1]}">${EXS.map(v=>`<option ${ex&&ex[m[0]]===v?'selected':''}>${v}</option>`).join('')}</select></label>`).join('')}
@@ -533,15 +535,15 @@ function cardBox(a){const c=cardOf(a.접수번호),ex=exOf(a.접수번호);let i
 function tmpl(a){
  const n=a.가게이름,end=a.유료전환일||'(전환일)',tot=won(monthly(a))+'원',me=a.현황키&&window.GN?'\n\n▼ 내 가게 보기 (사장님 전용 링크)\n'+GN.meUrl(a.현황키):''; // 주소는 맨 아래, 한 줄 띄우고 주소만 한 줄 (대표 12-25: 눌러지기 쉽게)
  const T={
-  '접수 확인':`[가게나와] ${n} 사장님, 신청 고맙습니다.\n오늘 안에 내 가게 카드를 만들어 보내 드릴게요. 한 달은 무료이고, 끝나기 3일 전에 계속 쓰실지 여쭤볼게요. 동의하신 경우에만 월 19,900원(부가세 포함)으로 이어져요. 내 가게 카드와 지도등록 대행이 포함이고 약정은 없어요. 우리 가게만의 도메인을 원하시면 구매비는 별도예요.${me}`,
-  '전환 3일 전':`[가게나와] ${n} 사장님, 한 달 무료 기간이 ${end}에 끝나요.\n계속 쓰시면 ${end}부터 월 ${tot}(부가세 포함)이고 내 가게 카드와 지도등록 대행이 포함돼요. 약정 없이 언제든 "그만"이라고 보내시면 해지돼요.\n계속 쓰시려면 "계속"이라고 답해 주세요. 답이 없으시면 무료 기간까지만 쓰시고 끝나며, 돈은 나가지 않아요.`,
+  '접수 확인':`[가게나와] ${n} 사장님, 신청 고맙습니다.\n오늘 안에 맛집 노트를 만들어 보내 드릴게요. 한 달은 무료이고, 끝나기 3일 전에 계속 쓰실지 여쭤볼게요. 동의하신 경우에만 월 19,900원(부가세 포함)으로 이어져요. 맛집 노트와 지도등록 대행이 포함이고 약정은 없어요. 우리 가게만의 도메인을 원하시면 구매비는 별도예요.${me}`,
+  '전환 3일 전':`[가게나와] ${n} 사장님, 한 달 무료 기간이 ${end}에 끝나요.\n계속 쓰시면 ${end}부터 월 ${tot}(부가세 포함)이고 맛집 노트와 지도등록 대행이 포함돼요. 약정 없이 언제든 "그만"이라고 보내시면 해지돼요.\n계속 쓰시려면 "계속"이라고 답해 주세요. 답이 없으시면 무료 기간까지만 쓰시고 끝나며, 돈은 나가지 않아요.`,
   '유료 시작':`[가게나와] ${n} 사장님, 오늘부터 기본 서비스가 시작됐어요. 매달 ${+String(end).slice(8,10)||''}일에 ${tot}(부가세 포함)를 계좌이체로 보내 주시면 돼요. 매주 AI 검색 리포트를 카톡으로 보내 드릴게요.`
  };
  const need=missing(a);
  if(need.length)T['정보 요청']=`[가게나와] ${n} 사장님, AI 검색에 더 잘 나오도록 ${need.join(', ')}만 보내 주세요.\n아래 고객페이지에서 눌러서 보내시거나 이 카톡에 바로 보내 주셔도 돼요. 천천히 하셔도 괜찮아요.`+me;
  if(a.현황키&&window.GN&&(has(a,'내 도메인|업그레이드')||D.tasks.some(t=>t.접수번호===a.접수번호&&t.종류==='홈페이지 업그레이드')))T[UPK]=`[가게나와] ${n} 사장님, 맞춤형 홈페이지 신청 고맙습니다.\n아래에서 가게 사진을 올리고 우리 가게 장점을 써 주시면 바로 만들기 시작해요. 올려 주신 사진은 가게나와가 예쁘게 보정해 드려요.\n쓰시다 멈춰도 적은 내용은 남아 있어요. 어려우시면 이 카톡에 "전화 주세요"라고 남겨 주세요.\n\n▼ 사진 올리고 장점 쓰기\n${GN.meUrl(a.현황키).replace('/me/','/me/upgrade/')}#apply`;
  const hp=D.tasks.find(t=>t.접수번호===a.접수번호&&ISCARD(t.종류)&&t.결과물링크);
- if(hp)T['내 가게 카드 완성']=`[가게나와] ${n} 사장님, 내 가게 카드를 만들었어요. 아래 주소를 눌러서 봐 주세요.\n\n전화번호와 영업시간이 맞는지, 빠진 것은 없는지 봐 주시고 다르면 알려 주세요.\n\n${need.length?'지금은 사진과 설명이 부족해서 기본 문구로 먼저 만들어 두었어요. 이 카톡에 답장으로 가게 사진, 소개 글, 상품 설명을 보내 주세요. 받는 대로 내 가게 카드에 넣어 드릴게요.':'바꾸고 싶은 사진이나 글이 있으면 이 카톡에 답장으로 보내 주세요.'} 수정은 한 달에 2번까지 해 드려요.\n\n▼ 내 가게 카드 보기\n${cardUrl(a)}`+me;
+ if(hp)T['내 가게 카드 완성']=`[가게나와] ${n} 사장님, 맛집 노트를 만들었어요. 아래 주소를 눌러서 봐 주세요.\n\n전화번호와 영업시간이 맞는지, 빠진 것은 없는지 봐 주시고 다르면 알려 주세요.\n\n${need.length?'지금은 사진과 설명이 부족해서 기본 문구로 먼저 만들어 두었어요. 이 카톡에 답장으로 가게 사진, 소개 글, 상품 설명을 보내 주세요. 받는 대로 맛집 노트에 넣어 드릴게요.':'바꾸고 싶은 사진이나 글이 있으면 이 카톡에 답장으로 보내 주세요.'} 수정은 한 달에 2번까지 해 드려요.\n\n▼ 맛집 노트 보기\n${cardUrl(a)}`+me;
  const ex=exOf(a.접수번호);
  if(ex)T['점검 결과']=`[가게나와] ${n} 사장님, 내 가게 노출 점검 결과가 나왔어요.\n${ex.AI!==''?'· AI: 손님 질문 5개 중 '+ex.AI+'개에 내 가게가 나와요\n':''}· 지도: ${[['카카오맵','카카오맵'],['네이버','네이버'],['구글','구글'],['티맵','티맵']].map(m=>m[1]+' '+(ex[m[0]]||'확인 중')).join(', ')}\n자세한 내용과 다음 할 일은 '내 가게'에서 보실 수 있어요.`+me;
  if(a.현황키&&window.GN){T['내 가게 링크']=`[가게나와] ${n} 사장님, 내 가게 링크예요. 눌러서 들어오신 뒤 비밀번호 숫자 4자리를 만들어 두시면 다른 휴대폰이나 컴퓨터에서도 휴대폰 번호와 비밀번호로 들어오실 수 있어요.\n\n▼ 내 가게 들어가기\n${GN.meUrl(a.현황키)}`;T['현황 링크']=GN.meUrl(a.현황키)}
@@ -552,7 +554,7 @@ function brief(x){
  const a=store(x.접수번호)||{가게이름:x.가게이름},home=D.tasks.find(t=>t.접수번호===x.접수번호&&ISCARD(t.종류)&&t.결과물링크),u=x.종류==='홈페이지 업그레이드'&&upOf(x.접수번호);
  const notes=D.notes.filter(n=>a.휴대폰&&n.휴대폰===a.휴대폰),reqs=D.reqs.filter(r=>r.접수번호===x.접수번호&&r.상태!=='완료');
  const photos=notes.flatMap(n=>String(n.사진||'').split('\n').filter(u=>/^https:\/\//.test(u)));
- return `[가게나와 제작 요청] ${x.종류}${x.제목?' · '+x.제목:''}\n작업번호 ${x.작업번호} · 접수번호 ${x.접수번호} · 마감 ${x.마감일} (${wd(x.마감일)})\n\n가게: ${a.가게이름}${a.동네?' ('+a.동네+')':''}\n업종: ${a.업종||'-'}\n대표 상품: ${a.대표상품||'-'}\n홈페이지 디자인: ${a.홈페이지디자인||'-'}\n지금 내 가게 카드: ${home?nowHost(home.결과물링크):'아직 없음'}\n신청한 부가 서비스: ${a.부가서비스||'-'}\n`+
+ return `[가게나와 제작 요청] ${x.종류}${x.제목?' · '+x.제목:''}\n작업번호 ${x.작업번호} · 접수번호 ${x.접수번호} · 마감 ${x.마감일} (${wd(x.마감일)})\n\n가게: ${a.가게이름}${a.동네?' ('+a.동네+')':''}\n업종: ${a.업종||'-'}\n대표 상품: ${a.대표상품||'-'}\n홈페이지 디자인: ${a.홈페이지디자인||'-'}\n지금 맛집 노트: ${home?nowHost(home.결과물링크):'아직 없음'}\n신청한 부가 서비스: ${a.부가서비스||'-'}\n`+
  (a.담당메모?`\n담당 메모: ${a.담당메모}\n`:'')+(x.메모?`작업 메모: ${x.메모}\n`:'')+
  (reqs.length?`\n사장님 요청\n`+reqs.map(r=>`· ${r.받은시각.slice(0,10)} ${r.내용}`).join('\n')+'\n':'')+
  (notes.length?`\n사장님이 보낸 문구\n`+notes.map(n=>`· ${n.받은시각.slice(0,10)} ${n.문구}`).join('\n')+'\n':'')+

@@ -22,6 +22,8 @@ CREATE TABLE IF NOT EXISTS meta (k TEXT PRIMARY KEY, v TEXT);
 CREATE TABLE IF NOT EXISTS homes (seq INTEGER PRIMARY KEY AUTOINCREMENT, "접수번호" TEXT UNIQUE, "가게이름" TEXT DEFAULT '', "전화" TEXT DEFAULT '', "영업시간" TEXT DEFAULT '', "쉬는날" TEXT DEFAULT '', "소개" TEXT DEFAULT '', "주차" TEXT DEFAULT '', "출처" TEXT DEFAULT '');
 CREATE TABLE IF NOT EXISTS cache (k TEXT PRIMARY KEY, v TEXT, at INTEGER);
 CREATE TABLE IF NOT EXISTS cards (seq INTEGER PRIMARY KEY AUTOINCREMENT, "접수번호" TEXT UNIQUE, "가게이름" TEXT DEFAULT '', "업종" TEXT DEFAULT '', "상품" TEXT DEFAULT '[]', "영업시간" TEXT DEFAULT '', "쉬는날" TEXT DEFAULT '', "전화" TEXT DEFAULT '', "주차" TEXT DEFAULT '', "소개" TEXT DEFAULT '', "사진" TEXT DEFAULT '[]', "등록시각" TEXT DEFAULT '', "최근수정" TEXT DEFAULT '');
+-- 맛집 노트 칸(대표 12-26 '진행 해'): 우리 집 자랑 [{t,d}] 3개, 이런 손님께 좋아요 [말] 6개, 메뉴 이야기 {n,d}. 사장님이 답한 사실만, 빈 칸은 공개 화면에 안 보임
+CREATE TABLE IF NOT EXISTS mats (seq INTEGER PRIMARY KEY AUTOINCREMENT, "접수번호" TEXT UNIQUE, "자랑" TEXT DEFAULT '[]', "손님" TEXT DEFAULT '[]', "메뉴이야기" TEXT DEFAULT '{}', "최근수정" TEXT DEFAULT '');
 CREATE TABLE IF NOT EXISTS exposes (seq INTEGER PRIMARY KEY AUTOINCREMENT, "접수번호" TEXT, "확인일" TEXT, "AI" TEXT, "질문" TEXT, "카카오맵" TEXT, "네이버" TEXT, "구글" TEXT, "티맵" TEXT, "메모" TEXT, "기록시각" TEXT);
 CREATE INDEX IF NOT EXISTS exposes_store ON exposes("접수번호");
 CREATE TABLE IF NOT EXISTS logins (seq INTEGER PRIMARY KEY AUTOINCREMENT, "접수번호" TEXT UNIQUE, "휴대폰" TEXT, "비번" TEXT DEFAULT '', "만든시각" TEXT DEFAULT '', "최근로그인" TEXT DEFAULT '', "틀린횟수" TEXT DEFAULT '0', "카카오" TEXT DEFAULT '');

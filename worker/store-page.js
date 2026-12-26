@@ -1,4 +1,4 @@
-// 내 가게 카드 그리기: 신청 내용과 가게나와가 찾은 정보로 만듦. 디자인 4종은 '하는 일' 화면의 본보기와 같은 틀(assets/site.css .sp)
+// 맛집 노트(옛 이름 내 가게 카드, 저장 값은 그대로) 그리기: 신청 내용과 가게나와가 찾은 정보로 만듦. 디자인 4종은 '하는 일' 화면의 본보기와 같은 틀(assets/site.css .sp)
 // 받은 정보만 보여 주고, 모르는 칸(영업시간, 전화 등)은 비워 둠. 사장님 휴대폰 번호는 공개하지 않음
 export const TPL = { '간판 요약형': 't3', '벤토 타일형': 't2', '장인 스토리형': 't1', '산뜻 카드형': 't4' };
 const esc = x => String(x ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -40,7 +40,7 @@ export function fromApply(a, m, i, c, f) {
     const o = fromApply(a, m, i);
     const it = (c.items || []).filter(x => x && x.n).map(x => [x.n, '', x.p ? (/^\d+$/.test(x.p) ? Number(x.p).toLocaleString('ko-KR') + '원' : x.p) : '']);
     return Object.assign(o, { cat: c.cat || o.cat, it: it.length ? it : o.it, hr: c.hours || o.hr, ld: c.hours ? hoursLd(c.hours) : o.ld, off: c.closed || o.off,
-      tel: c.tel || o.tel, story: c.intro || o.story, park: c.parking || o.park, photos: (c.photos || []).filter(u => (/^https:\/\/drive\.google\.com\/thumbnail\?id=[\w-]+&sz=w\d+$/.test(u) || /^\/photo\/Lp[0-9a-f]{32}\.jpg$/.test(u))).slice(0, 3) });
+      tel: c.tel || o.tel, story: c.intro || o.story, park: c.parking || o.park, pride: (c.pride || []).filter(x => x && x.t).slice(0, 3), guests: (c.guests || []).filter(Boolean).slice(0, 6), mstory: c.story && c.story.n && c.story.d ? c.story : null, photos: (c.photos || []).filter(u => (/^https:\/\/drive\.google\.com\/thumbnail\?id=[\w-]+&sz=w\d+$/.test(u) || /^\/photo\/Lp[0-9a-f]{32}\.jpg$/.test(u))).slice(0, 3) });
   }
   const h = hoursText(m.hours), items = (m.items || []).map(x => [x.n, '', x.p ? Number(x.p).toLocaleString('ko-KR') + '원' : '']);
   return { n: a['가게이름'], dong: a['동네'], cat: String(a['업종'] || '').split('+')[0], ad: [m.addr || a['주소'], m.addr2].filter(Boolean).join(' '),
@@ -71,9 +71,13 @@ function cardBody(o, map) {
   const story = o.story || (o.cat ? [o.dong && o.dong + '에 있는', o.cat + (/[가-힣]$/.test(o.cat) && (o.cat.charCodeAt(o.cat.length - 1) - 0xAC00) % 28 ? '이에요.' : '예요.')].filter(Boolean).join(' ') : '');
   const host = o.shop ? o.shop.replace(/^https:\/\/(www\.)?/, '').replace(/\/$/, '') : '';
   const td = o.today && o.today.text ? `<div class="td"><b>${esc(TD_ICON[o.today.kind] || '📢')} ${esc(o.today.text)}</b><span>${esc(+o.today.until.slice(5, 7) + '/' + +o.today.until.slice(8))}까지 알림</span></div>` : '';
+  // 맛집 노트 칸(대표 12-26): 사장님이 답한 것만, 빈 칸은 그리지 않음
+  const gs = (o.guests || []).length ? `<section class="mt"><h2>이런 손님께 좋아요</h2><div class="gs">${o.guests.map(g => `<span>${esc(g)}</span>`).join('')}</div></section>` : '';
+  const pr = (o.pride || []).length ? `<section class="mt"><h2>우리 집 자랑</h2>${o.pride.map(x => `<div class="pr"><b>${esc(x.t)}</b>${x.d ? `<p>${esc(x.d)}</p>` : ''}</div>`).join('')}</section>` : '';
+  const ms = o.mstory ? (() => { const hit = (o.it || []).find(x => x[0] === o.mstory.n); return `<section class="mt"><h2>메뉴 이야기</h2><div class="mi"><b>${esc(o.mstory.n)}</b>${hit && hit[2] ? `<b>${esc(hit[2])}</b>` : ''}</div><p class="s">${esc(o.mstory.d)}</p></section>`; })() : '';
   return `${td}${pics}<header class="hd"><h1>${esc(o.n)}</h1>${o.cat ? `<span class="c">${esc(o.cat)}</span>` : ''}${story ? `<p>${esc(story)}</p>` : ''}${(o.tags || []).length ? `<div class="tags">${o.tags.map(t => `<span>${esc(t)}</span>`).join('')}</div>` : ''}</header><nav class="act">${act}</nav>
   ${row('📍', o.ad && esc(o.ad))}${row('🕘', o.hr && `<b>${esc(o.hr)}</b>${o.off ? `<br><span class="s">${esc(o.off)}</span>` : ''}`)}${row('☎', o.tel && `<a href="tel:${esc(tel)}" data-ev="store_call">${esc(o.tel)}</a>`)}${row('🚗', o.park && esc(o.park))}${row('🌐', host && `<a href="${esc(o.shop)}">${esc(host)}</a>`)}${row('💳', o.pay && esc(o.pay))}
-  ${it}${fq}<footer class="ai">AI가 읽는 가게 정보가 함께 들어 있어요 · <a href="/">가게나와</a></footer>`;
+  ${gs}${pr}${ms}${it}${fq}<footer class="ai">AI가 읽는 가게 정보가 함께 들어 있어요 · <a href="/">가게나와</a></footer>`;
 }
 const CARD_CSS = `body{margin:0;background:#f2f2f2;font:16px/1.6 "Noto Sans KR",system-ui,sans-serif;color:#111;word-break:keep-all}.cd{max-width:560px;margin:0 auto;background:#fff;min-height:100vh}
 .cd .ph{display:grid;gap:2px;height:240px;background:#eee}.cd .ph.n1{grid-template-columns:1fr}.cd .ph.n2{grid-template-columns:1fr 1fr}.cd .ph.n3{grid-template-columns:2fr 1fr;grid-template-rows:1fr 1fr}.cd .ph.n3 img:first-child{grid-row:1/3}
@@ -87,6 +91,7 @@ const CARD_CSS = `body{margin:0;background:#f2f2f2;font:16px/1.6 "Noto Sans KR",
 .cd .fq{padding:12px 18px;border-top:8px solid #f2f2f2}.cd .fq h2{font-size:17px;margin:0 0 4px}.cd .fq details{border-bottom:1px solid #f0f0f0;padding:9px 0}.cd .fq summary{font-weight:700;cursor:pointer}.cd .fq p{margin:4px 0 0;color:#444}
 .cd .ai{font-size:12px;color:#777;padding:12px 18px 28px;background:#fafafa;border-top:1px solid #eee}.cd .ai a{color:#777}
 .cd .td{background:#fff3b0;border-bottom:2px solid #111;padding:12px 18px;display:flex;justify-content:space-between;align-items:center;gap:10px}.cd .td b{font-size:17px}.cd .td span{font-size:13px;color:#555;white-space:nowrap}
+.cd .mt{padding:14px 18px;border-top:8px solid #f2f2f2}.cd .mt h2{font-size:17px;margin:0 0 8px}.cd .gs{display:flex;flex-wrap:wrap;gap:6px}.cd .gs span{background:#ffd9e6;border-radius:10px;padding:4px 12px;font-weight:700;font-size:15px}.cd .pr{padding:8px 0;border-bottom:1px solid #f0f0f0}.cd .pr:last-child{border:0}.cd .pr p{margin:2px 0 0;color:#444}.cd .mt .mi{border:0;padding:4px 0}.cd .mt .s{margin:0}
 .chk{background:#141414;color:#FFD43B;text-align:center;font:600 14px sans-serif;padding:8px 12px}`;
 
 // o: 가게 내용, k: 디자인(t1~t4, card), ok: 승인이 끝나 '확인 전' 띠를 없애고 검색에 나오게 할지, url: 이 페이지 주소
@@ -103,6 +108,9 @@ export const gaTag = (now = Date.now()) => now < GA_FROM ? '' : `<script>(functi
 const ORDER_HOSTS = /(^|\.)(smartstore\.naver\.com|brand\.naver\.com|shopping\.naver\.com|baemin\.(com|me)|coupangeats\.com|yogiyo\.co\.kr|gift\.kakao\.com|store\.kakao\.com|order\.kakao\.com|shopping\.kakao\.com|11st\.co\.kr|gmarket\.co\.kr|coupang\.com|idus\.com|kurly\.com)$/i;
 export const isOrder = u => { try { return ORDER_HOSTS.test(new URL(u).hostname); } catch (e) { return false; } };
 const FQ_MAX = 6;
+// 검색용 표시(대표 12-26): 식당·분식·카페는 Restaurant 계열과 메뉴, 반찬가게와 그 밖은 LocalBusiness 그대로
+export const ldType = cat => { const c = String(cat || ''); if (/반찬|도시락|정육|수산|방앗간|떡집|떡·|한과/.test(c)) return 'LocalBusiness'; if (/카페|커피|베이커리|빵|디저트|제과/.test(c)) return /카페|커피/.test(c) ? 'CafeOrCoffeeShop' : 'Bakery';
+  return /식당|분식|음식|한식|중식|일식|양식|고기|찌개|국밥|장어|김밥|떡볶이|치킨|피자|면|국수|냉면|파스타|레스토랑|맛집|구이|탕|백반/.test(c) ? 'Restaurant' : 'LocalBusiness'; };
 const won = v => { const m = /^([\d,]+)\s*원$/.exec(String(v || '').trim()); return m ? { price: m[1].replace(/,/g, ''), priceCurrency: 'KRW' } : {}; };
 export function storePage(o, k, ok, url, test) {
   const tag = o.tag || [o.dong, o.cat].filter(Boolean).join(' ');
@@ -110,14 +118,16 @@ export function storePage(o, k, ok, url, test) {
   const fq = (o.fq || [...(o.qa || []).map(x => [x.q, x.a]), items && ['무엇을 파나요?', items + ' 등을 팔아요.'], o.ad && ['어디에 있나요?', o.ad + '에 있어요.'], o.hr && ['언제 여나요?', o.hr + '에 열어요.' + (o.off ? ' (' + o.off + ')' : '')], o.park && ['주차할 수 있나요?', o.park]].filter(Boolean)).slice(0, FQ_MAX);
   const map = 'https://map.kakao.com/?q=' + encodeURIComponent(o.ad || [o.dong, o.n].filter(Boolean).join(' '));
   const ld = { '@context': 'https://schema.org', '@graph': [
-    { '@type': 'LocalBusiness', name: o.n, url: url, description: o.story || [tag, items].filter(Boolean).join(' · ') || undefined,
+    { '@type': ldType(o.cat), name: o.n, url: url, description: [o.story || [tag, items].filter(Boolean).join(' · '), ...(o.pride || []).map(x => x.t + (x.d ? ': ' + x.d : ''))].filter(Boolean).join(' / ') || undefined,
+      keywords: (o.guests || []).length ? o.guests.join(', ') : undefined,
       address: o.ad ? { '@type': 'PostalAddress', streetAddress: o.ad, addressCountry: 'KR' } : undefined, telephone: o.tel || undefined, openingHours: o.ld, sameAs: o.shop ? [o.shop] : undefined,
       paymentAccepted: o.pay || undefined,
-      makesOffer: (o.it || []).length ? o.it.map(x => Object.assign({ '@type': 'Offer', itemOffered: { '@type': 'Product', name: x[0], description: x[1] || undefined } }, won(x[2]))) : undefined },
+      hasMenu: ldType(o.cat) !== 'LocalBusiness' && (o.it || []).length ? { '@type': 'Menu', hasMenuSection: { '@type': 'MenuSection', name: '대표 메뉴', hasMenuItem: o.it.map(x => Object.assign({ '@type': 'MenuItem', name: x[0], description: (o.mstory && o.mstory.n === x[0] ? o.mstory.d : x[1]) || undefined }, Object.keys(won(x[2])).length ? { offers: Object.assign({ '@type': 'Offer' }, won(x[2])) } : {})) } } : undefined,
+      makesOffer: ldType(o.cat) === 'LocalBusiness' && (o.it || []).length ? o.it.map(x => Object.assign({ '@type': 'Offer', itemOffered: { '@type': 'Product', name: x[0], description: x[1] || undefined } }, won(x[2]))) : undefined },
     ...(fq.length ? [{ '@type': 'FAQPage', mainEntity: fq.map(f => ({ '@type': 'Question', name: f[0], acceptedAnswer: { '@type': 'Answer', text: f[1] } })) }] : [])] };
   if (k === 'card') {
     const share = `<script>document.addEventListener('click',e=>{const a=e.target.closest('[data-share]');if(!a)return;e.preventDefault();const u=location.href;if(navigator.share)navigator.share({title:document.title,url:u}).catch(()=>{});else navigator.clipboard&&navigator.clipboard.writeText(u).then(()=>a.lastChild.textContent='복사됨')})</script>`;
-    const h = `<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">${ok ? `<link rel="canonical" href="${url}">` : '<meta name="robots" content="noindex">'}<title>${esc([o.n, tag].filter(Boolean).join(' · '))}</title><meta name="description" content="${esc([o.n, tag, items, o.ad].filter(Boolean).join('. '))}"><meta property="og:image" content="${esc(o.photos && o.photos[0] ? o.photos[0] : 'https://gagenawa.co.kr/assets/og-1.jpg')}"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;700;900&display=swap"><script type="application/ld+json">${JSON.stringify(Object.assign(ld, { '@graph': ld['@graph'].map(g => g['@type'] === 'LocalBusiness' && o.photos && o.photos.length ? Object.assign(g, { image: o.photos }) : g) })).replace(/</g, '\\u003c')}</script><style>${CARD_CSS}</style>${ok || test ? gaTag() : ''}</head><body>${ok ? '' : '<div class="chk">사장님 확인 전 시안이에요</div>'}<main class="cd">${cardBody(Object.assign({}, o, { fq }), map)}</main>${share}</body></html>`;
+    const h = `<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">${ok ? `<link rel="canonical" href="${url}">` : '<meta name="robots" content="noindex">'}<title>${esc([o.n, tag].filter(Boolean).join(' · '))}</title><meta name="description" content="${esc([o.n, tag, items, o.ad].filter(Boolean).join('. '))}"><meta property="og:image" content="${esc(o.photos && o.photos[0] ? o.photos[0] : 'https://gagenawa.co.kr/assets/og-1.jpg')}"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;700;900&display=swap"><script type="application/ld+json">${JSON.stringify(Object.assign(ld, { '@graph': ld['@graph'].map(g => g['@type'] !== 'FAQPage' && o.photos && o.photos.length ? Object.assign(g, { image: o.photos }) : g) })).replace(/</g, '\\u003c')}</script><style>${CARD_CSS}</style>${ok || test ? gaTag() : ''}</head><body>${ok ? '' : '<div class="chk">사장님 확인 전 시안이에요</div>'}<main class="cd">${cardBody(Object.assign({}, o, { fq }), map)}</main>${share}</body></html>`;
     return new Response(h, { headers: { 'Content-Type': 'text/html; charset=utf-8', ...(ok ? {} : { 'X-Robots-Tag': 'noindex' }), 'Cache-Control': 'public, max-age=60' } });
   }
   const it = (o.it || []).length ? '<ul class="it">' + o.it.map(x => `<li><span><b>${esc(x[0])}</b>${x[1] ? `<small>${esc(x[1])}</small>` : ''}</span>${x[2] ? `<i>${esc(x[2])}</i>` : ''}</li>`).join('') + '</ul>' : '';

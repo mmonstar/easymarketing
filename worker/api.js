@@ -9,7 +9,7 @@ import { makePage, homeUpdate, page, openPages, isTest } from './pages.js';
 import { gas, later, flush, backup, importAll, compare } from './files.js';
 import { login, pinSet, pinPut, loginWays, kakaoLogin, smsSend, smsCheck, loginOf } from './login.js';
 import { foundOut, foundOk, foundSet, foundFromKakao } from './found.js';
-import { card, cardOut, exposeOut, exposeAdd } from './cards.js';
+import { card, cardOut, exposeOut, exposeAdd, ladderOut } from './cards.js';
 import { mapGet, mapSave, mapUpdate, mapAsks, upGet, up, upOf } from './maps.js';
 import { firstMonday, planOut, consentOut, changesOut, weeklyOut, consent, changeAnswer, planSet, changeAdd, changeUpdate, reportMake, reportSave, reportSend, reportList } from './plan.js';
 const STATES = ['새 신청', '연락 완료', '체험 중', '유료', '보류', '해지'];
@@ -200,7 +200,7 @@ const open = {
       homepage: ((tasks.filter(t => (t['종류'] === CARD || /홈페이지/.test(t['종류'])) && /^https:\/\//.test(t['결과물링크'])).pop() || {})['결과물링크'] || '').replace(/^https:\/\/(gagenawa\.oposs\.workers\.dev|gagenawa\.pages\.dev|www\.gagenawa\.co\.kr)(?=\/)/, 'https://gagenawa.co.kr'),
       reqs: reqs.map(r => pick(r, ['번호', '받은시각', '경로', '내용', '상태', '처리메모'])), pays: pays.map(r => pick(r, ['결제예정일', '합계', '상태'])),
       upgrade: { need: all.some(r => /내 도메인|업그레이드/.test(r['부가서비스'])) || tasks.some(t => t['종류'] === '홈페이지 업그레이드'), sentAt: u ? u['보낸시각'] : '' },
-      card: await cardOut(db, id), found: await foundOut(db, id), expose: await exposeOut(db, id),
+      card: await cardOut(db, id), found: await foundOut(db, id), expose: await exposeOut(db, id), ladder: await ladderOut(db, id, day(-13)),
       asks: asksOf(tasks, reqs, pui ? await planOut(db, a, day()) : null, await mapAsks(db, id)), planUi: pui, test: await isTest(db, a['접수번호']), checks: await checksOut(db, id),
       tips: rows(await db.prepare('SELECT "번호" FROM tips WHERE "접수번호" = ? ORDER BY "번호"').bind(id).all()).map(t => +t['번호']),
       line: await todayOut(db, id, false),
@@ -486,7 +486,7 @@ const secured = {
   },
   async list(db, d, env) {
     // Claude 예약 작업(봇 키)에는 필요한 칸만: 성함·휴대폰·현황키·결제·가입 동의·보낸 카톡·카카오 구분값은 주지 않음 (처리방침 약속)
-    const T = d.bot ? BOT_COLS : { apply: '*', notes: '*', tasks: '*', pays: '*', sent: '*', reqs: '*', ups: '*', joins: '*', cards: '*', exposes: '*', consents: '*', plans: '*', reports: '*', changes: '*', checks: '*', todays: '*' };
+    const T = d.bot ? BOT_COLS : { apply: '*', notes: '*', tasks: '*', pays: '*', sent: '*', reqs: '*', ups: '*', joins: '*', cards: '*', exposes: '*', consents: '*', plans: '*', reports: '*', changes: '*', checks: '*', todays: '*', mats: '*' };
     // 처리방침에 알린 날(START_AT) 전에는 Claude 열쇠로 시험 가게(meta teststores) 것만 보임
     const T1 = `"접수번호" <> '' AND instr(',' || replace(COALESCE((SELECT v FROM meta WHERE k = 'teststores'), ''), ' ', '') || ',', ',' || "접수번호" || ',') > 0`;
     const W = t => !d.bot || Date.now() >= START_AT ? '' : t === 'notes' ? ` WHERE "휴대폰" IN (SELECT "휴대폰" FROM apply WHERE ${T1})` : ` WHERE ${T1}`;
