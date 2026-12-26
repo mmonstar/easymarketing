@@ -22,17 +22,19 @@
   // intent 주소에는 #icon을 넣을 수 없어 ?icon으로 보냄
   const chromeUrl = u => { const x = u.replace(/^https:\/\//, '').replace('#icon', ''); return 'intent://' + x + (x.includes('?') ? '&' : '?') + 'icon#Intent;scheme=https;package=com.android.chrome;end'; };
   const kakaoUrl = u => 'kakaotalk://web/openExternal?url=' + encodeURIComponent(u);
-  const I = { lines: '<path d="M4 6h16M4 12h16M4 18h10"/>', menu: '<path d="M4 6h16M4 12h16M4 18h16"/>', dots: '<path d="M5 12h.01M12 12h.01M19 12h.01" stroke-width="3.4"/>', vdots: '<path d="M12 5v.01M12 12v.01M12 19v.01" stroke-width="3.4"/>', plus: '<rect x="3.5" y="3.5" width="17" height="17" rx="4"/><path d="M12 8v8M8 12h8"/>', home: '<path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/>', share: '<path d="M12 15V3M8 7l4-4 4 4M7 11H5v10h14V11h-2"/>' };
+  const I = { down: '<path d="M4 8.5l8 8 8-8"/>', lines: '<path d="M4 6h16M4 12h16M4 18h10"/>', menu: '<path d="M4 6h16M4 12h16M4 18h16"/>', dots: '<path d="M5 12h.01M12 12h.01M19 12h.01" stroke-width="3.4"/>', vdots: '<path d="M12 5v.01M12 12v.01M12 19v.01" stroke-width="3.4"/>', plus: '<rect x="3.5" y="3.5" width="17" height="17" rx="4"/><path d="M12 8v8M8 12h8"/>', home: '<path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/>', share: '<path d="M12 15V3M8 7l4-4 4 4M7 11H5v10h14V11h-2"/>' };
   // 그림은 '이렇게 생겼어요'만 보여 줌. 테두리나 바탕을 넣으면 단추인 줄 알고 누르심(대표 12-27 00:39)
   const svg = n => `<svg viewBox="0 0 24 24" aria-hidden="true">${I[n]}</svg>`, pic = n => I[n] ? `<span class="hi-p">${svg(n)}</span>` : '';
   const wj = t => t.replace(/’(?=[가-힣])/g, '’\u2060'); // ‘공유’와 ‘를’이 줄에서 떨어지지 않게
   const steps = L => '<ol class="hi-s">' + L.map((x, i) => `<li><b class="hi-n">${i + 1}</b><div><b>${wj(x[0])}</b>${x[2] ? `<small>${wj(x[2])}</small>` : ''}</div>${pic(x[1])}</li>`).join('') + '</ol>';
-  const ADD = [['‘홈 화면에 추가’를 눌러요', 'plus', '안 보이면 아래로 향한 화살표를 누르거나 목록을 아래로 내려요'], ['오른쪽 위 ‘추가’를 눌러요', '', '‘웹 앱으로 열기’는 켜진 그대로 두세요']];
+  const LAST = ['오른쪽 위 ‘추가’를 눌러요', '', '‘웹 앱으로 열기’는 켜진 그대로 두세요'];
+  // 대표가 아이폰에서 실제로 하신 순서와 단추 이름(캡처 네 장, 12-27 00:50)
+  const ADD = [['‘더 보기’를 눌러요', 'down', '맨 아래 오른쪽에 있는 아래로 향한 화살표예요'], ['‘홈 화면에 추가’를 눌러요', 'plus', '안 보이면 목록을 아래로 내려요'], LAST];
   const STEPS = {
-    // 27: 주소 왼쪽 줄 세 개(애플 이름 '페이지 메뉴') → 공유. 대표 아이폰 화면 12-27 00:45, '옵션을 누르고 아래로 스크롤 하면 홈화면에 추가 나옴' 00:49. 26: 주소 오른쪽 점 세 개. 그 앞: 공유 그림이 바로 보임
-    safari27: [['맨 아래 주소 왼쪽의 줄 세 개를 눌러요', 'lines', '줄 세 개가 없으면 점 세 개나 네모에 화살표가 있는 그림을 눌러요'], ['‘공유’를 눌러요', 'share', '바로 다음 것이 나오면 건너뛰세요'], ['‘옵션’을 누르고 목록을 아래로 내려요', '', '‘옵션’이 없으면 아래로 향한 화살표를 눌러요. ‘홈 화면에 추가’가 벌써 보이면 건너뛰세요'], ['‘홈 화면에 추가’를 눌러요', 'plus'], ADD[1]],
+    // 27: 주소 왼쪽 줄 세 개(애플 이름 '페이지 메뉴') → 공유. 대표 아이폰 화면 12-27 00:45. 26: 주소 오른쪽 점 세 개. 그 앞: 공유 그림이 바로 보임
+    safari27: [['맨 아래 주소 왼쪽의 줄 세 개를 눌러요', 'lines', '줄 세 개가 없으면 점 세 개나 네모에 화살표가 있는 그림을 눌러요'], ['‘공유’를 눌러요', 'share', '바로 다음 것이 나오면 건너뛰세요'], ...ADD],
     safari26: [['맨 아래 주소 오른쪽의 점 세 개를 눌러요', 'dots', '점 세 개가 없으면 네모에 화살표가 있는 그림을 눌러요'], ['‘공유’를 눌러요', 'share', '바로 다음 것이 나오면 건너뛰세요'], ...ADD],
-    safari18: [['맨 아래 가운데 ‘공유’ 그림을 눌러요', 'share', '네모에 화살표가 있는 그림이에요'], ...ADD],
+    safari18: [['맨 아래 가운데 ‘공유’ 그림을 눌러요', 'share', '네모에 화살표가 있는 그림이에요'], ['‘홈 화면에 추가’를 눌러요', 'plus', '안 보이면 목록을 아래로 내려요'], LAST],
     ioschrome: [['주소가 적힌 줄에서 ‘공유’ 그림을 눌러요', 'share', '네모에 화살표가 있는 그림이에요'], ['‘홈 화면에 추가’를 눌러요', 'plus', '안 보이면 목록을 위로 밀어요'], ['‘추가’를 눌러요', '']],
     samsung: [['휴대폰 맨 아래 줄 세 개를 눌러요', 'menu', '화면 맨 아래 오른쪽에 있어요'], ['‘현재 페이지 추가’를 눌러요', 'plus'], ['‘홈 화면’을 눌러요', ''], ['‘추가’를 눌러요', '', '한 번 더 나오면 또 눌러요']],
     chrome: [['휴대폰 오른쪽 맨 위 점 세 개를 눌러요', 'vdots', '주소가 적힌 줄 옆에 있어요'], ['‘홈 화면에 추가’를 눌러요', ''], ['‘설치’를 눌러요', '', '‘추가’라고 나오면 ‘추가’를 눌러요']],
@@ -63,13 +65,20 @@
     + '.hi-at{position:fixed;left:0;right:0;z-index:6;background:var(--ink);color:#fff;display:flex;align-items:center;justify-content:flex-end;gap:12px;padding:12px 18px;font-weight:900;font-size:19px;line-height:1.35;text-align:right}.hi-at small{display:block;font-weight:500;font-size:16px}.hi-at.down{bottom:0}.hi-at.up{top:0}.hi-at svg{flex:none;width:44px;height:44px;fill:none;stroke:var(--y);stroke-width:3;stroke-linecap:round;stroke-linejoin:round;animation:hi-b 1s ease-in-out infinite alternate}.hi-at.up svg{rotate:180deg}.hi-at.left{flex-direction:row-reverse;padding-left:calc(29vw - 22px);text-align:left}.hi-at.mid{flex-direction:column;gap:2px;text-align:center}@keyframes hi-b{to{transform:translateY(5px)}}.hi-at.hit{background:var(--pinkt)}@media(prefers-reduced-motion:reduce){.hi-at svg{animation:none}}'
     + 'body.hi-on .tabs{display:none}body.hi-on.hi-up{padding-top:84px}';
   document.head.appendChild(css);
-  const link = document.querySelector('link[rel=manifest]');
+  // me/index.html 머리말이 화면을 열 때 넣음. 아이폰은 나중에 바꾼 주소를 안 쓰는 것으로 보여(대표 캡처 12-27 00:50에 ?demo가 빠져 있었음) 처음부터 맞는 주소여야 함
+  let link = document.querySelector('link[rel=manifest]');
+  const first = link ? link.getAttribute('href') : '', ios = W.os === 'ios' && !W.inapp;
+  const saved = () => { try { return localStorage.getItem('gn_me') || ''; } catch (e) { return ''; } };
   const IMG = '<img src="/assets/icon/app-192.png" alt="가게나와 아이콘" width="72" height="72">';
   let K = '', DEMO = false, hidden = false; // hidden: 예시 가게는 이 화면에서만 숨기고, 다시 열면 또 보임
   Object.assign(root.GN_ICON, {
     app,
     // 지금 보는 가게에 맞춰 앱 설정 주소를 바꿈
-    set(k, demo, tab) { K = k; DEMO = demo; const P = tab === 'icon' && !app() && pointFor(W); document.body.classList.toggle('hi-on', !!P); document.body.classList.toggle('hi-up', !!P && P[0] === 'up'); const u = manifestUrl(W.os, k, demo); if (link && link.getAttribute('href') !== u) link.setAttribute('href', u); },
+    set(k, demo, tab) { K = k; DEMO = demo; const P = tab === 'icon' && !app() && pointFor(W); document.body.classList.toggle('hi-on', !!P); document.body.classList.toggle('hi-up', !!P && P[0] === 'up'); const u = manifestUrl(W.os, k, demo); if (!link) { link = document.createElement('link'); link.rel = 'manifest'; document.head.appendChild(link); }
+      if (link.getAttribute('href') !== u) link.setAttribute('href', u);
+      if (!ios || demo || tab !== 'icon' || app() || !KEY.test(k || '')) return;
+      if (first !== u && saved() === k) return location.replace('/me/?icon'); // 방금 로그인했으면 맞는 앱 설정으로 다시 엶
+      history.replaceState(null, '', '/me/?a=' + k + '&icon'); }, // 앱 설정을 못 읽어도 이 주소가 담기게
     // '내 가게' 첫 화면 카드. 이미 아이콘으로 열었거나, 두었거나, 나중에 한다고 하면 안 보임
     card() {
       if (!(OPEN || DEMO) || !W.os || app() || (DEMO ? hidden : get() > new Date().toISOString())) return '';

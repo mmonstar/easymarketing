@@ -16,7 +16,14 @@
 <meta property="og:image:height" content="600">
 <meta property="og:url" content="https://gagenawa.co.kr/me/">
 <!-- 휴대폰 첫 화면 아이콘으로 앱처럼 열기: assets/home-icon.js -->
-<link rel="manifest" href="/me/app.webmanifest">
+<script>
+// 앱 설정 주소는 처음부터 맞게 넣음(아이폰 아이콘에 가게 주소가 담겨야 로그인 없이 열림). 아이폰에서 가게를 아직 모르면 넣지 않음. 규칙은 assets/home-icon.js의 manifestUrl과 같음
+(function(){var Q=new URLSearchParams(location.search),i=/iPhone|iPad|iPod/.test(navigator.userAgent)||(/Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints>1),s='',k;
+try{s=localStorage.getItem('gn_me')||''}catch(e){}
+k=Q.get('k')||s||Q.get('a')||'';k=/^[0-9a-f]{12}$/.test(k)?k:'';
+if(!Q.has('demo')&&i&&!k)return;
+document.write('<link rel="manifest" href="/me/app.webmanifest'+(Q.has('demo')?'?demo':i?'?k='+k:'')+'">')})();
+</script>
 <link rel="apple-touch-icon" href="/assets/icon/app-180.png">
 <meta name="apple-mobile-web-app-title" content="내 가게">
 <meta name="theme-color" content="#ffe14d">
@@ -162,7 +169,7 @@ ol.tdo{margin:6px 0 10px;padding-left:24px}ol.tdo li{margin:4px 0}.say{backgroun
 <script src="../assets/tips.js?v=1226"></script>
 <script src="../assets/season.js?v=1226"></script>
 <script src="../assets/gn-api.js?v=1224b"></script>
-<script src="../assets/home-icon.js?v=1227e"></script>
+<script src="../assets/home-icon.js?v=1227f"></script>
 <script>
 // 쇼츠 대신 올리기 동의: 처리방침 안내 8일 뒤 0시 10분부터 받음. 빈 값이면 아직 안 받고 영상만 보내 드림
 const SHORTS_CONSENT_FROM='2027-01-03T00:10:00+09:00';const SHORTS_CONSENT_VER='v1';
@@ -273,7 +280,7 @@ function demo0(t){const s=addD(t,-4);return {ok:true,접수번호:'GN-1219-003',
  expose:/new/.test(location.search)?null:{day:addD(t,-1),ai:2,qs:[{q:'판교 반찬가게 추천',ok:true},{q:'판교동 두부조림 파는 곳',ok:true},{q:'판교 집반찬 배달',ok:false},{q:'분당 반찬가게 영업시간',ok:false},{q:'판교 반찬 맛집',ok:false}],maps:{kakao:'나와요',naver:'정보 다름',google:'나와요',tmap:'안 나와요'},n:2}}}
 
 const TABS=[['home','내 가게'],['report','리포트'],['req','요청'],['guide','도움말']],VIEWS=['home','report','req','guide','card','map','more','pay','plan','tips','tip','today','icon'];
-let R=null,tab=QS.has('icon')?'icon':(location.hash||'#home').slice(1);if(VIEWS.indexOf(tab)<0)tab='home';
+let R=null,tab=QS.has('icon')?'icon':(location.hash||'#home').slice(1);if(VIEWS.indexOf(tab)<0||(tab==='icon'&&GN_ICON.app()))tab='home';
 async function load(){
  let r;
  try{r=DEMO?demo():await GN.status(k)}catch(e){return msg('<h2>잠깐 연결이 안 돼요</h2><p>잠시 뒤 다시 열어 주세요.</p><div class="row"><button class="btn" type="button" id="again">다시 불러오기</button></div>'),$('again').onclick=load}
@@ -604,7 +611,10 @@ function addons(r){const up=upApplied(r),shorts=(r.notes||[]).some(n=>/^\[쇼츠
 function pinCard(r){return `<div class="card"><h2>다른 휴대폰에서도 내 가게 보기</h2>${WAYS&&WAYS.kakao&&r.kakao===false?'<button class="btn kk" type="button" id="p-kk" style="width:100%;margin:4px 0 12px">카카오로 연결하기</button>':''}
  ${r.pin===false?`<p class="muted" style="margin:0 0 6px">비밀번호 숫자 4자리를 정해 두면, 다른 휴대폰이나 컴퓨터에서 휴대폰 번호와 비밀번호로 들어올 수 있어요.</p>
  <form id="pf" novalidate><input class="in" id="p-pin" type="password" inputmode="numeric" maxlength="4" autocomplete="new-password" placeholder="숫자 4자리" style="letter-spacing:.4em"><p class="err" id="p-err" role="alert"></p><button class="btn p" type="submit" style="width:100%;margin-top:6px">비밀번호 정하기</button></form>`:''}</div>`}
-function bindHome(){const lo=$('logout');lo&&(lo.onclick=()=>{GN.forget();if(GN_ICON.app()){try{localStorage.setItem('gn_out','1')}catch(e){}location.href='/me/'}else location.href='/'});
+function bindHome(){const lo=$('logout');lo&&(lo.onclick=()=>{
+  // 아이콘으로 연 앱: 예시 가게는 로그인할 가게가 없으니 다시 예시로. 실제 가게는 잘못 누르면 번호를 다시 넣어야 하니 한 번 더 여쭘(대표 12-27 00:51)
+  if(GN_ICON.app()){if(DEMO){location.href='/me/?demo';return}if(!lo.dataset.sure){lo.dataset.sure='1';lo.textContent='한 번 더 누르면 나가요';setTimeout(()=>{delete lo.dataset.sure;lo.textContent='이 휴대폰에서 나가기'},4000);return}}
+  GN.forget();if(GN_ICON.app()){try{localStorage.setItem('gn_out','1')}catch(e){}location.href='/me/'}else location.href='/'});
  const kk=$('p-kk');kk&&(kk.onclick=()=>kakaoGo(k));
  const f=$('pf');f&&f.addEventListener('submit',async e=>{e.preventDefault();const pin=$('p-pin').value.trim(),b=f.querySelector('button');
   if(!/^\d{4}$/.test(pin))return $('p-err').textContent='숫자 4자리로 정해 주세요';
@@ -919,7 +929,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-go],
  if(b.dataset.tipdone)return tipMark(b.dataset.tipdone,b);
  if(b.dataset.g){gsel=b.dataset.g;draw();return document.querySelector('.gs').scrollIntoView({behavior:'smooth'})}
  if(b.dataset.help){gsel=b.dataset.help;tab='guide';history.replaceState(null,'','#guide');draw();return scrollTo({top:0})}
- if(b.dataset.go){tab=b.dataset.go;history.replaceState(null,'','#'+tab);draw();scrollTo({top:0})}
+ if(b.dataset.go){tab=b.dataset.go;history.replaceState(null,'',location.pathname+(DEMO?location.search:'')+'#'+tab);draw();scrollTo({top:0})}
  else{try{await navigator.clipboard.writeText(b.dataset.copy);b.textContent='복사했어요'}catch(x){}}});
 boot();
 })();

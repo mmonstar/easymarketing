@@ -36,5 +36,6 @@ assert.equal(G.pointFor({ os: 'ios', inapp: '', br: 'safari' })[0], 'down'); ass
 // 사파리 판마다 다른 단추(대표 아이폰 12-27 00:45: 점 세 개 없음). 판을 모르면 가장 새것 기준
 for (const [v, t, side] of [['27.0', /왼쪽의 줄 세 개/, 'left'], ['26.1', /오른쪽의 점 세 개/, 'right'], ['18.6', /가운데 ‘공유’/, 'mid']]) { const x = G.where(P + 'Version/' + v + ' Mobile/15E148 Safari/604.1', 5); assert.match(G.stepsFor(x)[0][0], t); assert.equal(G.pointFor(x)[1], side); }
 assert.equal(G.stepsFor({ os: 'ios', inapp: '', br: 'safari', v: 0 }), G.STEPS.safari27);
-assert.match(G.STEPS.safari27[2][0], /옵션.*아래로/); // 실제 아이폰에서 되신 순서(대표 12-27 00:49)
+assert.deepEqual(G.STEPS.safari27.map(x => x[0].match(/줄 세 개|공유|더 보기|홈 화면에 추가|추가/)[0]), ['줄 세 개', '공유', '더 보기', '홈 화면에 추가', '추가']); // 실제 아이폰에서 되신 순서(대표 캡처 12-27 00:50)
+assert.doesNotMatch(fs.readFileSync(new URL('../me/index.html', import.meta.url), 'utf8'), /^<link rel="manifest"/m); // 가게 주소가 빠진 앱 설정을 미리 박아 두지 않음
 console.log('모두 통과');
