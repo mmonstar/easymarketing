@@ -42,15 +42,16 @@ at('2027-01-05T10:00:00'); await api(JSON.stringify({ action: 'ev', e: 'store_ca
 sql.exec("INSERT INTO meta(k,v) VALUES('evcount','1')");
 at('2027-01-01T10:00:00'); await api(JSON.stringify({ action: 'ev', e: 'store_call', p: '/store/test-mill' }), env, ctx);
 assert.equal(sql.prepare('SELECT count(*) AS n FROM evs').get().n, 0);
-for (const [d, e, n] of [['2027-01-07', 'store_call', 3], ['2027-01-08', 'store_map', 2], ['2027-01-08', 'view', 9], ['2027-01-12', 'store_call', 1]]) { at(d + 'T12:00:00'); for (let i = 0; i < n; i++) assert.ok((await api(JSON.stringify({ action: 'ev', e, p: '/store/test-mill' }), env, ctx)).ok); }
+for (const [d, e, n] of [['2027-01-07', 'store_call', 3], ['2027-01-08', 'store_map', 2], ['2027-01-12', 'store_call', 1]]) { at(d + 'T12:00:00'); for (let i = 0; i < n; i++) assert.ok((await api(JSON.stringify({ action: 'ev', e, p: '/store/test-mill' }), env, ctx)).ok); }
 assert.ok(!(await api(JSON.stringify({ action: 'ev', e: 'hack', p: '/store/test-mill' }), env, ctx)).ok);
-assert.ok(!(await api(JSON.stringify({ action: 'ev', e: 'view', p: '/store/none' }), env, ctx)).ok);
+assert.ok(!(await api(JSON.stringify({ action: 'ev', e: 'view', p: '/store/test-mill' }), env, ctx)).ok); // 연 횟수는 처리방침 안내에 없어 안 셈
+assert.ok(!(await api(JSON.stringify({ action: 'ev', e: 'store_call', p: '/store/none' }), env, ctx)).ok);
 assert.deepEqual(Object.keys(sql.prepare('SELECT * FROM evs LIMIT 1').get()).sort(), ['n', '날', '접수번호', '종류'].sort()); // 사람 정보 칸 없음
 // 3 리포트: 1/11 리포트는 1/2~1/8을 셈 → 첫 줄 '카드에서 전화 3번, 길찾기 2번'
 at('2027-01-11T08:00:00');
 const a = sql.prepare("SELECT * FROM apply WHERE \"접수번호\" = 'GN-T-1'").get();
 const d = await draft(DB, { ...a }, '2027-01-11', '2027-01-11'); assert.ok(d.ok, JSON.stringify(d));
-assert.equal(d.body.visits.call, 3); assert.equal(d.body.visits.way, 2); assert.equal(d.body.visits.opens, 9); assert.equal(d.body.visits.view, null); assert.equal(d.body.visits.auto, 1); // 본 사람 수는 GA로만
+assert.equal(d.body.visits.call, 3); assert.equal(d.body.visits.way, 2); assert.equal(d.body.visits.opens, 0); assert.equal(d.body.visits.view, null); assert.equal(d.body.visits.auto, 1); // 본 사람 수는 GA로만
 assert.match(d.body.headline, /^손님이 카드에서 전화 3번, 길찾기 2번 눌렀어요\./); assert.ok(!/주문|홈페이지/.test(d.body.headline)); // 0인 것은 뺌
 // 모두 0이면 첫 줄 없음, 숫자 칸에는 0
 sql.exec("INSERT INTO evs VALUES('GN-T-1','2027-02-02','열어 봄',4)"); const d0 = await draft(DB, { ...a }, '2027-02-08', '2027-02-08'); assert.equal(d0.body.visits.call, 0); assert.ok(!/카드에서/.test(d0.body.headline));

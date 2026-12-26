@@ -50,7 +50,8 @@ async function throttle(db, k, max) {
 const count = async (db, k) => ((await db.prepare('SELECT n FROM throttle WHERE k = ? AND exp > ?').bind(k, Date.now()).first()) || { n: 0 }).n;
 // 오늘의 한 줄·카드 누름 (대표 2026-12-26 차별화 전략)
 const TODAY_KINDS = ['쉬어요', '다 팔렸어요', '새로 나왔어요', '알려요'];
-const EV_KINDS = { view: '열어 봄', store_call: '전화', store_map: '길찾기', store_order: '주문', store_site: '홈페이지' };
+// 카드를 연 횟수(view)는 처리방침 안내 문장에 없어 세지 않음. 세려면 안내를 먼저 고칠 것
+const EV_KINDS = { store_call: '전화', store_map: '길찾기', store_order: '주문', store_site: '홈페이지' };
 export async function todayOut(db, id, pub) { // pub: 손님에게 보일 것만(올림, 끝날 안 지남)
   const r = await db.prepare(`SELECT * FROM todays WHERE "접수번호" = ? AND "상태" IN (${pub ? "'올림'" : "'확인 전', '올림'"}) AND "끝날" >= ? ORDER BY seq DESC LIMIT 1`).bind(String(id), day()).first();
   return r ? { kind: r['종류'], text: r['글'], until: r['끝날'], ...(pub ? {} : { state: r['상태'] }) } : null;
