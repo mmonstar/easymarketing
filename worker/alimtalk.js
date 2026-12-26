@@ -114,12 +114,12 @@ export async function alimProblems(db, now = Date.now()) {
 }
 
 // 주간 리포트 내용 → 4번(주간 결과) 변수
-// 다음 주에 할 일을 23자 안의 짧은 말로: 카드 문장 제안이면 '카드 소개를 바꿔요', 아니면 계획 제목(':' 앞)만
+// 다음 주에 할 일을 23자 안의 짧은 말로: 노트 문장 제안이면 '노트 소개를 바꿔요', 아니면 계획 제목(':' 앞)만
 const eul = w => { w = String(w || ''); const c = w.charCodeAt(w.length - 1) - 0xAC00; return w + (c >= 0 && c < 11172 && c % 28 ? '을' : '를'); };
 export function nextShort(n) {
   if (!n) return '';
   if (Array.isArray(n)) n = n[0] && typeof n[0] === 'object' ? { text: n[0].t || n[0].text } : { text: n[0] };
-  if (n.change && n.f) return '카드 ' + eul(n.f) + ' 바꿔요';
+  if (n.change && n.f) return '노트 ' + eul(n.f) + ' 바꿔요';
   return String(n.text || '').split(/[:：]/)[0].trim();
 }
 export function weeklyVars(a, b) {

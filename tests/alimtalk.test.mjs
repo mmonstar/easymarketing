@@ -29,8 +29,8 @@ assert.deepEqual(fill('ask', { 가게이름: 'a', 할일: '', 기한: 'b' }, 'aa
 // 사장님 할 일이 없는 주: 다음 주 계획 제목이나 카드 문장 제안으로 '다음할일'을 채움 (비면 발송 보류되므로)
 { const { weeklyVars, nextShort } = await import('../worker/alimtalk.js');
   assert.equal(weeklyVars({ 가게이름: 'a' }, { week: 2, owner: { t: '' }, next: { text: '사진 늘리기: 가게 사진을 더 받아 카드에 넣어요' } }).다음할일, '사진 늘리기');
-  assert.equal(nextShort({ change: 'CH-1', f: '소개', text: '긴 문장' }), '카드 소개를 바꿔요');
-  assert.equal(nextShort({ change: 'CH-1', f: '영업시간' }), '카드 영업시간을 바꿔요');
+  assert.equal(nextShort({ change: 'CH-1', f: '소개', text: '긴 문장' }), '노트 소개를 바꿔요');
+  assert.equal(nextShort({ change: 'CH-1', f: '영업시간' }), '노트 영업시간을 바꿔요');
   assert.equal(weeklyVars({ 가게이름: 'a' }, { week: 2, owner: { t: '사진 3장 보내기' }, next: { text: 'x: y' } }).다음할일, '사진 3장 보내기');
   assert.equal(nextShort(null), ''); }
 // 1) 꺼져 있으면 예전처럼 복사 (밖으로 아무것도 안 나감)
