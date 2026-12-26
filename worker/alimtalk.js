@@ -126,6 +126,6 @@ export function weeklyVars(a, b) {
   const md = v => v ? +v.slice(5, 7) + '월 ' + +v.slice(8) + '일' : '';
   const v = b.visits || {};
   return { 주차: b.week, 가게이름: a['가게이름'], 한일: (b.done && b.done[0] && b.done[0].t) || '', 나온수: b.ai && b.ai.hit != null ? b.ai.hit : '',
-    방문: v.state === 'before' ? '1월 2일부터 세기 시작해요' : v.view != null ? v.view + '명이 카드를 봤어요' : '확인 중이에요',
+    방문: v.state === 'before' ? '1월 2일부터 세기 시작해요' : v.view != null ? v.view + '명이 노트를 봤어요' : '확인 중이에요',
     다음할일: (b.owner && b.owner.t) || nextShort(b.next), 기간: b.from && b.to ? md(b.from) + '~' + md(b.to) : md(b.monday) };
 }
