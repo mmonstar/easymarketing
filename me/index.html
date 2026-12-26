@@ -294,7 +294,7 @@ function mapLine(){const d=MG&&MG.ok&&MG.dates;return d&&d.done?md(d.done)+'에 
 // ===== 고객관리 플랜 (2026-12-25 대표 확정): 진행 5단계, 이번 주·다음 주, 사장님 할 일 하나, 숫자, 4주 계획, 주간 리포트 =====
 // 숫자가 없으면 0이 아니라 '아직 세기 전'·'확인 중'
 const CAT=r=>GN_CAT.of((r.card||{}).cat,(r.found||{}).cat,r.업종);
-const planLine=r=>{const p=r.plan;if(!p||!(r.planUi||DEMO)||r.상태!=='체험 중')return '';const w=p.now?p.now.n:p.weeks.filter(x=>x.state==='done').length||1;return '무료 '+w+'주차 · '+md(p.end)+'까지 무료'};
+const planLine=r=>{const p=r.plan;if(!p||!(r.planUi||DEMO)||r.상태!=='체험 중')return '';if(p.start>today())return md(p.start)+'부터 한 달 무료예요';const w=p.now?p.now.n:p.weeks.filter(x=>x.state==='done').length||1;return '무료 '+w+'주차 · '+md(p.end)+'까지 무료'};
 function stepsOf(r){const e=r.expose,pub=r.consent&&r.consent.pub&&r.homepage,m=r.map||(MG&&MG.ok&&MG.dates)||{},p=r.plan,end=p&&p.weeks[3]&&p.weeks[3].state==='done';
  const S=[['가입',!!r.가입],['첫 점검',!!e],['카드 공개',!!pub],['지도',!!m.done],['한 달 결과',!!end]];
  const cur=S.findIndex(x=>!x[1]);
@@ -317,7 +317,7 @@ function planHome(r){const p=r.plan;if(!(r.planUi||DEMO))return '';const g=CAT(r
   ${lr?`<button class="btn" type="button" data-go="report" style="width:100%;margin-top:10px">${lr.week}주차 리포트 보기</button>`:`<p class="muted" style="font-size:15px;margin:8px 0 0">첫 리포트는 ${md(r.firstReport||'')||'첫 월요일'}에 보내 드려요.</p>`}</div>`}
 function vPlan(r){const p=r.plan;if(!p)return `<div class="card"><h2>첫 한 달 계획</h2><p style="margin:0">무료 기간이 시작되면 주마다 할 일을 보여 드려요.</p></div>`;
  const B={done:['끝났어요','ok'],now:['이번 주','now'],next:['예정','']};
- return `<h1 style="font-size:30px;margin:18px 0 6px">${esc(r.가게이름)} 첫 한 달 계획</h1><p style="margin:0 0 6px">가게나와가 매주 하나씩 해 나가요. 사장님은 장사에 집중하세요.</p>
+ return `<h1 style="font-size:30px;margin:18px 0 6px">${esc(r.가게이름)} 첫 한 달 계획</h1><p style="margin:0 0 6px">가게나와가 매주 하나씩 해 나가요. 사장님은 장사에 집중하세요.</p>${p.start>today()?`<div class="alert" style="margin:0 0 6px">${md(p.start)}부터 시작해요. 그 전에는 가게나와가 준비해 둘게요.</div>`:''}
  ${p.weeks.map(w=>`<div class="card wkc ${w.state}"><div class="wh"><span class="muted"><b>${w.n}주차 · ${md(w.from)}~</b></span><span class="tg ${B[w.state][1]}">${B[w.state][0]}</span></div><h2>${esc(w.title)}</h2><p style="margin:0">${esc(w.desc)}</p></div>`).join('')}
  ${p.ask?`<div class="card" style="background:#e8f1ff"><b>${md(p.ask)}</b>에 한 달 결과와 함께 계속 쓰실지 여쭤볼게요.</div>`:''}`}
 // 리포트 한 편 (가게나와가 읽고 보낸 것만 보임)
@@ -411,12 +411,12 @@ function vHome(r){const c=r.card,last=(r.reports||[]).slice(-1)[0],up=upApplied(
 // 부가서비스 요청 (대표 2026-12-24 "추가 알리는건 내용이 너무 간단해, 부가서비스 요청 코너에서 자세히")
 function addons(r){const up=upApplied(r),shorts=(r.notes||[]).some(n=>/^\[쇼츠 신청\]/.test(n.문구))||(r.부가서비스||[]).some(x=>/쇼츠/.test(x));
  return `<p class="sec">부가서비스 요청</p><p class="muted" style="margin:-4px 0 10px;font-size:16px">기본 서비스에 더해서, 내 가게를 더 알리고 싶을 때 하나씩 신청하세요.</p>
- ${up||`<div class="card svc"><h2>🏠 맞춤형 내 가게 홈페이지</h2><p class="pr">월 49,000원 <span>부가세 별도 · 합계 53,900원</span></p>
+ ${up||`<div class="card svc"><h2>🏠 맞춤형 내 가게 홈페이지</h2><p class="pr">월 49,000원 <span>부가세 포함</span></p>
   <p style="margin:0 0 8px">사진과 우리 가게 장점을 보내 주시면 가게나와가 분석해서 내 가게만의 홈페이지로 만들어 드려요. 내 가게 카드보다 더 꾸민 전용 홈페이지예요.</p>
   <dl class="sx"><dt>이렇게 만들어요</dt><dd><a href="/sample/banchan/" target="_blank" rel="noopener">반찬가게</a> · <a href="/sample/hair/" target="_blank" rel="noopener">미용실</a> · <a href="/sample/ramen/" target="_blank" rel="noopener">라멘집</a> 샘플 (가상의 가게)</dd>
   <dt>사장님이 주실 것</dt><dd>가게 앞·안 사진(꼭), 상품 사진(있으면), 우리 가게 장점 몇 줄</dd><dt>진행</dt><dd>신청하면 바로 만들기 시작해서 몇 시간 뒤 첫 화면을 카톡으로 보여 드려요</dd><dt>따로 드는 돈</dt><dd>내 도메인 구매비(원하실 때만), 한 페이지 넘게 늘리면 별도 견적</dd></dl>
   <a class="btn p" href="upgrade/" style="width:100%">샘플 보고 신청하기</a></div>`}
- <div class="card svc"><h2>🎬 가게 쇼츠 주 2회</h2><p class="pr">월 39,000원 <span>부가세 별도 · 합계 42,900원</span></p>
+ <div class="card svc"><h2>🎬 가게 쇼츠 주 2회</h2><p class="pr">월 39,000원 <span>부가세 포함</span></p>
   <p style="margin:0 0 8px">짧은 가게 소개 영상을 일주일에 2편씩 만들어 드려요.</p>
   <dl class="sx"><dt>올리는 곳</dt><dd>인스타그램·유튜브 계정을 알려 주시면 가게나와가 올려 드려요. 계정이 없으면 영상만 보내 드려요</dd><dt>사장님이 주실 것</dt><dd>계정 아이디(비밀번호는 받지 않아요), 가게·상품 사진이나 짧은 영상(있으면)</dd><dt>예시</dt><dd><a href="/plus/" target="_blank" rel="noopener">가게나와가 만든 영상 보기</a></dd></dl>
   ${shorts?'<div class="alert">쇼츠 신청을 받았어요. 가게나와가 카톡으로 연락드릴게요.</div>':'<button class="btn p" type="button" data-go="more" style="width:100%">쇼츠 신청하기</button>'}</div>
@@ -531,9 +531,9 @@ function bindOwner(){const err=t=>{const e=$('o-err');if(e)e.textContent=t||''};
 // 내 가게를 더 잘 알리기: 홈페이지 만들기(업그레이드)와 쇼츠 신청
 function vMore(r){const shorts=(r.notes||[]).some(n=>/^\[쇼츠 신청\]/.test(n.문구))||(r.부가서비스||[]).some(x=>/쇼츠/.test(x)),up=upApplied(r);
  return `<div class="card"><h2>🏠 홈페이지 만들기</h2><p style="margin:0 0 8px"><b>맞춤형 내 가게 홈페이지를 사진과 내용을 전달 주시면 가게나와가 분석해서 최고의 홈페이지로 만들어드립니다.</b></p>
-  <p class="muted" style="margin:0">내 가게 카드보다 더 꾸민 내 가게 전용 홈페이지예요. 월 49,000원(부가세 별도), 도메인 구매비는 별도예요.</p>
+  <p class="muted" style="margin:0">내 가게 카드보다 더 꾸민 내 가게 전용 홈페이지예요. 월 49,000원(부가세 포함), 도메인 구매비는 별도예요.</p>
   ${up?'':`<div class="row"><a class="btn p" href="upgrade/">샘플 보고 신청하기</a></div>`}</div>${up}
- <div class="card"><h2>🎬 가게 쇼츠 만들기</h2><p class="muted" style="margin:0 0 8px">주 2번 짧은 영상을 만들어 올려요. 월 39,000원(부가세 별도).</p>
+ <div class="card"><h2>🎬 가게 쇼츠 만들기</h2><p class="muted" style="margin:0 0 8px">주 2번 짧은 영상을 만들어 올려요. 월 39,000원(부가세 포함).</p>
  ${shorts?'<div class="alert">쇼츠 신청을 받았어요. 가게나와가 카톡으로 연락드릴게요.</div>':`<form id="sf" novalidate>
   <label class="row" style="margin:4px 0"><input type="radio" name="sch" value="인스타그램" checked style="width:22px;height:22px"> 인스타그램 계정 있어요</label>
   <label class="row" style="margin:4px 0"><input type="radio" name="sch" value="유튜브" style="width:22px;height:22px"> 유튜브 계정 있어요</label>
@@ -632,8 +632,8 @@ function vMap(r){let m=r.map;
  <div class="card"><h2>사장님이 하실 일은 두 가지뿐이에요</h2><p class="muted" style="margin:0 0 8px">나머지는 가게나와가 처리해요. 때가 되면 하실 일을 카톡으로 보내 드려요. 하신 뒤 답만 주시면 저희가 마무리해요.</p>
  <button type="button" class="btn" data-help="call" style="width:100%;justify-content:space-between">📞 전화 인증 받기 (5분) <span>그림 보기 ›</span></button>
  <button type="button" class="btn" data-help="video" style="width:100%;justify-content:space-between;margin-top:8px">🎥 구글 영상 찍기 (30초) <span>그림 보기 ›</span></button></div>`}
-function vPay(r){const fee=r.월요금||19900,vat=Math.round(fee*.1),P=(r.pays||[]).slice().reverse();
- return `<div class="card"><h2>이용 요금</h2>${help('pay')}<dl><dt>월 요금</dt><dd><b>${won(fee)}원</b> + 부가세 ${won(vat)}원 = 합계 ${won(fee+vat)}원</dd><dt>포함</dt><dd>AI 검색 점검·주간 리포트, 내 가게 카드, 지도등록 대행${r.부가서비스.length?'<br>부가: '+r.부가서비스.map(esc).join(', '):''}</dd>
+function vPay(r){const fee=r.월요금||19900,P=(r.pays||[]).slice().reverse();
+ return `<div class="card"><h2>이용 요금</h2>${help('pay')}<dl><dt>월 요금</dt><dd><b>${won(fee)}원</b> (부가세 포함)</dd><dt>포함</dt><dd>AI 검색 점검·주간 리포트, 내 가게 카드, 지도등록 대행${r.부가서비스.length?'<br>부가: '+r.부가서비스.map(esc).join(', '):''}</dd>
  <dt>${r.상태==='유료'?'결제일':'무료 기간'}</dt><dd>${r.상태==='유료'?'매달 '+(+r.유료전환일.slice(8))+'일 · 계좌이체':(r.유료전환일?md(r.유료전환일)+'까지 무료 · 계속 쓰실 때만 따로 동의를 받아요':'내 가게 카드를 받은 날부터 한 달 무료')}</dd><dt>약정</dt><dd>없어요. 그만두실 땐 요청·사진 탭에 “그만”이라고 남겨 주세요.</dd></dl></div>
  <div class="card"><h2>입금 내역</h2>${P.length?`<table class="pay"><tr><th>결제일</th><th>합계</th><th>상태</th></tr>${P.map(p=>`<tr><td>${esc(p.결제예정일)}</td><td>${won(p.합계)}원</td><td>${esc(p.상태)}</td></tr>`).join('')}</table>`:'<p class="muted" style="margin:0">아직 없어요.</p>'}</div>`}
 const IMG='../assets/guide/';
