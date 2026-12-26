@@ -137,6 +137,9 @@ export async function changeUpdate(db, d, now) {
   return { ok: true };
 }
 
+// 첫 줄: 실제 통화가 아니라 단추를 누른 수. 0·빈 칸은 빼고, 모두 없으면 첫 줄 없음. 숫자는 서버가 셌든 사람이 GA 값을 넣었든 같은 문장. 지난주와 비교하는 말은 넣지 않음
+export const reachOf = v => { const rc = v ? [['전화', v.call], ['길찾기', v.way], ['주문', v.order], ['홈페이지', v.site]].filter(x => x[1] > 0) : []; return rc.length ? '손님이 카드에서 ' + rc.map(x => x[0] + ' ' + x[1] + '번').join(', ') + ' 눌렀어요' : ''; };
+const headOf = (v, base) => { const t = [reachOf(v), base].filter(Boolean).join('. '); return t ? t + '.' : ''; };
 // 리포트 초안 채우기
 export async function draft(db, a, monday, today) {
   const id = a['접수번호'], start = a['체험시작일'];
@@ -174,10 +177,9 @@ export async function draft(db, a, monday, today) {
   const cw = p && p.weeks.find(x => x.n === week);
   const owner = { t: cw ? cw.owner : '' };
   // 실제 통화가 아니라 단추를 누른 수. 0인 것은 빼고, 모두 0이면 첫 줄에 넣지 않음(숫자 칸에는 0)
-  const rc = visits.auto ? [['전화', visits.call], ['길찾기', visits.way], ['주문', visits.order], ['홈페이지', visits.site]].filter(x => x[1] > 0) : [];
-  const reach = rc.length ? '손님이 카드에서 ' + rc.map(x => x[0] + ' ' + x[1] + '번').join(', ') + ' 눌렀어요' : '';
-  const headline = [reach, done.filter(x => !x.wait).length ? '이번 주 ' + done.filter(x => !x.wait).length + '가지를 했어요' : '', ai ? 'AI 질문 ' + ai.of + '개 중 ' + ai.hit + '개에 나왔어요' : ''].filter(Boolean).join('. ') + (reach || done.length || ai ? '.' : '');
-  const body = { week, monday, from, to, headline, done, ai, visits, next, owner };
+  const base = [done.filter(x => !x.wait).length ? '이번 주 ' + done.filter(x => !x.wait).length + '가지를 했어요' : '', ai ? 'AI 질문 ' + ai.of + '개 중 ' + ai.hit + '개에 나왔어요' : ''].filter(Boolean).join('. ');
+  const headline = headOf(visits, base);
+  const body = { week, monday, from, to, headline, base, done, ai, visits, next, owner };
   return { ok: true, body, state: need(body) };
 }
 // 숫자가 빈 칸이 있으면 '확인 필요' (방문 측정 전 주는 괜찮음)
@@ -214,6 +216,7 @@ export async function reportSave(db, d, { now, host }) {
   if (r['상태'] === '보냈어요') return err('이미 보낸 리포트예요');
   const b = J(r['내용'], {}), f = d.fields || {}, n = v => v === '' || v == null ? null : Math.max(0, Math.round(+v)) || (+v === 0 ? 0 : null);
   if (f.visits) for (const k of ['view', 'call', 'way', 'order', 'site', 'prevView']) if (k in f.visits) { b.visits[k] = n(f.visits[k]); if (k !== 'view' && k !== 'prevView') delete b.visits.auto; }
+  if (f.visits && !b.edited && b.base != null && f.headline == null) b.headline = headOf(b.visits, b.base); // 사람이 넣은 GA 숫자로도 첫 줄을 만듦
   if (f.headline != null) { b.headline = s(f.headline, 120); b.edited = 1; }
   if (f.owner != null) b.owner = { t: s(f.owner, 80) };
   if (Array.isArray(f.done)) b.done = f.done.slice(0, 8).map(x => ({ t: s(x.t, 60), sub: s(x.sub, 100), wait: !!x.wait })).filter(x => x.t);
