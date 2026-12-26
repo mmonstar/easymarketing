@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>메뉴 | 네모판분식 샘플 홈페이지</title>
+<meta name="description" content="떡볶이, 김밥, 튀김, 면. 누르면 주문 메모에 담깁니다. 가상의 분식집 샘플 홈페이지입니다.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#ffcb41">
+<meta name="format-detection" content="telephone=no">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="ko_KR">
+<meta property="og:title" content="메뉴 | 네모판분식">
+<meta property="og:description" content="떡볶이, 김밥, 튀김, 면. 누르면 주문 메모에 담깁니다. (샘플 홈페이지)">
+<meta property="og:url" content="https://gagenawa.co.kr/sample/bunsik/menu/">
+<meta property="og:image" content="https://gagenawa.co.kr/sample/bunsik/img/share.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<link rel="icon" href="../img/icon.svg" type="image/svg+xml">
+<link rel="preload" href="../../fonts/pretendard.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../../fonts/bagel-fat-one.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../base.css">
+<link rel="stylesheet" href="../style.css">
+<script src="../../base.js" defer></script>
+<script src="../main.js" defer></script>
+</head>
+<body id="top">
+<a class="skip" href="#main">본문으로 바로가기</a>
+<p class="notice">가상의 가게로 만든 샘플입니다. 사진은 AI로 만든 예시 사진입니다.</p>
+
+<header class="top">
+  <div class="in">
+    <a class="logo" href="../" aria-label="네모판분식 홈"><svg viewBox="0 0 30 30" width="30" height="30" aria-hidden="true"><path d="M2 2h12v12H2zM16 2h12v12H16zM2 16h12v12H2z"/><path class="on" d="M16 16h12v12H16z"/></svg>네모판분식</a>
+    <nav id="nav" aria-label="주 메뉴">
+      <a href="../menu/" aria-current="page">메뉴</a>
+      <a href="../party/">단체 주문</a>
+      <a href="../story/">이야기</a>
+      <a href="../visit/">오시는 길</a>
+    </nav>
+    <button class="btn" type="button" data-book="call">전화 주문</button>
+    <button class="open" type="button" aria-controls="nav" aria-expanded="false" aria-label="메뉴 열기"><svg class="icon" aria-hidden="true"><use href="../../icons.svg#list"/></svg><svg class="icon" aria-hidden="true"><use href="../../icons.svg#x"/></svg></button>
+  </div>
+</header>
+
+<main id="main">
+<section class="ph">
+  <div class="wrap"><div><h1>메뉴</h1><p>누르면 주문 메모에 담겨요. 전화할 때 그대로 읽어 주세요.</p></div></div>
+</section>
+<nav class="jump" aria-label="종류 바로가기"><div class="wrap"><a href="#tteok">떡볶이</a><a href="#rice">김밥</a><a href="#noodle">면</a><a href="#side">튀김과 순대</a><a href="#drink">마실 것</a></div></nav>
+<div class="wrap pickwrap"><div>
+<section id="tteok"><img class="ti" src="../img/ic/tteok.webp" alt="" width="360" height="360" loading="lazy"><h2>떡볶이</h2><p>맵기는 순하게, 보통, 맵게 가운데 말해 주세요.</p><ul class="board tl">
+    <li class="y"><button type="button" data-item="떡볶이" data-price="4500" aria-label="떡볶이 4,500원 담기">
+      <img src="../img/tteokbokki.webp" alt="네모 접시에 담긴 떡볶이" width="1000" height="1000">
+      <span><b>떡볶이</b> <i class="num">4,500원</i></span><em aria-hidden="true"><svg class="icon" aria-hidden="true"><use href="../../icons.svg#plus"/></svg></em></button></li>
+    <li class="p"><button type="button" data-item="치즈떡볶이" data-price="6000" aria-label="치즈떡볶이 6,000원 담기">
+      <img src="../img/cheesetteok.webp" alt="모차렐라를 녹여 올린 치즈떡볶이" width="1600" height="1600">
+      <span><b>치즈떡볶이</b> <i class="num">6,000원</i></span><em aria-hidden="true"><svg class="icon" aria-hidden="true"><use href="../../icons.svg#plus"/></svg></em></button></li>
+    <li class="r"><button type="button" data-item="라볶이" data-price="6500" aria-label="라볶이 6,500원 담기">
+      <img src="../img/rabokki.webp" alt="라면 사리와 달걀을 올린 라볶이" width="1000" height="1000">
+      <span><b>라볶이</b> <i class="num">6,500원</i></span><em aria-hidden="true"><svg class="icon" aria-hidden="true"><use href="../../icons.svg#plus"/></svg></em></button></li>
+</ul><ul class="pick">
+<li><button type="button" data-item="짜장떡볶이" data-price="5000" aria-label="짜장떡볶이 5,000원 담기"><span><b>짜장떡볶이</b><small>아이들이 먼저 찾는 맛</small></span><i class="num">5,000원</i><em aria-hidden="true"><svg class="icon" aria-hidden="true"><use href="../../icons.svg#plus"/></svg></em></button></li>
+<li><button type="button" data-item="떡볶이 반" data-price="2500" aria-label="떡볶이 반 2,500원 담기"><span><b>떡볶이 반</b><small>혼자 먹는 양</small></span><i class="num">2,500원</i><em aria-hidden="true"><svg class="icon" aria-hidden="true"><use href="../../icons.svg#plus"/></svg></em></button></li>
+</ul></section>
+
+<section id="rice"><img class="ti" src="../img/ic/gimbap.webp" alt="" width="360" height="360" loading="lazy"><h2>김밥</h2><p>기본 김밥에서 속만 바꿉니다.</p><ul class="board tl">
+    <li class="r"><button type="button" data-item="김밥" data-price="4000" aria-label="김밥 4,000원 담기">
+      <img src="../img/gimbap.webp" alt="썰어서 두 줄로 놓은 김밥 열 조각" width="1000" height="1000">
+      <span><b>김밥</b> <i class="num">4,000원</i></span><em aria-hidden="true"><svg class="icon" aria-hidden="true"><use href="../../icons.svg#plus"/></svg></em></button></li>
+    <li class="y"><button type="button" data-item="참치김밥" data-price="5000" aria-label="참치김밥 5,000원 담기">
+      <img src="../img/tuna.webp" alt="참치와 마요네즈를 넣은 김밥 열 조각" width="1600" height="1600">
+      <span><b>참치김밥</b> <i class="num">5,000원</i></span><em aria-hidden="true"><svg class="icon" aria-hidden="true"><use href="../../icons.svg#plus"/></svg></em></button></li>
+    <li class="y"><button type="button" data-item="치즈김밥" data-price="4500" aria-label="치즈김밥 4,500원 담기">
+      <img src="../img/cheese.webp" alt="치즈를 넣은 김밥 열 조각" width="1600" height="1600">
+      <span><b>치즈김밥</b> <i class="num">4,500원</i></span><em aria-hidden="true"><svg class="icon" aria-hidden="true"><use href="../../icons.svg#plus"/></svg></em></button></li>
+    <li class="y"><button type="button" data-item="돈가스김밥" data-price="5500" aria-label="돈가스김밥 5,500원 담기">
+      <img src="../img/donkatsu.webp" alt="돈가스를 통째로 넣은 김밥 여덟 조각" width="1600" height="1600">
+      <span><b>돈가스김밥</b> <i class="num">5,500원</i></span><em aria-hidden="true"><svg class="icon" aria-hidden="true"><use href="../../icons.svg#plus"/></svg></em></button></li>
+    <li class="y"><button type="button" data-item="매운어묵김밥" data-price="4800" aria-label="매운어묵김밥 4,800원 담기">
+      <img src="../img/spicy.webp" alt="매운 어묵을 넣은 김밥 열 조각" width="1600" height="1600">
+      <span><b>매운어묵김밥</b> <i class="num">4,800원</i></span><em aria-hidden="true"><svg class="icon" aria-hidden="true"><use href="../../icons.svg#plus"/></svg></em></button></li>
+    <li class="p"><button type="button" data-item="꼬마김밥" data-price="4500" aria-label="꼬마김밥 4,500원 담기">
+      <img src="../img/kkoma.webp" alt="가늘게 만 꼬마김밥 여덟 줄과 겨자 간장" width="1000" height="1000">
+      <span><b>꼬마김밥</b> <i class="num">4,500원</i></span><em aria-hidden="true"><svg class="icon" aria-hidden="true"><use href="../../icons.svg#plus"/></svg></em></button></li>
+</ul></section>
+
+<section id="noodle"><img class="ti" src="../img/ic/ramyeon.webp" alt="" width="360" height="360" loading="lazy"><h2>면</h2><ul class="board tl">
+    <li class="y"><button type="button" data-item="라면" data-price="4500" aria-label="라면 4,500원 담기">
+      <img src="../img/ramyeon.webp" alt="반숙 달걀을 올린 라면" width="1000" height="1000">
+      <span><b>라면</b> <i class="num">4,500원</i></span><em aria-hidden="true"><svg class="icon" aria-hidden="true"><use href="../../icons.svg#plus"/></svg></em></button></li>
+    <li class="y"><button type="button" data-item="떡만두라면" data-price="5500" aria-label="떡만두라면 5,500원 담기">
+      <img src="../img/manduramyeon.webp" alt="떡과 만두 두 알을 넣은 라면" width="1600" height="1600">
+      <span><b>떡만두라면</b> <i class="num">5,500원</i></span><em aria-hidden="true"><svg class="icon" aria-hidden="true"><use href="../../icons.svg#plus"/></svg></em></button></li>
+    <li class="y"><button type="button" data-item="잔치국수" data-price="5500" aria-label="잔치국수 5,500원 담기">
+      <img src="../img/guksu.webp" alt="채소와 김 가루를 올린 잔치국수" width="1600" height="1600">
+      <span><b>잔치국수</b> <i class="num">5,500원</i></span><em aria-hidden="true"><svg class="icon" aria-hidden="true"><use href="../../icons.svg#plus"/></svg></em></button></li>
+    <li class="y"><button type="button" data-item="쫄면" data-price="6500" aria-label="쫄면 6,500원 담기">
+      <img src="../img/jjolmyeon.webp" alt="채소와 달걀을 올린 쫄면" width="1000" height="1000">
+      <span><b>쫄면</b> <i class="num">6,500원</i></span><em aria-hidden="true"><svg class="icon" aria-hidden="true"><use href="../../icons.svg#plus"/></svg></em></button></li>
+</ul><ul class="pick">
+<li><button type="button" data-item="치즈라면" data-price="5000" aria-label="치즈라면 5,000원 담기"><span><b>치즈라면</b><small></small></span><i class="num">5,000원</i><em aria-hidden="true"><svg class="icon" aria-hidden="true"><use href="../../icons.svg#plus"/></svg></em></button></li>
+</ul></section>
+
+<section id="side"><img class="ti" src="../img/ic/twigim.webp" alt="" width="360" height="360" loading="lazy"><h2>튀김과 순대</h2><p>한 가지만 골라도 됩니다.</p><ul class="board tl">
+    <li class="r"><button type="button" data-item="모둠튀김" data-price="6000" aria-label="모둠튀김 6,000원 담기">
+      <img src="../img/twigim.webp" alt="새우튀김과 김말이, 고구마튀김" width="1000" height="1000">
+      <span><b>모둠튀김</b> <i class="num">6,000원</i></span><em aria-hidden="true"><svg class="icon" aria-hidden="true"><use href="../../icons.svg#plus"/></svg></em></button></li>
+    <li class="p"><button type="button" data-item="순대" data-price="5000" aria-label="순대 5,000원 담기">
+      <img src="../img/sundae.webp" alt="썰어 담은 순대와 양념 소금" width="1000" height="1000">
+      <span><b>순대</b> <i class="num">5,000원</i></span><em aria-hidden="true"><svg class="icon" aria-hidden="true"><use href="../../icons.svg#plus"/></svg></em></button></li>
+    <li class="p"><button type="button" data-item="어묵꼬치" data-price="3500" aria-label="어묵꼬치 3,500원 담기">
+      <img src="../img/eomuk.webp" alt="국물에 담긴 어묵꼬치 세 개" width="1000" height="1000">
+      <span><b>어묵꼬치</b> <i class="num">3,500원</i></span><em aria-hidden="true"><svg class="icon" aria-hidden="true"><use href="../../icons.svg#plus"/></svg></em></button></li>
+    <li class="r"><button type="button" data-item="군만두 다섯 개" data-price="3500" aria-label="군만두 다섯 개 3,500원 담기">
+      <img src="../img/mandu.webp" alt="노릇하게 구운 군만두 다섯 개와 간장" width="1600" height="1600">
+      <span><b>군만두 다섯 개</b> <i class="num">3,500원</i></span><em aria-hidden="true"><svg class="icon" aria-hidden="true"><use href="../../icons.svg#plus"/></svg></em></button></li>
+</ul><ul class="pick">
+<li><button type="button" data-item="김말이 세 개" data-price="2500" aria-label="김말이 세 개 2,500원 담기"><span><b>김말이 세 개</b><small></small></span><i class="num">2,500원</i><em aria-hidden="true"><svg class="icon" aria-hidden="true"><use href="../../icons.svg#plus"/></svg></em></button></li>
+<li><button type="button" data-item="새우튀김 두 개" data-price="3000" aria-label="새우튀김 두 개 3,000원 담기"><span><b>새우튀김 두 개</b><small></small></span><i class="num">3,000원</i><em aria-hidden="true"><svg class="icon" aria-hidden="true"><use href="../../icons.svg#plus"/></svg></em></button></li>
+</ul></section>
+
+<section id="drink"><h2>마실 것</h2><ul class="pick">
+<li><button type="button" data-item="복숭아 음료" data-price="1500" aria-label="복숭아 음료 1,500원 담기"><span><b>복숭아 음료</b><small></small></span><i class="num">1,500원</i><em aria-hidden="true"><svg class="icon" aria-hidden="true"><use href="../../icons.svg#plus"/></svg></em></button></li>
+<li><button type="button" data-item="탄산음료" data-price="1500" aria-label="탄산음료 1,500원 담기"><span><b>탄산음료</b><small></small></span><i class="num">1,500원</i><em aria-hidden="true"><svg class="icon" aria-hidden="true"><use href="../../icons.svg#plus"/></svg></em></button></li>
+</ul></section>
+
+<p class="origin">원산지(예시): 쌀 국내산, 떡볶이 떡 쌀 국내산, 햄 돼지고기 국내산과 외국산 섞음, 순대 돼지고기 국내산, 돈가스 돼지고기 국내산, 새우 베트남산. 달걀, 밀, 대두, 새우, 우유가 들어간 메뉴가 있으니 알레르기가 있으면 먼저 말해 주세요.</p>
+</div>
+<aside id="order"><div class="ticket" aria-live="polite">
+        <h3>주문 메모</h3>
+        <p class="empty" data-empty>메뉴를 누르면 여기에 적힙니다.</p>
+        <ul data-list></ul>
+        <p class="sum" data-sum hidden>합계 <b class="num"></b></p>
+        <button class="btn" type="button" data-book="call"><svg class="icon" aria-hidden="true"><use href="../../icons.svg#phone"/></svg>전화 주문</button>
+      </div></aside></div>
+</main>
+
+<footer>
+  <div class="wrap">
+    <div class="foot"><a class="logo" href="../"><svg viewBox="0 0 30 30" width="30" height="30" aria-hidden="true"><path d="M2 2h12v12H2zM16 2h12v12H16zM2 16h12v12H2z"/><path class="on" d="M16 16h12v12H16z"/></svg>네모판분식</a><nav aria-label="바닥글 메뉴"><a href="../menu/">메뉴</a><a href="../party/">단체 주문</a><a href="../story/">이야기</a><a href="../visit/">오시는 길</a></nav><p>샘플시 네모로 4, 1층<br><span class="num">02-000-0000</span></p></div>
+    <p>네모판분식은 가상의 가게입니다. 상호, 주소, 전화, 메뉴, 가격, 원산지는 모두 지어낸 것이며 같은 이름의 실제 가게와 관계가 없습니다.</p>
+  </div>
+</footer>
+
+<div class="float">
+  <button type="button" data-book="call" aria-label="전화"><svg class="icon" aria-hidden="true"><use href="../../icons.svg#phone"/></svg></button>
+  <button type="button" data-book="map" aria-label="길찾기"><svg class="icon" aria-hidden="true"><use href="../../icons.svg#map-pin"/></svg></button>
+  <a href="#top" aria-label="맨 위로"><svg class="icon" aria-hidden="true"><use href="../../icons.svg#caret-up"/></svg></a>
+</div>
+<div class="bar">
+  <button type="button" data-book="call"><svg class="icon" aria-hidden="true"><use href="../../icons.svg#phone"/></svg>전화</button>
+  <button type="button" data-book="map"><svg class="icon" aria-hidden="true"><use href="../../icons.svg#map-pin"/></svg>길찾기</button>
+</div>
+</body>
+</html>
