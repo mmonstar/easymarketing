@@ -48,6 +48,19 @@ async function throttle(db, k, max) {
   return r.n <= max;
 }
 const count = async (db, k) => ((await db.prepare('SELECT n FROM throttle WHERE k = ? AND exp > ?').bind(k, Date.now()).first()) || { n: 0 }).n;
+// 오늘의 한 줄·카드 누름 (대표 2026-12-26 차별화 전략)
+const TODAY_KINDS = ['쉬어요', '다 팔렸어요', '새로 나왔어요', '알려요'];
+const EV_KINDS = { view: '열어 봄', store_call: '전화', store_map: '길찾기', store_order: '주문', store_site: '홈페이지' };
+export async function todayOut(db, id, pub) { // pub: 손님에게 보일 것만(올림, 끝날 안 지남)
+  const r = await db.prepare(`SELECT * FROM todays WHERE "접수번호" = ? AND "상태" IN (${pub ? "'올림'" : "'확인 전', '올림'"}) AND "끝날" >= ? ORDER BY seq DESC LIMIT 1`).bind(String(id), day()).first();
+  return r ? { kind: r['종류'], text: r['글'], until: r['끝날'], ...(pub ? {} : { state: r['상태'] }) } : null;
+}
+async function storeOfPath(db, p) { // '/store/가게' → 접수번호 (/c/번호는 /store/로 넘어가서 카드는 늘 /store/)
+  p = String(p || ''); if (p.length > 120) return '';
+  if (!p.startsWith('/store/')) return '';
+  const r = await db.prepare(`SELECT "접수번호" FROM tasks WHERE substr("결과물링크", -length(?1)) = ?1 AND "종류" IN ('내 가게 카드', '기본 홈페이지') ORDER BY seq LIMIT 1`).bind(p.replace(/\/$/, '')).first();
+  return r ? r['접수번호'] : '';
+}
 // 관리페이지 비밀번호: 대표가 직접 정한 쉬운 비밀번호. ADMIN_KEY는 서버끼리 쓰고, 이 비밀번호를 잊었을 때도 그대로 쓸 수 있음. 해시로만 저장
 async function passHash(pass, salt) {
   const k = await crypto.subtle.importKey('raw', new TextEncoder().encode(pass), 'PBKDF2', false, ['deriveBits']);
@@ -189,6 +202,7 @@ const open = {
       card: await cardOut(db, id), found: await foundOut(db, id), expose: await exposeOut(db, id),
       asks: asksOf(tasks, reqs, pui ? await planOut(db, a, day()) : null, await mapAsks(db, id)), planUi: pui, test: await isTest(db, a['접수번호']), checks: await checksOut(db, id),
       tips: rows(await db.prepare('SELECT "번호" FROM tips WHERE "접수번호" = ? ORDER BY "번호"').bind(id).all()).map(t => +t['번호']),
+      line: await todayOut(db, id, false),
       plan: await planOut(db, a, day()), firstReport: a['체험시작일'] ? firstMonday(a['체험시작일']) : '',
       // 이번 주(지난 7일)에 끝낸 일과 하고 있는 일. 가게나와 안의 일 이름만
       week: tasks.filter(t => t['완료일'] >= day(-7) || (!t['완료일'] && ['만드는 중', '자료 받는 중', '사장님 확인'].includes(t['단계']))).slice(-5)
@@ -255,6 +269,30 @@ const open = {
     if (!(no >= 1 && no <= 12)) return err('형식 오류');
     if (!await throttle(db, 'tp' + a['접수번호'], 30)) return err('잠시 뒤 다시 눌러 주세요');
     await db.prepare('INSERT OR IGNORE INTO tips ("접수번호","번호","시각") VALUES (?,?,?)').bind(a['접수번호'], no, now()).run();
+    return { ok: true };
+  },
+  // 오늘의 한 줄 (대표 2026-12-26): 사장님이 적으면 '확인 전'. 관리페이지에서 '카드에 올리기'를 눌러야 카드에 보임. off면 내림
+  async todaySet(db, d, env) {
+    const a = await byKey(db, d.k); if (!a) return err(LINK);
+    const id = a['접수번호'];
+    if (!await throttle(db, 'td' + id, 10)) return err('잠시 뒤 다시 보내 주세요');
+    const down = () => db.prepare(`UPDATE todays SET "상태" = '내림' WHERE "접수번호" = ? AND "상태" IN ('확인 전', '올림')`).bind(id).run();
+    if (d.off) { await down(); return { ok: true, line: null }; }
+    const kind = TODAY_KINDS.includes(d.kind) ? d.kind : '알려요', text = s(d.text, 40), until = String(d.until || '');
+    if (text.length < 2) return err('한 줄을 적어 주세요');
+    if (!date(until) || until < day() || until > day(14)) return err('언제까지 보일지 골라 주세요 (2주 안)');
+    await down();
+    await db.prepare('INSERT INTO todays ("접수번호","가게이름","종류","글","끝날","상태","받은시각") VALUES (?,?,?,?,?,?,?)').bind(id, a['가게이름'], kind, text, until, '확인 전', now()).run();
+    await later(db, 'mail', { subject: '오늘의 한 줄: ' + a['가게이름'], body: id + '\n[' + kind + '] ' + text + ' (' + until + '까지)\n\n관리페이지 할 일에서 \'카드에 올리기\'를 눌러 주세요.' });
+    return { ok: true, line: await todayOut(db, id, false) };
+  },
+  // 카드에서 누른 수 (사람 정보 없이 숫자만). 측정 시작 전에는 받지 않음. 사장님 본인은 카드 쪽에서 아예 보내지 않음
+  async ev(db, d) {
+    if (Date.now() < START_AT) return { ok: true };
+    const e = EV_KINDS[d.e]; if (!e) return err('형식 오류');
+    const id = await storeOfPath(db, d.p); if (!id) return err('형식 오류');
+    if (!await throttle(db, 'ev' + id, 300)) return { ok: true }; // 10분에 300번 넘게는 세지 않음
+    await db.prepare('INSERT INTO evs ("접수번호","날","종류",n) VALUES (?,?,?,1) ON CONFLICT("접수번호","날","종류") DO UPDATE SET n = n + 1').bind(id, day(), e).run();
     return { ok: true };
   },
   // 개선 요청 (대표 2026-12-25 "문의 배너에 개선요청사항을 추가해줘 시스템이나 기능 요청 등"): 요청 표에 '개선 요청'으로 들어가고 대표 메일
@@ -434,9 +472,17 @@ const secured = {
     return { ok: true, n: r.n, kakao: r.kakao, alim: !!(alim && alim.ok) };
   },
   reportSend: (db, d, env) => reportSend(db, d, { now, env, insertSent: f => insert(db, 'sent', '번호', 'S-', 5, { 보낸시각: now(), ...f }) }),
+  // 관리페이지: 오늘의 한 줄을 카드에 올리기(on) / 안 올리기
+  async todayPost(db, d) {
+    const r = await db.prepare('SELECT * FROM todays WHERE seq = ?').bind(+d.seq || 0).first();
+    if (!r) return err('그 한 줄이 없어요');
+    if (!['확인 전', '올림'].includes(r['상태'])) return err('사장님이 이미 내렸거나 바꿨어요');
+    await db.prepare('UPDATE todays SET "상태" = ?, "올린시각" = ? WHERE seq = ?').bind(d.on ? '올림' : '안 올림', d.on ? now() : '', r.seq).run();
+    return { ok: true };
+  },
   async list(db, d, env) {
     // Claude 예약 작업(봇 키)에는 필요한 칸만: 성함·휴대폰·현황키·결제·가입 동의·보낸 카톡·카카오 구분값은 주지 않음 (처리방침 약속)
-    const T = d.bot ? BOT_COLS : { apply: '*', notes: '*', tasks: '*', pays: '*', sent: '*', reqs: '*', ups: '*', joins: '*', cards: '*', exposes: '*', consents: '*', plans: '*', reports: '*', changes: '*', checks: '*' };
+    const T = d.bot ? BOT_COLS : { apply: '*', notes: '*', tasks: '*', pays: '*', sent: '*', reqs: '*', ups: '*', joins: '*', cards: '*', exposes: '*', consents: '*', plans: '*', reports: '*', changes: '*', checks: '*', todays: '*' };
     // 처리방침에 알린 날(START_AT) 전에는 Claude 열쇠로 시험 가게(meta teststores) 것만 보임
     const T1 = `"접수번호" <> '' AND instr(',' || replace(COALESCE((SELECT v FROM meta WHERE k = 'teststores'), ''), ' ', '') || ',', ',' || "접수번호" || ',') > 0`;
     const W = t => !d.bot || Date.now() >= START_AT ? '' : t === 'notes' ? ` WHERE "휴대폰" IN (SELECT "휴대폰" FROM apply WHERE ${T1})` : ` WHERE ${T1}`;

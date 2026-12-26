@@ -49,3 +49,8 @@ CREATE TABLE IF NOT EXISTS checks (seq INTEGER PRIMARY KEY AUTOINCREMENT, "번�
 CREATE INDEX IF NOT EXISTS checks_store ON checks("접수번호");
 -- 우리 가게 알리기 TIP '했어요' 기록 (대표 2026-12-26). 기록만 하고 재촉·할 일 완료에는 쓰지 않음. 시트 백업 안 함
 CREATE TABLE IF NOT EXISTS tips ("접수번호" TEXT, "번호" INTEGER, "시각" TEXT, PRIMARY KEY ("접수번호", "번호"));
+-- 오늘의 한 줄 (대표 2026-12-26 차별화 전략): 사장님이 '내 가게'에서 적고, 관리페이지에서 '카드에 올리기'를 눌러야 카드 맨 위에 보임. 끝날이 지나면 저절로 안 보임
+CREATE TABLE IF NOT EXISTS todays (seq INTEGER PRIMARY KEY AUTOINCREMENT, "접수번호" TEXT, "가게이름" TEXT DEFAULT '', "종류" TEXT DEFAULT '', "글" TEXT DEFAULT '', "끝날" TEXT DEFAULT '', "상태" TEXT DEFAULT '확인 전', "받은시각" TEXT DEFAULT '', "올린시각" TEXT DEFAULT '');
+CREATE INDEX IF NOT EXISTS todays_store ON todays("접수번호");
+-- 카드에서 누른 수 (전화·길찾기·주문·홈페이지·열어 봄). 사람 정보 없이 가게·날짜·종류별 숫자만. 측정 시작(START_AT) 뒤부터. 주간 리포트 첫 줄에 씀
+CREATE TABLE IF NOT EXISTS evs ("접수번호" TEXT, "날" TEXT, "종류" TEXT, n INTEGER DEFAULT 0, PRIMARY KEY ("접수번호", "날", "종류"));

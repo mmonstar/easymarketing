@@ -22,6 +22,8 @@ export async function makePage(db, id, store, host) {
 
 // 누구나 볼 수 있는 내용만 돌려줌. 이름·전화번호·현황키는 넣지 않음
 export const isTest = async (db, id) => !!(await db.prepare("SELECT 1 AS x FROM meta WHERE k = 'teststores' AND instr(',' || replace(v, ' ', '') || ',', ',' || ? || ',') > 0").bind(String(id)).first());
+// 오늘의 한 줄: 관리페이지에서 올렸고 끝날이 안 지난 것만 (손님에게 보이는 값만)
+const todayOut = async (db, id) => { const r = await db.prepare(`SELECT "종류","글","끝날" FROM todays WHERE "접수번호" = ? AND "상태" = '올림' AND "끝날" >= ? ORDER BY seq DESC LIMIT 1`).bind(String(id), new Date(Date.now() + 9 * 36e5).toISOString().slice(0, 10)).first().catch(() => null); return r ? { kind: r['종류'], text: r['글'], until: r['끝날'] } : null; };
 export async function page(db, d) {
   const none = { ok: false, error: '아직 없는 내 가게 카드예요' }, slug = String(d.slug || '');
   if (!slug || slug.length > 80) return none;
@@ -41,7 +43,7 @@ export async function page(db, d) {
   // 시험 가게(meta 'teststores'에 접수번호, 쉼표로): 검색에 공개하지 않고 방문 측정만 함 (대표 12-25 "두번째 방아간은 말그대로 테스트야")
   const test = await isTest(db, t['접수번호']);
   return { ok: true, test, done: !test && t['단계'] === '넘김 완료' && !!(pub && pub['공개동의']), map: m && Object.fromEntries(['addr', 'addr2', 'tel', 'closed', 'parking', 'intro', 'site', 'items', 'hours'].map(k => [k, m[k]])),
-    info: has ? { tel: i['전화'], hr: i['영업시간'], closed: i['쉬는날'], intro: i['소개'], parking: i['주차'] } : null, card: await cardOut(db, t['접수번호'], true), found: await foundOut(db, t['접수번호'], true), page: a };
+    info: has ? { tel: i['전화'], hr: i['영업시간'], closed: i['쉬는날'], intro: i['소개'], parking: i['주차'] } : null, card: await cardOut(db, t['접수번호'], true), found: await foundOut(db, t['접수번호'], true), page: a, today: await todayOut(db, t['접수번호'], true) };
 }
 
 // 검색에 공개한 홈페이지 주소와 완료일. 확인 전이거나 해지한 가게는 뺌

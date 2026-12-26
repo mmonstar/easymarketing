@@ -79,6 +79,8 @@ label.file{cursor:pointer}
 .it2{display:grid;grid-template-columns:minmax(0,1fr) 7.5em 44px;gap:6px;margin-top:6px}
 .x{border:2px solid var(--ink);border-radius:10px;background:#fff;font-weight:900;cursor:pointer}
 .phs{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}.phs div{position:relative;width:96px;height:96px;border:2px solid var(--ink);border-radius:10px;overflow:hidden;background:#eee}.phs img{width:100%;height:100%;object-fit:cover}.phs button{position:absolute;right:3px;top:3px;width:28px;height:28px;border-radius:50%;border:2px solid var(--ink);background:#fff;font-weight:900;cursor:pointer;padding:0}
+.tseg{display:grid;gap:6px}.tseg label{position:relative;display:flex;align-items:center;justify-content:center;min-height:48px;border:2px solid #bbb;border-radius:10px;cursor:pointer;font-weight:700;font-size:16px;background:#fff;text-align:center}.tseg input{position:absolute;opacity:0}.tseg label:has(input:checked){border-color:#111;background:var(--y)}
+.sea{border-color:var(--ink);background:#eef7ff}.tdc .tdl{font-size:20px;font-weight:900;margin:4px 0 6px}
 .lead2{background:var(--soft);border:2.5px solid var(--ink);border-radius:14px;padding:14px 16px;font-size:18px}
 .fd{background:#fff7d6;border:2px solid #f0d66b;border-radius:14px;padding:12px 14px;margin:10px 0}.fd b{display:block}
 .bar{height:8px;background:#eee;border-radius:9px;margin:8px 0 2px;overflow:hidden}.bar i{display:block;height:100%;background:var(--pink,#ff2e7e)}
@@ -125,7 +127,7 @@ table.pay{width:100%;border-collapse:collapse;font-size:15px}table.pay td,table.
 .bx{background:#f1f1f1;border-radius:10px;padding:10px 12px;margin-top:4px}.bx.new{background:#dff5ea;font-weight:700}.cs .btn.on{background:#dff5ea}.cs textarea,#cs-more{width:100%;min-height:96px;border:2px solid var(--ink);border-radius:12px;padding:10px;margin:6px 0}
 .fab{position:fixed;right:10px;bottom:84px;max-width:calc(100% - 20px);z-index:30;display:flex;align-items:center;gap:8px;min-height:56px;padding:0 18px;border:2.5px solid var(--ink);border-radius:99px;background:var(--pink);color:#fff;font-weight:900;font-size:18px;box-shadow:3px 3px 0 #111;cursor:pointer}.fab b{background:#fff;color:var(--pinkt);border-radius:99px;min-width:26px;height:26px;display:inline-flex;align-items:center;justify-content:center;font-size:15px}
 .sheet{position:fixed;inset:0;z-index:40;background:rgba(0,0,0,.45);display:flex;align-items:flex-end}.sheet>div{background:#fff;width:100%;max-width:640px;margin:0 auto;border-radius:18px 18px 0 0;border:2.5px solid var(--ink);padding:18px 18px 28px;max-height:85vh;overflow:auto}.ask{border:2px solid var(--ink);border-radius:14px;padding:12px;margin:10px 0;background:var(--soft)}.ask.done{background:#f1f1f1}.ask textarea{width:100%;min-height:64px;border:2px solid #bbb;border-radius:10px;padding:8px;margin:8px 0;font-size:17px}
-.tipc .k{display:inline-block;background:var(--y);border:2px solid #111;border-radius:999px;padding:0 10px;font-size:14px;font-weight:900}
+.tipc .k,.sea .k,.tdc .k{display:inline-block;background:var(--y);border:2px solid #111;border-radius:999px;padding:0 10px;font-size:14px;font-weight:900}
 .tipc h2{font-size:23px;margin:8px 0 2px}.why2{background:#fff0f6;border:2px solid var(--pink);border-radius:10px;padding:8px 10px;font-size:15px;font-weight:900;color:var(--pinkt);margin:8px 0 10px}
 ol.tdo{margin:6px 0 10px;padding-left:24px}ol.tdo li{margin:4px 0}.say{background:var(--soft);border:2px dashed #111;border-radius:10px;padding:10px 12px;font-weight:700;margin-top:8px}
 .say i{font-style:normal;background:#fff;border:1.5px solid #999;border-radius:6px;padding:0 6px;color:#777;font-weight:400}.thelp{font-size:15px;color:var(--ok);font-weight:700;margin:10px 0 0}
@@ -141,6 +143,7 @@ ol.tdo{margin:6px 0 10px;padding-left:24px}ol.tdo li{margin:4px 0}.say{backgroun
 <nav class="tabs" id="tabs" aria-label="내 가게 메뉴"></nav>
 <script src="../assets/cat-kit.js?v=1225"></script>
 <script src="../assets/tips.js?v=1226"></script>
+<script src="../assets/season.js?v=1226"></script>
 <script src="../assets/gn-api.js?v=1224b"></script>
 <script>
 const KAKAO_CHAT='https://pf.kakao.com/_xlHEkX/chat'; // 가게나와 카카오톡 채널 채팅방
@@ -237,7 +240,7 @@ function demo(){const t=today(),s=addD(t,-4);return {ok:true,접수번호:'GN-12
  ...demoPlan(t,s),
  expose:/new/.test(location.search)?null:{day:addD(t,-1),ai:2,qs:[{q:'판교 반찬가게 추천',ok:true},{q:'판교동 두부조림 파는 곳',ok:true},{q:'판교 집반찬 배달',ok:false},{q:'분당 반찬가게 영업시간',ok:false},{q:'판교 반찬 맛집',ok:false}],maps:{kakao:'나와요',naver:'정보 다름',google:'나와요',tmap:'안 나와요'},n:2}}}
 
-const TABS=[['home','내 가게'],['report','리포트'],['req','요청'],['guide','도움말']],VIEWS=['home','report','req','guide','card','map','more','pay','plan','tips','tip'];
+const TABS=[['home','내 가게'],['report','리포트'],['req','요청'],['guide','도움말']],VIEWS=['home','report','req','guide','card','map','more','pay','plan','tips','tip','today'];
 let R=null,tab=(location.hash||'#home').slice(1);if(VIEWS.indexOf(tab)<0)tab='home';
 async function load(){
  let r;
@@ -401,6 +404,41 @@ document.addEventListener('click',e=>{const no=e.target.closest('[data-cqno]');i
  if(b.dataset.yes)return cqSend(id,{yes:true});if(b.dataset.pick!=null)return cqSend(id,{pick:+b.dataset.pick});
  const t=document.querySelector(`[data-cqt="${id}"]`),v=t?t.value.trim():'';if(!v){const er=$('cq-err');if(er)er.textContent='맞는 내용을 적어 주세요';return}b.disabled=true;cqSend(id,{text:v}).finally(()=>{b.disabled=false})});
 document.addEventListener('change',async e=>{const f=e.target.closest('[data-cqf]');if(!f||!f.files[0])return;try{const b=DEMO?'demo':await GN.shrink(f.files[0]);cqSend(f.dataset.cqf,{b})}catch(x){const er=$('cq-err');if(er)er.textContent='사진을 다시 골라 주세요'}});
+// ===== 동네 장사 달력·오늘의 한 줄 (대표 2026-12-26 차별화 전략 "진행 해") =====
+// 달력: 업종에 맞는 대목 3주 전부터 홈에 하나. 오늘의 한 줄: 사장님이 적으면 가게나와가 확인하고 카드 맨 위에 올림(끝날 지나면 저절로 내려감)
+const TD_KINDS=[['쉬어요','🚪','예) 내일은 쉬어요'],['다 팔렸어요','✅','예) 오늘 들기름 다 팔렸어요'],['새로 나왔어요','✨','예) 햇참기름 새로 짰어요'],['알려요','📢','예) 설 선물세트 예약 받아요']];
+const tdIcon=k=>(TD_KINDS.find(x=>x[0]===k)||TD_KINDS[3])[1],sDay=()=>DEMO&&(/[?&]day=(\d{4}-\d\d-\d\d)/.exec(location.search)||[])[1]||today();
+let tdPre={};
+function seasonHome(r){const s=window.GN_SEASON&&GN_SEASON.next(CAT(r).id,sDay());if(!s)return '';
+ const pre={kind:'알려요',text:s.off?(s.off+' 영업 안내'):s.t};
+ return `<div class="card sea"><span class="k">🗓️ 동네 장사 달력 · ${esc(s.name)}까지 ${s.left}일</span><h2>${esc(s.t)}</h2><p style="margin:0">${esc(s.s)}</p>
+ <div class="why2">🤝 한 줄만 적어 주시면 가게나와가 확인해서 내 가게 카드 맨 위에 올려 드려요. 손님과 AI가 함께 봐요.</div>
+ <button class="btn p" type="button" data-tdpre='${esc(JSON.stringify(pre))}' style="width:100%">오늘의 한 줄로 알리기</button></div>`}
+function todayHome(r){const t=r.line;
+ if(t)return `<div class="card tdc"><span class="k">📣 오늘의 한 줄</span><p class="tdl">${tdIcon(t.kind)} ${esc(t.text)}</p>
+ <p class="muted" style="margin:0 0 10px">${t.state==='올림'?'✔ 내 가게 카드 맨 위에 보이고 있어요 · '+md(t.until)+'까지':'가게나와가 확인하고 카드에 올려 드려요 · '+md(t.until)+'까지 보여요'}</p>
+ <div class="row"><button class="btn" type="button" data-tdpre='${esc(JSON.stringify({kind:t.kind,text:t.text}))}' style="flex:1">바꾸기</button><button class="btn" type="button" data-tdoff style="flex:1">내리기</button></div></div>`;
+ return `<div class="card tdc"><span class="k">📣 오늘의 한 줄</span><p style="margin:0 0 10px">쉬는 날, 다 팔린 것, 새로 나온 것을 한 줄로 알려 주세요. 내 가게 카드 맨 위에 보여요.</p>
+ <div class="row">${TD_KINDS.map(x=>`<button class="btn" type="button" data-tdpre='${esc(JSON.stringify({kind:x[0]}))}' style="flex:1 1 45%;min-height:48px;font-size:16px">${x[1]} ${x[0]}</button>`).join('')}</div></div>`}
+function vToday(r){const p=tdPre||{},kind=p.kind||'알려요',t=today(),opt=[['오늘',0],['내일',1],['3일',2],['일주일',6]];
+ return `<div class="row" style="margin-top:14px"><button class="btn" type="button" data-go="home" style="min-height:44px">‹ 내 가게</button></div>
+ <form class="card" id="tdf"><h2>오늘의 한 줄</h2><p class="muted" style="margin:0 0 10px">손님이 가장 먼저 보는 내 가게 카드 맨 위에 보여요. 가게나와가 확인하고 올려 드려요.</p>
+ <p class="sec">무엇을 알릴까요?</p><div class="tseg" style="grid-template-columns:1fr 1fr;margin-top:10px">${TD_KINDS.map(x=>`<label><input type="radio" name="tdk" value="${x[0]}"${x[0]===kind?' checked':''}> ${x[1]} ${x[0]}</label>`).join('')}</div>
+ <label class="f">한 줄 <small>40자까지</small><input id="tdt" maxlength="40" style="display:block;width:100%;box-sizing:border-box;font-size:18px;padding:12px;margin-top:6px;border:2px solid #111;border-radius:10px" value="${esc(p.text||'')}" placeholder="${esc((TD_KINDS.find(x=>x[0]===kind)||TD_KINDS[3])[2])}"></label>
+ <p class="sec">언제까지 보일까요?</p><div class="tseg" style="grid-template-columns:repeat(4,1fr);margin-top:10px">${opt.map((o,i)=>`<label><input type="radio" name="tdu" value="${addD(t,o[1])}"${i===({'쉬어요':1,'다 팔렸어요':0,'새로 나왔어요':2}[kind]??3)?' checked':''}> ${o[0]}</label>`).join('')}</div>
+ <p class="muted" style="font-size:14px;margin:8px 0 0">날짜가 지나면 저절로 내려가요.</p>
+ <p id="tde" class="err" style="color:#c00;margin:8px 0 0"></p>
+ <button class="btn p" type="submit" style="width:100%;margin-top:8px">보내기</button></form>`}
+function bindToday(){const f=$('tdf');if(!f)return;
+ f.addEventListener('change',e=>{if(e.target.name==='tdk')$('tdt').placeholder=(TD_KINDS.find(x=>x[0]===e.target.value)||TD_KINDS[3])[2]});
+ f.addEventListener('submit',e=>{e.preventDefault();const g=n=>(f.querySelector(`input[name=${n}]:checked`)||{}).value;
+  todaySave({kind:g('tdk'),text:$('tdt').value.trim(),until:g('tdu')},f.querySelector('button[type=submit]'))})}
+async function todaySave(o,b){if(b)b.disabled=true;const er=$('tde');if(er)er.textContent='';
+ try{if(!o.off&&(o.text||'').length<2)throw new Error('한 줄을 적어 주세요');
+  if(DEMO)R.line=o.off?null:{kind:o.kind,text:o.text,until:o.until,state:'확인 전'};
+  else{const x=await post({action:'todaySet',k,...o});if(!x.ok)throw new Error(x.error||'저장이 안 됐어요');R.line=x.line}
+  tdPre={};tab='home';history.replaceState(null,'','#home');draw();scrollTo({top:0})}
+ catch(e){if(b){b.disabled=false}if(er)er.textContent=e.message||'다시 눌러 주세요';else if(b)b.textContent='다시 눌러 주세요'}}
 // ===== 우리 가게 알리기 TIP (대표 2026-12-26 시안 v2 '이대로 만들기'). 내용은 assets/tips.js =====
 // 한 주에 하나만. 할 일이 있는 주는 할 일 카드 안에 그 일을 돕는 TIP만(첫 달 짝), 첫 달에는 따로 띄우지 않음. 5주차부터 할 일이 없는 주에만 차례로.
 // '했어요'는 기록만(할 일 완료 아님, 재촉 없음). 알림톡으로 보내지 않음
@@ -446,6 +484,8 @@ function vHome(r){const c=r.card,last=(r.reports||[]).slice(-1)[0],up=upApplied(
  return `<div class="card" style="margin-bottom:0"><div class="store">${esc(r.가게이름)}</div><div class="muted">${esc(r.동네)}${(c&&c.cat||r.업종)?' · '+esc(c&&c.cat||r.업종):''}</div><p style="margin:8px 0 0;font-weight:700">${esc(planLine(r)||trialLine(r))}</p></div>
  ${checkHome(r)}
  ${planHome(r)}
+ ${seasonHome(r)}
+ ${todayHome(r)}
  ${tipHome(r)}
  <p class="sec">내 가게 정보</p>${exposeCards(r)}
  <p class="sec">먼저 할 일 · 기본 포함</p>${cardTodo}
@@ -709,10 +749,10 @@ const help=id=>`<button type="button" class="help" data-help="${id}">❓ 이 화
 function draw(){const r=R;if(VIEWS.indexOf(tab)<0)tab='home';
  if(!r.가입){$('tabs').innerHTML='';app.innerHTML=vJoin(r)+'<p class="foot">이 페이지 주소는 사장님만 아는 링크예요. 다른 사람에게 보내지 마세요.<br><a href="/privacy/" target="_blank" rel="noopener">개인정보처리방침</a></p>';return bindJoin()}
  const open=(r.reqs||[]).filter(x=>x.상태!=='완료').length+(r.notes||[]).filter(x=>!noteDone(x)).length;
- const cur={card:'home',map:'home',more:'home',pay:'guide',plan:'home',tips:'home',tip:'home'}[tab]||tab;
+ const cur={card:'home',map:'home',more:'home',pay:'guide',plan:'home',tips:'home',tip:'home',today:'home'}[tab]||tab;
  $('tabs').innerHTML='<div class="w" role="tablist">'+TABS.map(t=>`<button type="button" role="tab" aria-selected="${cur===t[0]}" data-go="${t[0]}">${t[1]}${t[0]==='req'&&open?'<b>'+open+'</b>':''}</button>`).join('')+'</div>';
- app.innerHTML=({home:vHome,report:vReport,req:vReq,map:vMap,pay:vPay,guide:vGuide,card:vCard,more:vMore,plan:vPlan,tips:vTips,tip:vTip})[tab](r)+KCARD+fab(r)+ideaSheet()+'<p class="foot">카톡으로 받은 내 가게 링크는 사장님만 쓰세요. 다른 사람에게 보내지 마세요. 전화번호는 이 화면에 나오지 않아요.<br><a href="/privacy/" target="_blank" rel="noopener">개인정보처리방침</a></p>';
- bindPlan();bindFab();bindIdea();if(tab==='home')bindHome();if(tab==='req'){bindForm();bindFix()}if(tab==='card')bindCard();if(tab==='more')bindMore();
+ app.innerHTML=({home:vHome,report:vReport,req:vReq,map:vMap,pay:vPay,guide:vGuide,card:vCard,more:vMore,plan:vPlan,tips:vTips,tip:vTip,today:vToday})[tab](r)+KCARD+fab(r)+ideaSheet()+'<p class="foot">카톡으로 받은 내 가게 링크는 사장님만 쓰세요. 다른 사람에게 보내지 마세요. 전화번호는 이 화면에 나오지 않아요.<br><a href="/privacy/" target="_blank" rel="noopener">개인정보처리방침</a></p>';
+ bindPlan();bindFab();bindIdea();if(tab==='home')bindHome();if(tab==='req'){bindForm();bindFix()}if(tab==='card')bindCard();if(tab==='more')bindMore();if(tab==='today')bindToday();
 }
 function bindJoin(){const all=$('jall'),T=[...document.querySelectorAll('.jt')];
  T.forEach(x=>x.addEventListener('click',e=>e.stopPropagation()));
@@ -732,7 +772,9 @@ function bindForm(){let files=[];
   $('ns').disabled=true;$('ns').textContent='보내는 중…';
   try{if(DEMO){R.notes.push({받은시각:today()+' 지금',문구:t,사진수:files.length,처리:''});return draw()}const x=await GN.note({k,text:t,files});if(!x.ok)throw new Error(x.error);await load()}
   catch(err){$('ne').textContent=(err.message||'보내지 못했어요')+'. 다시 눌러 주세요.';$('ns').disabled=false;$('ns').textContent='보내기'}})}
-document.addEventListener('click',async e=>{const b=e.target.closest('[data-go],[data-copy],[data-g],[data-help],[data-tip],[data-tipdone]');if(!b)return;
+document.addEventListener('click',async e=>{const b=e.target.closest('[data-go],[data-copy],[data-g],[data-help],[data-tip],[data-tipdone],[data-tdpre],[data-tdoff]');if(!b)return;
+ if(b.dataset.tdpre!=null){tdPre=JSON.parse(b.dataset.tdpre||'{}');tab='today';history.replaceState(null,'','#today');draw();return scrollTo({top:0})}
+ if(b.dataset.tdoff!=null)return todaySave({off:1},b);
  if(b.dataset.tip){tipSel=+b.dataset.tip;tab='tip';history.replaceState(null,'','#tip');draw();return scrollTo({top:0})}
  if(b.dataset.tipdone)return tipMark(b.dataset.tipdone,b);
  if(b.dataset.g){gsel=b.dataset.g;draw();return document.querySelector('.gs').scrollIntoView({behavior:'smooth'})}
