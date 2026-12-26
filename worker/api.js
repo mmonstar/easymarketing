@@ -123,6 +123,23 @@ const joinAdd = (db, id, how, t) => db.prepare('INSERT INTO joins ("접수번호
 
 const IDEA_KINDS = ['불편해요', '이런 기능이 있으면', '기타'];
 const open = {
+  // 우리 업종 오픈 요청(대표 12-26 18:36): 가게 이름·업종·연락처만, 동의를 받아 남김. 같은 번호·업종은 한 번만
+  async openReq(db, d) {
+    if (d.hp) return { ok: true };
+    const phone = String(d.phone || '').replace(/\D/g, ''), store = s(d.store, 60), cat = s(d.cat, 40);
+    if (!store) return err('가게 이름을 적어 주세요');
+    if (!cat) return err('업종을 골라 주세요');
+    if (!/^01[016789]\d{7,8}$/.test(phone)) return err('휴대폰 번호를 확인해 주세요');
+    if (!d.consent) return err('연락처 수집·이용에 동의해 주세요');
+    if (!await throttle(db, 'op' + phone, 5) || !await throttle(db, 'opall', 300)) return err('잠시 뒤 다시 시도해 주세요');
+    const same = await db.prepare('SELECT seq FROM opens WHERE "휴대폰" = ? AND "업종" = ?').bind(phone, cat).first();
+    if (!same) {
+      await db.prepare('INSERT INTO opens ("받은시각","가게이름","업종","동네","휴대폰","바라는점","동의") VALUES (?,?,?,?,?,?,?)').bind(now(), store, cat, s(d.dong, 40), phone, s(d.wish, 200), '동의 ' + now()).run();
+      const n = (await db.prepare('SELECT count(*) AS n FROM opens WHERE "업종" = ?').bind(cat).first()).n;
+      await later(db, 'mail', { subject: '오픈 요청: ' + cat + ' (' + n + '번째)', body: store + ' · ' + s(d.dong, 40) + '\n업종: ' + cat + '\n바라는 점: ' + (s(d.wish, 200) || '-') + '\n\n관리페이지 > 오픈 요청에서 업종별로 볼 수 있어요.' });
+    }
+    return { ok: true };
+  },
   page, // 가게 홈페이지에 보일 내용
   pages: openPages, // 검색에 공개한 홈페이지 목록
   async apply(db, d, env) {
@@ -486,7 +503,7 @@ const secured = {
   },
   async list(db, d, env) {
     // Claude 예약 작업(봇 키)에는 필요한 칸만: 성함·휴대폰·현황키·결제·가입 동의·보낸 카톡·카카오 구분값은 주지 않음 (처리방침 약속)
-    const T = d.bot ? BOT_COLS : { apply: '*', notes: '*', tasks: '*', pays: '*', sent: '*', reqs: '*', ups: '*', joins: '*', cards: '*', exposes: '*', consents: '*', plans: '*', reports: '*', changes: '*', checks: '*', todays: '*', mats: '*' };
+    const T = d.bot ? BOT_COLS : { apply: '*', notes: '*', tasks: '*', pays: '*', sent: '*', reqs: '*', ups: '*', joins: '*', cards: '*', exposes: '*', consents: '*', plans: '*', reports: '*', changes: '*', checks: '*', todays: '*', mats: '*', opens: '*' };
     // 처리방침에 알린 날(START_AT) 전에는 Claude 열쇠로 시험 가게(meta teststores) 것만 보임
     const T1 = `"접수번호" <> '' AND instr(',' || replace(COALESCE((SELECT v FROM meta WHERE k = 'teststores'), ''), ' ', '') || ',', ',' || "접수번호" || ',') > 0`;
     const W = t => !d.bot || Date.now() >= START_AT ? '' : t === 'notes' ? ` WHERE "휴대폰" IN (SELECT "휴대폰" FROM apply WHERE ${T1})` : ` WHERE ${T1}`;

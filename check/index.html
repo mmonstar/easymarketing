@@ -386,11 +386,33 @@ manual(){
     <button class="btn" type="submit">다음</button>
   </form>`;
 },
+openDone(){
+  return `<h1 style="margin-top:32px">오픈 요청을 받았어요</h1>
+  <div class="card"><p style="margin:0 0 12px"><strong>${esc(S.open.cat)}</strong> 업종 오픈 요청을 남겨 주셔서 고맙습니다.</p>
+  <p style="margin:0 0 16px">요청이 많은 업종부터 먼저 열어요. 열리면 남겨 주신 번호로 가장 먼저 알려 드릴게요. 가입이나 요금은 그때 정하시면 돼요.</p>
+  <a class="btn ghost" href="/">처음 화면으로</a></div>`;
+},
+openBox(){
+  const o = S.open || {}, p = S.place || {}, cats = CATS.filter(c=>!OPEN_CATS.includes(c)), pre = o.cat || (cats.includes(p.cat)?p.cat:'');
+  return `<form class="card" id="f-open" novalidate style="margin-top:16px">
+    <h2 style="margin:0 0 6px;font-size:22px">우리 업종도 열어 주세요</h2>
+    <p style="margin:0 0 14px">오픈 요청을 남겨 주세요. <strong>요청이 많은 업종부터 먼저 열어요.</strong> 열리면 가장 먼저 알려 드릴게요. 가입이나 요금은 없어요.</p>
+    <div class="field"><label class="f" for="o-store">가게 이름</label><input type="text" id="o-store" value="${esc(o.store||p.name||S.name||'')}" autocomplete="organization">${S.err.ostore?`<p class="err">⚠ ${S.err.ostore}</p>`:''}</div>
+    <div class="field"><label class="f" for="o-cat">업종</label><select id="o-cat"><option value="">골라 주세요</option>${cats.map(c=>`<option ${c===pre?'selected':''}>${c}</option>`).join('')}</select>${S.err.ocat?`<p class="err">⚠ ${S.err.ocat}</p>`:''}</div>
+    <div class="field"><label class="f" for="o-dong">동네 (선택)</label><input type="text" id="o-dong" value="${esc(o.dong||S.dong||'')}" placeholder="예) 판교동"></div>
+    <div class="field"><label class="f" for="o-phone">휴대폰 번호</label><input type="tel" id="o-phone" value="${esc(o.phone||'')}" placeholder="010-0000-0000" inputmode="tel" autocomplete="tel">${S.err.ophone?`<p class="err">⚠ ${S.err.ophone}</p>`:''}</div>
+    <div class="field"><label class="f" for="o-wish">가게나와에 바라는 점 (선택)</label><input type="text" id="o-wish" value="${esc(o.wish||'')}" maxlength="200" placeholder="예) 예약 손님이 늘었으면 해요"></div>
+    <label style="display:flex;gap:10px;align-items:flex-start;margin:4px 0 12px;font-size:16px"><input type="checkbox" id="o-agree" ${o.agree?'checked':''} style="width:22px;height:22px;flex:none;margin-top:2px"><span>(필수) 업종이 열릴 때 안내드리려고 가게 이름, 업종, 동네, 휴대폰 번호를 모아요. 안내 연락에만 쓰고, 원하지 않으시면 언제든 지워 드려요.</span></label>
+    ${S.err.oagree?`<p class="err">⚠ ${S.err.oagree}</p>`:''}${S.err.osend?`<p class="err">⚠ ${S.err.osend}</p>`:''}
+    <input type="text" id="o-hp" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px">
+    <button class="btn pink" type="submit" ${S.sending?'disabled':''}>${S.sending?'보내는 중…':'오픈 요청 남기기'}</button>
+  </form>`;
+},
 blocked(){
   return `<h1 style="margin-top:32px">이 가게는 지금 대상이 아니에요</h1>
   <div class="card"><p style="margin:0 0 16px">${esc(S.blockReason)}</p>
   ${S.blockSoft?`<button class="btn" id="unblock" type="button">${S.blockFood?'음식점이 맞아요, 계속할게요':'아니에요, 손님이 찾아오는 동네 가게예요'}</button><p class="hint" style="margin:8px 0 16px">${S.blockFood?'업종을 보고 안내한 거예요. 음식을 파는 가게라면 눌러서 계속하세요.':'가게 이름만 보고 짐작한 거예요. 아니면 눌러서 계속하세요.'}</p>`:''}
-  <button class="btn ghost" data-go="find">다른 가게 찾기</button></div>`;
+  <button class="btn ghost" data-go="find">다른 가게 찾기</button></div>${S.blockFood?VIEWS.openBox():''}`;
 },
 confirm(){
   const p = S.place, recs = [...new Set(((S.sub&&S.sub.cat===S.cat)?S.sub.chips:[]).concat(PRODUCTS[S.cat]||[]).concat(PRODUCTS[S.cat2]||[]))].slice(0,10);
@@ -723,6 +745,21 @@ app.addEventListener('change', e=>{
 app.addEventListener('submit', e => {
   e.preventDefault(); S.err = {};
   const id = e.target.id;
+  if (id==='f-open'){
+    const v = k => app.querySelector(k).value.trim();
+    S.open = {store:v('#o-store'), cat:v('#o-cat'), dong:v('#o-dong'), phone:v('#o-phone'), wish:v('#o-wish'), agree:app.querySelector('#o-agree').checked};
+    if (!S.open.store) S.err.ostore='가게 이름을 적어 주세요';
+    if (!S.open.cat) S.err.ocat='업종을 골라 주세요';
+    if (!GN.phoneOk(S.open.phone)) S.err.ophone='휴대폰 번호를 확인해주세요 (예: 010-1234-5678)';
+    if (!S.open.agree) S.err.oagree='안내 연락을 위한 동의가 필요해요';
+    if (Object.keys(S.err).length) return render();
+    if (!GN.live()){ S.step='openDone'; return render(); } // 체험판: 보내지 않고 끝 화면만
+    S.sending = true; render();
+    GN.openReq({...S.open, consent:true, hp:v('#o-hp')})
+    .then(r=>{ S.sending=false; if (r.ok){ S.step='openDone'; window.scrollTo(0,0); } else S.err.osend=r.error||'보내지 못했어요. 다시 눌러 주세요.'; render(); })
+    .catch(()=>{ S.sending=false; S.err.osend='연결이 잠깐 끊겼어요. 다시 눌러 주세요.'; render(); });
+    return;
+  }
   if (id==='f-find'){
     S.unblock=false; S.unblockFood=false; S.blockSoft=false;
     S.raw = app.querySelector('#name').value.trim(); S.rawDong = app.querySelector('#dong').value.trim();

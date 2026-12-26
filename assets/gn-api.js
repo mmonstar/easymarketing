@@ -32,6 +32,8 @@
     apply: d => post({action:'apply', kk:d.kk&&/^\d{3,15}$/.test(String(d.kk.id))?{id:String(d.kk.id),tel:clean(d.kk.tel,20),full:clean(d.kk.full,80),addr:clean(d.kk.addr,120)}:undefined, pin:/^\d{4}$/.test(d.pin||'')?d.pin:undefined, terms:d.terms?{svc:!!d.terms.svc,agent:!!d.terms.agent,priv:!!d.terms.priv,ad:!!d.terms.ad}:undefined, store:clean(d.store,60), dong:clean(d.dong,40), addr:clean(d.addr,120), cat:clean(d.cat,40), products:clean(d.products,200),
       template:clean(d.template,40), addons:clean(d.addons,200), name:clean(d.name,30), phone:clean(d.phone,20).replace(/\D/g,''),
       consent: !!d.consent, source:clean(d.source,30), page:location.pathname, hp:clean(d.hp,50)}).then(r => { if(r && r.ok && r.k) GN.saveKey(r.k); return r; }),
+    // 우리 업종 오픈 요청 (음식점이 아닌 사장님, 대표 12-26): 가입·요금 없음
+    openReq: d => post({action:'openReq', store:clean(d.store,60), cat:clean(d.cat,40), dong:clean(d.dong,40), phone:String(d.phone||'').replace(/\D/g,''), wish:clean(d.wish,200), consent:!!d.consent, hp:clean(d.hp,50)}),
     // 내 가게 현황 (카톡으로 받은 비밀 링크의 키)
     status: k => post({action:'status', k:clean(k,20)}),
     // 이 기기에서 신청했거나 현황 링크를 연 적이 있으면 그 키

@@ -56,3 +56,5 @@ CREATE TABLE IF NOT EXISTS todays (seq INTEGER PRIMARY KEY AUTOINCREMENT, "접�
 CREATE INDEX IF NOT EXISTS todays_store ON todays("접수번호");
 -- 카드에서 누른 수 (전화·길찾기·주문·홈페이지·열어 봄). 사람 정보 없이 가게·날짜·종류별 숫자만. 측정 시작(START_AT) 뒤부터. 주간 리포트 첫 줄에 씀
 CREATE TABLE IF NOT EXISTS evs ("접수번호" TEXT, "날" TEXT, "종류" TEXT, n INTEGER DEFAULT 0, PRIMARY KEY ("접수번호", "날", "종류"));
+-- 우리 업종 오픈 요청(대표 12-26 18:36): 음식점이 아닌 사장님이 남김. 요청이 많은 업종부터 열고, 열면 먼저 안내(보내기 전 대표 확인). 가입·요금 없음
+CREATE TABLE IF NOT EXISTS opens (seq INTEGER PRIMARY KEY AUTOINCREMENT, "받은시각" TEXT DEFAULT '', "가게이름" TEXT DEFAULT '', "업종" TEXT DEFAULT '', "동네" TEXT DEFAULT '', "휴대폰" TEXT DEFAULT '', "바라는점" TEXT DEFAULT '', "동의" TEXT DEFAULT '', "상태" TEXT DEFAULT '기다림');

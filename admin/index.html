@@ -253,7 +253,7 @@ async function load(quiet){
  if(quiet&&pend)return;
  if(quiet&&/INPUT|TEXTAREA|SELECT/.test((document.activeElement||{}).tagName||'')){clearTimeout(syncT);syncT=setTimeout(()=>load(true),4000);return}
  $('refresh').disabled=true;
- try{const r=await call({action:'list'});if(!r.ok)throw new Error(r.error);D={checks:r.checks||[],auto:r.auto||null,photoWait:r.photoWait||null,alimBad:r.alimBad||[],apply:r.apply||[],notes:r.notes||[],tasks:r.tasks||[],pays:r.pays||[],sent:r.sent||[],reqs:r.reqs||[],ups:r.ups||[],joins:r.joins||[],cards:r.cards||[],mats:r.mats||[],exposes:r.exposes||[]};draw()}
+ try{const r=await call({action:'list'});if(!r.ok)throw new Error(r.error);D={checks:r.checks||[],auto:r.auto||null,photoWait:r.photoWait||null,alimBad:r.alimBad||[],apply:r.apply||[],notes:r.notes||[],tasks:r.tasks||[],pays:r.pays||[],sent:r.sent||[],reqs:r.reqs||[],ups:r.ups||[],joins:r.joins||[],cards:r.cards||[],mats:r.mats||[],opens:r.opens||[],exposes:r.exposes||[]};draw()}
  catch(e){if(quiet){fails.push('새로 불러오기: '+e.message);sbar()}else toast('불러오지 못했어요: '+e.message)}
  $('refresh').disabled=false;
 }
@@ -448,6 +448,14 @@ function vTasks(){
  <div class="box" style="margin-top:10px"><h3>제작을 넘길 Claude 프로젝트</h3><div class="cost">${Object.keys(HAND).map(k=>`<label>${esc(HAND[k][0])} <input data-hurl="${esc(k)}" value="${esc(handUrl(k))}" placeholder="프로젝트 주소 붙여 넣기" style="width:360px"></label>`).join('')}</div>
   <p class="small">‘넘기기’를 누르면 가게 정보·요청·사진 링크·마감이 담긴 작업 지시서가 복사되고, 그 프로젝트가 새 탭에서 열려요. 채팅창에 붙여 넣기만 하면 돼요. 작업은 ‘만드는 중’으로 바뀌고 메모에 넘긴 날이 남아요. 주소는 이 기기에만 저장돼요.</p></div>`;
 }
+// 우리 업종 오픈 요청(대표 12-26): 음식점이 아닌 사장님이 가입 화면에서 남김. 많은 업종부터 열기 참고용
+function opensBox(){
+ const O=D.opens||[];if(!O.length)return `<div class="box"><h3>우리 업종 오픈 요청</h3><p class="small">아직 없어요. 음식점이 아닌 사장님이 가입 화면에서 ‘우리 업종도 열어 주세요’를 남기면 여기에 업종별로 모여요.</p></div>`;
+ const n={};O.forEach(o=>{n[o.업종]=(n[o.업종]||0)+1});const R=Object.entries(n).sort((a,b)=>b[1]-a[1]),max=R[0][1];
+ return `<div class="box"><h3>우리 업종 오픈 요청 ${O.length}건</h3><p class="small">많은 업종부터 열 때 참고해요. 열리면 안내를 보내기 전에 문구를 확인해 주세요(자동으로 보내지 않아요).</p>
+ <table><thead><tr><th>업종</th><th>요청</th><th style="width:40%"></th></tr></thead><tbody>${R.map(r=>`<tr><td>${esc(r[0])}</td><td>${r[1]}곳</td><td><span style="display:block;height:10px;border-radius:5px;background:#ff2e88;width:${Math.max(6,Math.round(r[1]/max*100))}%"></span></td></tr>`).join('')}</tbody></table>
+ <details><summary>요청 목록 보기</summary><table><thead><tr><th>받은 때</th><th>가게</th><th>업종</th><th>동네</th><th>휴대폰</th><th>바라는 점</th></tr></thead><tbody>${O.slice().sort((a,b)=>a.받은시각<b.받은시각?1:-1).map(o=>`<tr><td>${esc(String(o.받은시각).slice(0,16))}</td><td>${esc(o.가게이름)}</td><td>${esc(o.업종)}</td><td>${esc(o.동네||'')}</td><td>${esc(o.휴대폰)}</td><td>${esc(o.바라는점||'')}</td></tr>`).join('')}</tbody></table></details></div>`;
+}
 function vReqs(){
  const f=F.reqs;
  let L=D.reqs.map(x=>({src:'req',id:x.번호,t:x.받은시각,a:store(x.접수번호),name:x.가게이름,from:x.경로,text:x.내용,st:/^사장님이 취소/.test(x.처리메모||'')?'취소됨':x.상태,memo:x.처리메모}))
@@ -463,6 +471,7 @@ function vReqs(){
  <div class="tool">${['안 끝난 것','새 요청','답변 대기','처리 중','완료','취소됨','전체'].map(s=>`<button type="button" class="btn ${f.st===s?'p':''}" data-rq="${s}">${s==='새 요청'?'접수':s==='완료'?'처리 완료':s} ${cnt(s)}</button>`).join('')}<select id="rqk" aria-label="종류"><option value="">종류 전체</option>${KINDS.map(k=>`<option ${f.kind===k?'selected':''}>${esc(k)}</option>`).join('')}</select><select id="rqs" aria-label="가게"><option value="">가게 전체</option>${STS.map(([id,n])=>`<option value="${esc(id)}" ${f.store===id?'selected':''}>${esc(n)}</option>`).join('')}</select><input type="search" id="rqq" placeholder="가게·내용 찾기" value="${esc(f.q)}"><span class="n">${L.length}건</span></div>
  <div class="wrap"><table><thead><tr><th>받은 때</th><th>가게</th><th>받은 곳</th><th>내용</th><th>상태</th><th>처리 메모 <span class="small">(사장님께도 보여요)</span></th><th></th></tr></thead><tbody>${L.map(x=>`<tr><td>${esc(x.t)}</td><td>${x.a?sl(x.a.접수번호,x.a.가게이름):esc(x.name)}</td><td>${esc(x.from)}</td><td class="w">${esc(x.text)}${x.photos?' '+String(x.photos).split('\n').map((u,i)=>/^https:\/\//.test(u)?`<a class="l" href="${esc(u)}" target="_blank" rel="noopener">사진${i+1}</a>`:'').join(' '):''}</td><td><span class="tag" data-s="${esc(x.st)}">${esc(RLBL(x.st))}</span></td><td>${x.src==='req'?`<input data-rmemo="${esc(x.id)}" value="${esc(x.memo)}" style="width:180px" aria-label="처리 메모 (사장님께도 보여요)" placeholder="사장님께도 보여요">`:esc(x.memo)}</td><td>${x.src==='req'?RSTATES.filter(s=>s!==x.st).map(s=>`<button class="btn ${s==='완료'?'p':''}" type="button" data-rst="${esc(x.id)}|${s}">${RLBL(s)}</button>`).join(' '):`${x.st==='새 요청'?`<button class="btn" type="button" data-nstart="${esc(x.id)}">처리 중</button> `:''}<button class="btn" type="button" data-nd="${esc(x.id)}" data-v="${x.st==='완료'?'':'1'}">${x.st==='완료'?'반영 취소':'반영함'}</button>`}</td></tr>`).join('')||'<tr><td colspan="7" class="small">없어요.</td></tr>'}</tbody></table></div>
  <div class="box" style="margin-top:10px"><h3>카톡 요청이 자동으로 들어오게 하려면</h3><p>사장님이 <b>가게나와 카카오톡 채널</b>로 보낸 말은 카카오 챗봇(오픈빌더)을 채널에 연결하고, 받은 말을 이 관리자 서버로 보내는 작은 서버를 두면 자동으로 이 목록에 들어올 수 있어요. 채널 개설, 챗봇 승인, 상시 켜 둔 서버(내일 연결하실 윈도우 컴퓨터 또는 무료 클라우드)가 필요하고, 쓸 수 있는 조건과 비용은 확인 후 따로 알려 드릴게요. 대표님 개인 카톡으로 받은 말은 자동으로 가져올 방법이 없어서 위 칸에 붙여 넣어 기록해요.</p></div>`;
+ $('view').insertAdjacentHTML('beforeend',opensBox());
 }
 function vSent(){
  const f=F.sent;let L=D.sent.slice();
