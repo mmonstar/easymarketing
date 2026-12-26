@@ -160,6 +160,8 @@ const RFROM=['카톡','전화','문자','사이트 채팅','방문','기타'];
 const SKINDS=['주간 리포트','접수 확인','내 가게 카드 완성','홈페이지 완성','전환 3일 전','유료 시작','업그레이드 양식','현황 링크','요청 답변','기타'];
 const PRICE={기본:19900,업그레이드:49000,쇼츠:39000};
 const VAT=.1;
+// 요금은 모두 부가세 포함(대표 2026-12-26 '19,900원 그대로, 포함'). 적는 금액이 합계이고, 공급가·부가세는 그 안에서 나눔
+const sup=x=>Math.round((+x||0)/(1+VAT)),vat=x=>Math.round(+x||0)-sup(x);
 // 제작을 넘길 Claude 프로젝트 (주소는 '작업' 탭 아래에서 바꿀 수 있어요)
 const HAND={'홈페이지 업그레이드':['가게나와 홈페이지 업그레이드','https://claude.ai/code/project/chan_0151SEoartKeAkbzCzmGdxjZ'],'쇼츠':['가게나와 서비스 쇼츠','']};
 let KEY='',DEMO=false,D={apply:[],notes:[],tasks:[],pays:[],sent:[],reqs:[]},view='today',sel=null;
@@ -229,7 +231,7 @@ function demoData(){
   if(has(a,'쇼츠')){T(a,'쇼츠',old<-5?'넘김 완료':STAGES[R(4)],addD(d0,4),'1편');T(a,'쇼츠',old<-8?'넘김 완료':STAGES[R(4)],addD(d0,7),'2편')}
   if(st!=='새 신청')S(a,'접수 확인',a.접수시각,tmpl(a)['접수 확인']);
   if(st==='유료'){
-   for(let m=ym(a.유료전환일);m<=ym(t);m=addM(m,1)){const pd=payDay(a,m);if(pd<a.유료전환일||dd(pd)>0)continue;if(R(10)>0||dd(pd)<-20)pays.push({결제번호:'P-'+String(++pn).padStart(4,'0'),접수번호:a.접수번호,가게이름:a.가게이름,결제예정일:pd,금액:monthly(a),부가세:Math.round(monthly(a)*VAT),합계:Math.round(monthly(a)*(1+VAT)),상태:'입금 확인',입금일:addD(pd,R(3)),메모:''})}
+   for(let m=ym(a.유료전환일);m<=ym(t);m=addM(m,1)){const pd=payDay(a,m);if(pd<a.유료전환일||dd(pd)>0)continue;if(R(10)>0||dd(pd)<-20)pays.push({결제번호:'P-'+String(++pn).padStart(4,'0'),접수번호:a.접수번호,가게이름:a.가게이름,결제예정일:pd,금액:sup(monthly(a)),부가세:vat(monthly(a)),합계:monthly(a),상태:'입금 확인',입금일:addD(pd,R(3)),메모:''})}
    for(let w=nextMon(a.유료전환일);dd(w)<0;w=addD(w,7)){const qs=defQs(a).map((q,j)=>[q,j<2+R(3)?'나옴':R(3)?'아직 안 나옴':'틀리게 나옴']);S(a,'주간 리포트',w+' 10:'+String(R(60)).padStart(2,'0'),reportText(a,{week:md(w),qs,done:'카카오맵 업종을 바로잡았어요.',todo:'네이버 플레이스 영업시간을 한 번 확인해 주세요.'}))}
    if(R(4)===0)reqs.push({번호:'R-'+String(++rn).padStart(4,'0'),받은시각:addD(t,-R(5))+' 1'+R(9)+':'+String(R(60)).padStart(2,'0'),접수번호:a.접수번호,가게이름:a.가게이름,경로:'카톡',내용:['다음 주 월요일 휴무예요. 내 가게 카드에 올려 주세요','신메뉴 사진 보냈어요','리포트에서 틀린 정보 나온 건 언제 고쳐지나요?','전화번호가 바뀌었어요 010-0000-0000'][R(4)],상태:R(3)?'새 요청':'완료',처리메모:'',최근수정:''});
   }
@@ -282,7 +284,7 @@ function addTasks(items){
 }
 function setPays(list,state){
  list.forEach(o=>{
-  const f={접수번호:o.a.접수번호,가게이름:o.a.가게이름,결제예정일:o.d,금액:o.amt,부가세:Math.round(o.amt*VAT),합계:Math.round(o.amt*(1+VAT)),상태:state,입금일:state==='입금 확인'?today():'',메모:''};
+  const f={접수번호:o.a.접수번호,가게이름:o.a.가게이름,결제예정일:o.d,금액:sup(o.amt),부가세:vat(o.amt),합계:o.amt,상태:state,입금일:state==='입금 확인'?today():'',메모:''};
   if(o.pay){Object.assign(o.pay,{상태:state,입금일:f.입금일});bg(o.a.가게이름+' 결제',{action:'payUpdate',id:o.pay.결제번호,fields:{상태:state,입금일:f.입금일}},true)}
   else{D.pays.push(Object.assign({결제번호:'…'+(++seq)},f));bg(o.a.가게이름+' 결제',{action:'payAdd',fields:f})}
  });
@@ -313,7 +315,7 @@ function todos(){
  D.apply.forEach(a=>{
   if(a.상태==='새 신청')L.push({k:'연락',a,t:'신청 확인 연락 · '+tel(a.휴대폰),due:a.접수시각.slice(0,10),act:'contact'});
   if(a.상태==='체험 중'&&a.유료전환일){const n=dd(a.유료전환일);
-   if(n>=1&&n<=3)L.push({k:'계속 여부',a,t:'무료 종료 '+md(a.유료전환일)+' · 계속 쓰실지 묻기 (동의 시 월 '+won(monthly(a)*(1+VAT))+'원)',due:addD(a.유료전환일,-3),act:'copy'});
+   if(n>=1&&n<=3)L.push({k:'계속 여부',a,t:'무료 종료 '+md(a.유료전환일)+' · 계속 쓰실지 묻기 (동의 시 월 '+won(monthly(a))+'원)',due:addD(a.유료전환일,-3),act:'copy'});
    if(n<=0)L.push({k:'무료 종료',a,t:'무료 끝남 · 동의했으면 유료, 답 없으면 보류',due:a.유료전환일,act:'end'})}
  });
  // 자동이 못 한 일은 대표님 할 일로 (대표 12-25 "자동은 확인만, 안 될 경우 수동으로")
@@ -330,7 +332,7 @@ function todos(){
  D.reqs.forEach(x=>{if(x.상태==='완료'||off(x.접수번호))return;L.push({k:x.경로==='사장님 답변'?'사장님 답변':x.경로==='개선 요청'?'개선 요청':x.경로==='수정 요청'?'수정 요청':'요청',a:store(x.접수번호)||{접수번호:'',가게이름:x.가게이름},t:x.경로+' · '+x.내용+(x.처리메모?' · '+x.처리메모:''),due:x.받은시각.slice(0,10),req:x})});
  D.notes.forEach(n=>{if(noteDone(n))return;const a=D.apply.find(y=>y.휴대폰===n.휴대폰)||{접수번호:'',가게이름:n.가게이름};L.push({k:'사진·문구',a,t:'사장님 페이지·채팅 · '+n.문구,due:n.받은시각.slice(0,10),note:n})});
  D.tasks.forEach(x=>{if(x.단계==='넘김 완료'||off(x.접수번호))return;L.push({k:x.종류,a:store(x.접수번호)||{접수번호:x.접수번호,가게이름:x.가게이름},t:(x.제목?x.제목+' · ':'')+x.단계+(x.메모?' · '+x.메모:''),due:x.마감일,task:x})});
- const m=ym(today());[addM(m,-1),m,addM(m,1)].forEach(mm=>schedule(mm).forEach(o=>{if(o.maybe||o.st==='입금 확인'||dd(o.d)>2)return;L.push({k:'입금',a:o.a,t:'입금 확인 '+won(o.amt*(1+VAT))+'원 ('+o.d+' 결제분)',due:o.d,pay:o})}));
+ const m=ym(today());[addM(m,-1),m,addM(m,1)].forEach(mm=>schedule(mm).forEach(o=>{if(o.maybe||o.st==='입금 확인'||dd(o.d)>2)return;L.push({k:'입금',a:o.a,t:'입금 확인 '+won(o.amt)+'원 ('+o.d+' 결제분)',due:o.d,pay:o})}));
  L.forEach(x=>{const n=dd(x.due);x.g=n===null?'이번 주':n<0?'늦음':n===0?'오늘':n<=6?'이번 주':'나중'});
  return L.sort((x,z)=>(x.due||'9')<(z.due||'9')?-1:1);
 }
@@ -348,11 +350,11 @@ function draw(){
 function summary(td){
  const A=D.apply,c=s=>A.filter(a=>a.상태===s).length,m=ym(today()),S=schedule(m),C=cost();
  const mrr=A.filter(a=>a.상태==='유료').reduce((s,a)=>s+monthly(a),0);
- const got=S.filter(o=>o.st==='입금 확인').reduce((s,o)=>s+o.amt,0),due=S.filter(o=>!o.maybe).reduce((s,o)=>s+o.amt,0),miss=S.filter(o=>o.st==='미입금').reduce((s,o)=>s+o.amt*(1+VAT),0);
+ const got=S.filter(o=>o.st==='입금 확인').reduce((s,o)=>s+o.amt,0),due=S.filter(o=>!o.maybe).reduce((s,o)=>s+o.amt,0),miss=S.filter(o=>o.st==='미입금').reduce((s,o)=>s+o.amt,0);
  const K=[['늦은 일',td.filter(x=>x.g==='늦음').length,'hot','today:늦음'],['오늘',td.filter(x=>x.g==='오늘').length,'','today:오늘'],['새 요청',D.reqs.filter(x=>x.상태==='새 요청').length+D.notes.filter(n=>!n.처리).length,'','reqs:안 끝난 것'],['진행 중 작업',D.tasks.filter(x=>x.단계!=='넘김 완료').length,'','tasks:진행 중'],
   ['새 신청',c('새 신청'),'','stores:새 신청'],['체험 중',c('체험 중'),'','stores:체험 중'],['유료',c('유료'),'','stores:유료'],
-  [+m.slice(5)+'월 결제 예정',won(due*(1+VAT))+'원','','money:'],['입금 확인',won(got*(1+VAT))+'원','','money:입금 확인'],['미입금',won(miss)+'원',miss?'hot':'','money:미입금'],
-  ['월 매출(부가세 별도)',won(mrr)+'원','','money:'],['남는 돈(예상)',won(mrr-C.total)+'원','','money:']];
+  [+m.slice(5)+'월 결제 예정',won(due)+'원','','money:'],['입금 확인',won(got)+'원','','money:입금 확인'],['미입금',won(miss)+'원',miss?'hot':'','money:미입금'],
+  ['월 매출(부가세 빼고)',won(sup(mrr))+'원','','money:'],['남는 돈(예상)',won(sup(mrr)-C.total)+'원','','money:']];
  $('sum').innerHTML=K.map(k=>`<button type="button" class="${k[2]||''}" data-go="${k[3]}" title="${k[0]} 목록 보기"><span>${k[0]}</span><b>${k[1]}</b></button>`).join('');
 }
 function sortBy(L,k,desc,get){return L.sort((x,z)=>{const a=get(x,k),b=get(z,k);const r=typeof a==='number'&&typeof b==='number'?a-b:String(a).localeCompare(String(b),'ko');return desc?-r:r})}
@@ -477,13 +479,13 @@ function vMoney(){
  const tot=(L,fn)=>L.reduce((s,o)=>s+fn(o),0),conf=all.filter(o=>!o.maybe);
  const C=cost(),months=[-3,-2,-1,0,1,2].map(n=>addM(ym(today()),n));
  const row=m=>{const s=schedule(m),cf=s.filter(o=>!o.maybe),got=s.filter(o=>o.st==='입금 확인'),cur=m<=ym(today());const rev=tot(got,o=>o.amt),exp=tot(cf,o=>o.amt);
-  return `<tr><td>${m}${m===ym(today())?' (이번 달)':''}</td><td class="n">${cf.length}</td><td class="n">${won(exp)}</td><td class="n">${won(exp*(1+VAT))}</td><td class="n">${cur?won(rev*(1+VAT)):'-'}</td><td class="n ${cur&&exp>rev?'late':''}">${cur?won((exp-rev)*(1+VAT)):'-'}</td><td class="n">${won(C.total)}</td><td class="n"><b>${won((cur?rev:exp)-C.total)}</b></td></tr>`};
+  return `<tr><td>${m}${m===ym(today())?' (이번 달)':''}</td><td class="n">${cf.length}</td><td class="n">${won(sup(exp))}</td><td class="n">${won(exp)}</td><td class="n">${cur?won(rev):'-'}</td><td class="n ${cur&&exp>rev?'late':''}">${cur?won(exp-rev):'-'}</td><td class="n">${won(C.total)}</td><td class="n"><b>${won(sup(cur?rev:exp)-C.total)}</b></td></tr>`};
  $('view').innerHTML=`<div class="tool"><button class="btn" type="button" data-mm="-1" aria-label="이전 달">◀</button><b>${f.m}</b><button class="btn" type="button" data-mm="1" aria-label="다음 달">▶</button>
   <select id="ms" aria-label="상태"><option value="">상태 전체</option>${['예정','입금 확인','미입금','동의 대기'].map(s=>`<option ${f.st===s?'selected':''}>${s}</option>`).join('')}</select><input type="search" id="mq" placeholder="가게 찾기" value="${esc(f.q)}">
   <button class="btn a" type="button" id="mpaid" ${f.chk.size?'':'disabled'}>선택 ${f.chk.size}건 입금 확인</button><button class="btn" type="button" id="mcsv">CSV</button><span class="n">${S.length}건</span></div>
  <div class="wrap" style="max-height:52vh"><table><thead><tr><th><input type="checkbox" id="mall" aria-label="모두 선택" ${S.filter(o=>!o.maybe).length&&S.filter(o=>!o.maybe).every(o=>f.chk.has(o.id))?'checked':''}></th><th>결제일</th><th>가게</th><th>구분</th><th>항목</th><th class="n">공급가</th><th class="n">부가세</th><th class="n">합계</th><th>상태</th><th>입금일</th><th></th></tr></thead>
- <tbody>${S.map(o=>`<tr class="${f.chk.has(o.id)?'sel':''}"><td>${o.maybe?'':`<input type="checkbox" data-mchk="${esc(o.id)}" ${f.chk.has(o.id)?'checked':''} aria-label="선택">`}</td><td>${md(o.d)} ${wd(o.d)}</td><td>${sl(o.a.접수번호,o.a.가게이름)}</td><td>${o.kind}</td><td>${lines(o.a).map(l=>l[0]).join('+')}</td><td class="n">${won(o.amt)}</td><td class="n">${won(o.amt*VAT)}</td><td class="n">${won(o.amt*(1+VAT))}</td><td><span class="tag" data-s="${o.st}">${o.st}</span></td><td>${o.pay&&o.pay.입금일?md(o.pay.입금일):''}</td><td>${o.maybe?'':o.st==='입금 확인'?`<button class="btn" type="button" data-unpaid="${esc(o.id)}">취소</button>`:`<button class="btn a" type="button" data-paid="${esc(o.id)}">입금 확인</button>`}</td></tr>`).join('')||'<tr><td colspan="11" class="small">없어요.</td></tr>'}</tbody>
- <tfoot><tr><td></td><td colspan="4">확정 ${conf.length}건 · 입금 ${all.filter(o=>o.st==='입금 확인').length}건 · 미입금 ${all.filter(o=>o.st==='미입금').length}건 · 동의 대기 ${all.length-conf.length}건</td><td class="n">${won(tot(conf,o=>o.amt))}</td><td class="n">${won(tot(conf,o=>o.amt*VAT))}</td><td class="n">${won(tot(conf,o=>o.amt*(1+VAT)))}</td><td colspan="3"></td></tr></tfoot></table></div>
+ <tbody>${S.map(o=>`<tr class="${f.chk.has(o.id)?'sel':''}"><td>${o.maybe?'':`<input type="checkbox" data-mchk="${esc(o.id)}" ${f.chk.has(o.id)?'checked':''} aria-label="선택">`}</td><td>${md(o.d)} ${wd(o.d)}</td><td>${sl(o.a.접수번호,o.a.가게이름)}</td><td>${o.kind}</td><td>${lines(o.a).map(l=>l[0]).join('+')}</td><td class="n">${won(sup(o.amt))}</td><td class="n">${won(vat(o.amt))}</td><td class="n">${won(o.amt)}</td><td><span class="tag" data-s="${o.st}">${o.st}</span></td><td>${o.pay&&o.pay.입금일?md(o.pay.입금일):''}</td><td>${o.maybe?'':o.st==='입금 확인'?`<button class="btn" type="button" data-unpaid="${esc(o.id)}">취소</button>`:`<button class="btn a" type="button" data-paid="${esc(o.id)}">입금 확인</button>`}</td></tr>`).join('')||'<tr><td colspan="11" class="small">없어요.</td></tr>'}</tbody>
+ <tfoot><tr><td></td><td colspan="4">확정 ${conf.length}건 · 입금 ${all.filter(o=>o.st==='입금 확인').length}건 · 미입금 ${all.filter(o=>o.st==='미입금').length}건 · 동의 대기 ${all.length-conf.length}건</td><td class="n">${won(tot(conf,o=>sup(o.amt)))}</td><td class="n">${won(tot(conf,o=>vat(o.amt)))}</td><td class="n">${won(tot(conf,o=>o.amt))}</td><td colspan="3"></td></tr></tfoot></table></div>
  <div class="sec2"><div class="box"><h3>월별 매출과 남는 돈</h3><div style="overflow-x:auto"><table><thead><tr><th>월</th><th class="n">건수</th><th class="n">예정(공급가)</th><th class="n">예정(합계)</th><th class="n">입금(합계)</th><th class="n">못 받은 돈</th><th class="n">비용</th><th class="n">남는 돈</th></tr></thead><tbody>${months.map(row).join('')}</tbody></table></div>
   <p class="small">남는 돈 = 지난달·이번 달은 실제 입금(공급가) − 비용, 다음 달부터는 예정 금액 − 비용. 비용은 지금 기준이에요.</p></div>
   <div class="box"><h3>비용 (이 기기에만 저장)</h3><div class="cost"><label>월 고정비 <input type="number" id="fix" value="${C.fix}" min="0" step="1000" style="width:100px;text-align:right"></label><label>업그레이드 1곳당 프레이머 <input type="number" id="fr" value="${C.fr}" min="0" step="500" style="width:100px;text-align:right"></label></div>
@@ -525,10 +527,10 @@ function cardBox(a){const c=cardOf(a.접수번호),ex=exOf(a.접수번호);let i
  <input id="exm" placeholder="메모 (고객에게 보여요, 선택)" style="flex:1;min-width:160px"><button class="btn a" type="button" id="exadd">결과 기록</button></div>
  <div class="small">주간 리포트에 적은 질문 결과가 있으면 함께 저장돼요. 기록하면 고객 '내 가게' 화면에 바로 보이고, 아래 카톡 문구에 '점검 결과'가 생겨요.</div>`}
 function tmpl(a){
- const n=a.가게이름,end=a.유료전환일||'(전환일)',tot=won(monthly(a)*(1+VAT))+'원',me=a.현황키&&window.GN?'\n\n▼ 내 가게 보기 (사장님 전용 링크)\n'+GN.meUrl(a.현황키):''; // 주소는 맨 아래, 한 줄 띄우고 주소만 한 줄 (대표 12-25: 눌러지기 쉽게)
+ const n=a.가게이름,end=a.유료전환일||'(전환일)',tot=won(monthly(a))+'원',me=a.현황키&&window.GN?'\n\n▼ 내 가게 보기 (사장님 전용 링크)\n'+GN.meUrl(a.현황키):''; // 주소는 맨 아래, 한 줄 띄우고 주소만 한 줄 (대표 12-25: 눌러지기 쉽게)
  const T={
-  '접수 확인':`[가게나와] ${n} 사장님, 신청 고맙습니다.\n오늘 안에 내 가게 카드를 만들어 보내 드릴게요. 한 달은 무료이고, 끝나기 3일 전에 계속 쓰실지 여쭤볼게요. 동의하신 경우에만 월 19,900원(부가세 별도)으로 이어져요. 내 가게 카드와 지도등록 대행이 포함이고 약정은 없어요. 우리 가게만의 도메인을 원하시면 구매비는 별도예요.${me}`,
-  '전환 3일 전':`[가게나와] ${n} 사장님, 한 달 무료 기간이 ${end}에 끝나요.\n계속 쓰시면 ${end}부터 월 ${won(monthly(a))}원(부가세 별도, 합계 ${tot})이고 내 가게 카드와 지도등록 대행이 포함돼요. 약정 없이 언제든 "그만"이라고 보내시면 해지돼요.\n계속 쓰시려면 "계속"이라고 답해 주세요. 답이 없으시면 무료 기간까지만 쓰시고 끝나며, 돈은 나가지 않아요.`,
+  '접수 확인':`[가게나와] ${n} 사장님, 신청 고맙습니다.\n오늘 안에 내 가게 카드를 만들어 보내 드릴게요. 한 달은 무료이고, 끝나기 3일 전에 계속 쓰실지 여쭤볼게요. 동의하신 경우에만 월 19,900원(부가세 포함)으로 이어져요. 내 가게 카드와 지도등록 대행이 포함이고 약정은 없어요. 우리 가게만의 도메인을 원하시면 구매비는 별도예요.${me}`,
+  '전환 3일 전':`[가게나와] ${n} 사장님, 한 달 무료 기간이 ${end}에 끝나요.\n계속 쓰시면 ${end}부터 월 ${tot}(부가세 포함)이고 내 가게 카드와 지도등록 대행이 포함돼요. 약정 없이 언제든 "그만"이라고 보내시면 해지돼요.\n계속 쓰시려면 "계속"이라고 답해 주세요. 답이 없으시면 무료 기간까지만 쓰시고 끝나며, 돈은 나가지 않아요.`,
   '유료 시작':`[가게나와] ${n} 사장님, 오늘부터 기본 서비스가 시작됐어요. 매달 ${+String(end).slice(8,10)||''}일에 ${tot}(부가세 포함)를 계좌이체로 보내 주시면 돼요. 매주 AI 검색 리포트를 카톡으로 보내 드릴게요.`
  };
  const need=missing(a);
@@ -575,7 +577,7 @@ function panel(){
   <h2>${esc(a.가게이름)}</h2><div class="small">${esc(a.접수번호)} · ${esc(a.접수시각)} 접수 · ${esc(a.경로)}</div>${a.현황키?`<div class="row" style="margin-top:6px"><a class="btn" href="${esc(meLink(a))}" target="_blank" rel="noopener">고객페이지 열기 ↗</a></div>`:''}
   <div class="st" style="margin-top:8px">${STATES.map(s=>`<button type="button" class="btn" data-st="${s}" aria-pressed="${a.상태===s}">${s}</button>`).join('')}</div><div id="psave" class="psave" role="status">${PS[a.접수번호]||'상태 버튼을 누르면 바로 저장돼요.'}</div>
   <dl><dt>휴대폰</dt><dd>${esc(tel(a.휴대폰))}${a.사장님성함?' · '+esc(a.사장님성함):''}</dd><dt>동네·업종</dt><dd>${esc(a.동네)} · ${esc(a.업종)}</dd><dt>대표 상품</dt><dd>${esc(a.대표상품)||'-'}</dd><dt>홈페이지</dt><dd>${esc(a.홈페이지디자인)||'-'}</dd>
-  <dt>월 요금</dt><dd>${won(monthly(a))}원 (합계 ${won(monthly(a)*(1+VAT))}원) · ${lines(a).map(l=>l[0]+' '+won(l[1])).join(' + ')}</dd>
+  <dt>월 요금</dt><dd>${won(monthly(a))}원 (부가세 포함) · ${lines(a).map(l=>l[0]+' '+won(l[1])).join(' + ')}</dd>
   <dt>무료 기간</dt><dd>${a.체험시작일?md(a.체험시작일)+' ~ '+md(a.유료전환일)+(a.상태==='체험 중'?' <span class="'+dcls(a.유료전환일)+'">'+dlabel(a.유료전환일)+'</span>':''):'시작 전'} · 시작일 <input type="date" id="tstart" value="${esc(a.체험시작일)}"></dd></dl>
   <h4><span>주간 리포트 쓰기</span><button class="btn ${RP.open?'':'a'}" type="button" id="rpToggle">${RP.open?'접기':'열기'}</button></h4>
   ${RP.open?`<div class="small">질문은 이 가게에 마지막으로 쓴 질문을 기억해요.</div>${RP.qs.map((q,i)=>`<div class="rq"><input data-rpq="${i}" value="${esc(q[0])}" aria-label="질문 ${i+1}"><select data-rpr="${i}" aria-label="결과 ${i+1}">${RES.map(r=>`<option ${r===q[1]?'selected':''}>${r}</option>`).join('')}</select></div>`).join('')}
@@ -659,7 +661,7 @@ document.addEventListener('click',async e=>{
  if(e.target.id==='bhand'){const L=[...F.tasks.chk].map(i=>D.tasks.find(t=>t.작업번호===i)).filter(x=>x&&HAND[x.종류]&&x.단계!=='넘김 완료');F.tasks.chk.clear();return handoff(L)}
  if(e.target.id==='radd'){const a=pickStore($('rs').value),t=$('rt').value.trim();if(!t)return toast('요청 내용을 적어 주세요');return addReq({접수번호:a?a.접수번호:'',가게이름:a?a.가게이름:$('rs').value.trim(),경로:$('rf').value,내용:t})}
  if(e.target.id==='mpaid'){const L=$('view')._S.filter(o=>F.money.chk.has(o.id));F.money.chk.clear();return setPays(L,'입금 확인')}
- if(e.target.id==='mcsv'){const S=schedule(F.money.m);return dl('가게나와_결제_'+F.money.m+'.csv',[['결제일','접수번호','가게','구분','공급가','부가세','합계','상태','입금일']].concat(S.map(o=>[o.d,o.a.접수번호,o.a.가게이름,o.kind,o.amt,Math.round(o.amt*VAT),Math.round(o.amt*(1+VAT)),o.st,o.pay?o.pay.입금일:''])))}
+ if(e.target.id==='mcsv'){const S=schedule(F.money.m);return dl('가게나와_결제_'+F.money.m+'.csv',[['결제일','접수번호','가게','구분','공급가','부가세','합계','상태','입금일']].concat(S.map(o=>[o.d,o.a.접수번호,o.a.가게이름,o.kind,sup(o.amt),vat(o.amt),o.amt,o.st,o.pay?o.pay.입금일:''])))}
  if(e.target.id==='scsv')return dl('가게나와_보낸내역_'+today()+'.csv',[['보낸시각','접수번호','가게','종류','내용']].concat(D.sent.map(x=>[x.보낸시각,x.접수번호,x.가게이름,x.종류,x.내용])));
  if(e.target.id==='csv'){const h=Object.keys(D.apply[0]||{});if(!h.length)return;return dl('가게나와_신청_'+today()+'.csv',[h].concat(D.apply.map(a=>h.map(k=>k==='휴대폰'?'\t'+a[k]:a[k]))))}
  if(e.target.id==='close'||e.target.id==='drawer'){sel=null;return $('drawer').classList.remove('on')}
