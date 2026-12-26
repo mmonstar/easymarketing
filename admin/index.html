@@ -452,9 +452,9 @@ function vTasks(){
 function opensBox(){
  const O=D.opens||[];if(!O.length)return `<div class="box"><h3>우리 업종 오픈 요청</h3><p class="small">아직 없어요. 음식점이 아닌 사장님이 가입 화면에서 ‘우리 업종도 열어 주세요’를 남기면 여기에 업종별로 모여요.</p></div>`;
  const n={};O.forEach(o=>{n[o.업종]=(n[o.업종]||0)+1});const R=Object.entries(n).sort((a,b)=>b[1]-a[1]),max=R[0][1];
- return `<div class="box"><h3>우리 업종 오픈 요청 ${O.length}건</h3><p class="small">많은 업종부터 열 때 참고해요. 열리면 안내를 보내기 전에 문구를 확인해 주세요(자동으로 보내지 않아요).</p>
- <table><thead><tr><th>업종</th><th>요청</th><th style="width:40%"></th></tr></thead><tbody>${R.map(r=>`<tr><td>${esc(r[0])}</td><td>${r[1]}곳</td><td><span style="display:block;height:10px;border-radius:5px;background:#ff2e88;width:${Math.max(6,Math.round(r[1]/max*100))}%"></span></td></tr>`).join('')}</tbody></table>
- <details><summary>요청 목록 보기</summary><table><thead><tr><th>받은 때</th><th>가게</th><th>업종</th><th>동네</th><th>휴대폰</th><th>바라는 점</th></tr></thead><tbody>${O.slice().sort((a,b)=>a.받은시각<b.받은시각?1:-1).map(o=>`<tr><td>${esc(String(o.받은시각).slice(0,16))}</td><td>${esc(o.가게이름)}</td><td>${esc(o.업종)}</td><td>${esc(o.동네||'')}</td><td>${esc(o.휴대폰)}</td><td>${esc(o.바라는점||'')}</td></tr>`).join('')}</tbody></table></details></div>`;
+ return `<div class="box"><h3>우리 업종 오픈 요청 ${O.length}건</h3><p class="small">많은 업종부터 열 때 참고해요. 열리면 안내를 보내기 전에 문구를 확인해 주세요(자동으로 보내지 않아요). 안내를 마친 업종은 ‘안내 마침 · 지우기’를 눌러 주세요. 1년 지난 요청은 저절로 지워져요. 1월 2일 전 요청은 업종만 있어요.</p>
+ <table><thead><tr><th>업종</th><th>요청</th><th style="width:40%"></th><th></th></tr></thead><tbody>${R.map(r=>`<tr><td>${esc(r[0])}</td><td>${r[1]}곳</td><td><span style="display:block;height:10px;border-radius:5px;background:#ff2e88;width:${Math.max(6,Math.round(r[1]/max*100))}%"></span></td><td><button class="btn" type="button" data-opclear="${esc(r[0])}" title="이 업종을 열고 안내를 마쳤을 때">안내 마침 · 지우기</button></td></tr>`).join('')}</tbody></table>
+ <details><summary>요청 목록 보기</summary><table><thead><tr><th>받은 때</th><th>가게</th><th>업종</th><th>동네</th><th>휴대폰</th><th>바라는 점</th></tr></thead><tbody>${O.slice().sort((a,b)=>a.받은시각<b.받은시각?1:-1).map(o=>`<tr><td>${esc(String(o.받은시각).slice(0,16))}</td><td>${esc(o.가게이름)}</td><td>${esc(o.업종)}</td><td>${esc(o.동네||'')}</td><td>${esc(o.휴대폰||'-')}</td><td>${esc(o.바라는점||'')}</td></tr>`).join('')}</tbody></table></details></div>`;
 }
 function vReqs(){
  const f=F.reqs;
@@ -651,6 +651,7 @@ document.addEventListener('click',async e=>{
   b.disabled=true;const r=await call({action:'checkAdd',fields:f});b.disabled=false;if(!r.ok)return toast(r.error||'안 됐어요');toast('모아 뒀어요');return load(true)}
  if(b=g('[data-cqsend]')){if(DEMO)return toast('예시 화면이에요');b.disabled=true;const r=await call({action:'checkSend',id:b.dataset.cqsend});b.disabled=false;if(!r.ok)return toast(r.error||'안 됐어요');
   if(r.alim)toast(r.n+'가지를 알림톡으로 보냈어요');else{const ok=await copy(r.kakao);toast(ok?'카톡 문구를 복사했어요. 사장님께 붙여 넣어 보내 주세요':'복사가 안 됐어요. 보낸 내역에서 문구를 복사해 주세요')}return load(true)}
+ if(b=g('[data-opclear]')){if(DEMO)return toast('예시 화면이에요');const c=b.dataset.opclear;if(!confirm(c+' 업종 오픈 요청을 모두 지울까요? 안내를 마친 뒤에만 눌러 주세요. 지우면 되돌릴 수 없어요.'))return;const r=await call({action:'opensClear',cat:c});if(!r.ok)return toast(r.error||'안 됐어요');toast(r.n+'건 지웠어요');return load(true)}
  if(b=g('[data-cq]')){if(DEMO)return toast('예시 화면이에요');const [id,op,card]=b.dataset.cq.split('|');if(op==='cancel'&&!confirm('이 질문을 취소할까요?'))return;
   const r=await call({action:'checkUpdate',id,op,toCard:card==='card'});if(!r.ok)return toast(r.error||'안 됐어요');toast(op==='again'?'다시 모아 뒀어요. 내일 함께 보내 주세요':'표시했어요');return load(true)}
  if(b=g('[data-cqpic]')){const w=window.open('','_blank');const r=await call({action:'photoGet',id:b.dataset.cqpic});if(!r.ok){w&&w.close();return toast(r.error||'사진을 못 열었어요')}if(r.url){w.location=r.url;return}const i=w.document.createElement('img');i.src=/^data:/.test(r.b)?r.b:'data:image/jpeg;base64,'+r.b;i.style.maxWidth='100%';w.document.body.appendChild(i);return}

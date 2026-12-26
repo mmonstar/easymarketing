@@ -20,6 +20,10 @@ const REQ_STATES = ['새 요청', '답변 대기', '처리 중', '완료']; // �
 const LINK = '링크가 맞지 않아요. 카톡으로 받은 링크를 다시 눌러 주세요';
 const kst = (t = Date.now()) => new Date(t + 9 * 36e5).toISOString();
 const now = () => kst().slice(0, 16).replace('T', ' ');
+// 오픈 요청 번호 받기 시작(처리방침 바뀐 내용을 7일 전에 알린 뒤). 대표 승인 날짜에 맞춰 check/index.html의 같은 이름과 함께 바꿈
+export const OPEN_PHONE_FROM = '2027-01-02 00:10';
+// 오픈 요청 보관: 안내를 마친 업종은 관리페이지에서 지우고, 늦어도 1년 뒤에는 저절로 지움(처리방침)
+export const dropOldOpens = db => db.prepare('DELETE FROM opens WHERE "받은시각" < ?').bind(kst(Date.now() - 365 * 864e5).slice(0, 16).replace('T', ' ')).run();
 const day = (n = 0) => kst(Date.now() + n * 864e5).slice(0, 10);
 const s = (v, n = 200) => String(v == null ? '' : v).trim().slice(0, n);
 const date = v => /^\d{4}-\d{2}-\d{2}$/.test(String(v || '')) ? String(v) : '';
@@ -123,22 +127,28 @@ const joinAdd = (db, id, how, t) => db.prepare('INSERT INTO joins ("접수번호
 
 const IDEA_KINDS = ['불편해요', '이런 기능이 있으면', '기타'];
 const open = {
-  // 우리 업종 오픈 요청(대표 12-26 18:36): 가게 이름·업종·연락처만, 동의를 받아 남김. 같은 번호·업종은 한 번만
+  // 우리 업종 오픈 요청(대표 12-26 18:36). 처리방침 안내 7일 뒤(OPEN_PHONE_FROM)부터 번호를 받고, 그 전에는 업종만 셈
   async openReq(db, d) {
     if (d.hp) return { ok: true };
-    const phone = String(d.phone || '').replace(/\D/g, ''), store = s(d.store, 60), cat = s(d.cat, 40);
-    if (!store) return err('가게 이름을 적어 주세요');
+    const cat = s(d.cat, 40);
     if (!cat) return err('업종을 골라 주세요');
+    if (!await throttle(db, 'opall', 300)) return err('잠시 뒤 다시 시도해 주세요');
+    if (now() < OPEN_PHONE_FROM) { // 개인정보 없이 업종만
+      await db.prepare('INSERT INTO opens ("받은시각","업종") VALUES (?,?)').bind(now(), cat).run();
+      return { ok: true, phone: false };
+    }
+    const phone = String(d.phone || '').replace(/\D/g, ''), store = s(d.store, 60);
+    if (!store) return err('가게 이름을 적어 주세요');
     if (!/^01[016789]\d{7,8}$/.test(phone)) return err('휴대폰 번호를 확인해 주세요');
     if (!d.consent) return err('연락처 수집·이용에 동의해 주세요');
-    if (!await throttle(db, 'op' + phone, 5) || !await throttle(db, 'opall', 300)) return err('잠시 뒤 다시 시도해 주세요');
+    if (!await throttle(db, 'op' + phone, 5)) return err('잠시 뒤 다시 시도해 주세요');
     const same = await db.prepare('SELECT seq FROM opens WHERE "휴대폰" = ? AND "업종" = ?').bind(phone, cat).first();
     if (!same) {
       await db.prepare('INSERT INTO opens ("받은시각","가게이름","업종","동네","휴대폰","바라는점","동의") VALUES (?,?,?,?,?,?,?)').bind(now(), store, cat, s(d.dong, 40), phone, s(d.wish, 200), '동의 ' + now()).run();
       const n = (await db.prepare('SELECT count(*) AS n FROM opens WHERE "업종" = ?').bind(cat).first()).n;
-      await later(db, 'mail', { subject: '오픈 요청: ' + cat + ' (' + n + '번째)', body: store + ' · ' + s(d.dong, 40) + '\n업종: ' + cat + '\n바라는 점: ' + (s(d.wish, 200) || '-') + '\n\n관리페이지 > 오픈 요청에서 업종별로 볼 수 있어요.' });
+      await later(db, 'mail', { subject: '오픈 요청: ' + cat + ' (' + n + '번째)', body: store + ' · ' + s(d.dong, 40) + '\n업종: ' + cat + '\n바라는 점: ' + (s(d.wish, 200) || '-') + '\n\n관리페이지 > 요청 탭 아래 \'우리 업종 오픈 요청\'에서 업종별로 볼 수 있어요.' });
     }
-    return { ok: true };
+    return { ok: true, phone: true };
   },
   page, // 가게 홈페이지에 보일 내용
   pages: openPages, // 검색에 공개한 홈페이지 목록
@@ -427,6 +437,12 @@ async function opsLog(db, env, job, store, text) {
   await wakeClaude(env, { 일: AUTO_JOBS[job] || job, 접수번호: store || '', 내용: text || '' }, '가게나와 관리페이지 수동 처리');
 }
 const secured = {
+  // 그 업종을 열고 안내를 마쳤으면 그 업종 요청을 모두 지움(처리방침 '안내를 마칠 때까지')
+  async opensClear(db, d) {
+    const cat = s(d.cat, 40); if (!cat) return err('업종을 골라 주세요');
+    const r = await db.prepare('DELETE FROM opens WHERE "업종" = ?').bind(cat).run();
+    return { ok: true, n: r.meta.changes };
+  },
   // 자동 일을 지금 한 번 직접 돌림 (안 될 때 대표가 누름)
   async runNow(db, d, env) {
     if (!['backup', 'mail', 'photo'].includes(d.job)) return err('그 일은 여기서 돌릴 수 없어요');
@@ -686,7 +702,7 @@ export async function api(raw, env, ctx, auth = '') {
   }
   return handle(d, env, ctx);
 }
-export async function scheduled(env) { if (await isLive(env)) { await env.DB.prepare('DELETE FROM codes WHERE exp < ?').bind(Date.now()).run(); /* 안 꺼낸 인증번호도 10분 뒤 지움 */ await flush(env); await backup(env); } }
+export async function scheduled(env) { if (await isLive(env)) { await env.DB.prepare('DELETE FROM codes WHERE exp < ?').bind(Date.now()).run(); /* 안 꺼낸 인증번호도 10분 뒤 지움 */ await dropOldOpens(env.DB); await flush(env); await backup(env); } }
 // 처리방침에 알린 날(START_AT) 전에는 Claude 열쇠로 시험 가게 것만 보고 고침 (list는 안에서 거름)
 async function botReach(db, d) {
   if (Date.now() >= START_AT || d.action === 'list') return true;

@@ -196,6 +196,9 @@ const NAIL = /네일|피부|왁싱|눈썹|래쉬|태닝|스킨케어|테라피|�
 const HAIR = '미용실·이발소';
 // 새로 받는 업종(대표 12-26 18:02 카드 '식당·분식·카페·반찬'). 다른 업종은 '지금은 음식점만' 안내. 이미 가입한 가게는 그대로
 const OPEN_CATS = ['식당', '분식', '카페·빵·디저트', '반찬·김치'];
+// 오픈 요청에서 번호를 받기 시작하는 때(처리방침 안내 7일 뒤). worker/api.js OPEN_PHONE_FROM과 같게. ?openphone 은 시안 보기용
+const OPEN_PHONE_FROM = '2027-01-02T00:10:00+09:00';
+const openPhone = () => Date.now() >= Date.parse(OPEN_PHONE_FROM) || /[?&]openphone\b/.test(location.search);
 const BLOCK_MED = /의원|병원|치과|클리닉/;
 const CHAIN = new RegExp(["파리바게뜨", "뚜레쥬르", "스타벅스", "이디야", "메가커피", "컴포즈커피", "빽다방", "투썸플레이스", "BBQ", "bhc", "교촌치킨", "굽네치킨", "맘스터치", "롯데리아", "맥도날드", "버거킹", "CU", "GS25", "세븐일레븐", "이마트24", "다이소", "올리브영", "본죽", "김밥천국", "한솥도시락", "배스킨라빈스", "던킨", "공차", "설빙", "노랑통닭", "60계치킨", "죠스떡볶이", "엽기떡볶이", "홍콩반점", "새마을식당", "역전할머니맥주", "크린토피아", "월드크리닝", "명랑핫도그", "파리크라상"].map(c=>/^[A-Za-z0-9]+$/.test(c)?'\\b'+c+'\\b':c).join('|'),'i');
 const PRODUCTS = {"방앗간·참기름": ["참기름", "들기름", "고춧가루", "미숫가루", "답례품"], "떡·한과": ["답례떡", "백설기", "인절미", "돌떡", "송편"], "반찬·김치": ["오늘의 반찬", "김치", "전", "국"], "정육·수산": ["한우", "한돈", "선물세트", "생선", "회", "조개"], "농산물·건어물": ["멸치", "잡곡", "견과", "제철 과일", "선물세트"], "식당": ["대표 메뉴", "점심 메뉴", "포장", "배달"], "분식": ["떡볶이", "김밥", "순대", "튀김", "라면"], "주점": ["안주", "생맥주", "하이볼"], "카페·빵·디저트": ["커피", "디저트", "케이크", "빵", "마카롱", "쿠키"], "꽃·식물": ["꽃다발", "꽃바구니", "화분", "개업 화환"], "공방·체험": ["원데이 클래스", "수제품", "체험"], "생활 수리·세탁": ["드라이클리닝", "운동화 세탁", "이불 세탁", "바지 기장", "지퍼 수선", "리폼"], "동네 가게(소매)": ["공구", "전기 자재", "배관", "문구", "책", "팬시"], "반려동물": ["수제 간식", "사료", "용품", "목욕", "미용", "위생 미용"], "교육·학원": ["수학", "영어", "내신", "피아노", "미술", "태권도"], "세무·회계": ["종합소득세 신고", "부가세 신고", "기장 대리", "회계 감사", "세무 조정", "기장"], "법률": ["민사", "형사", "이혼", "상속", "부동산 등기", "법인 등기"], "노무·행정·중개": ["임금체불", "산재", "4대보험", "인허가", "비자", "민원 대행"], "숙박": ["독채", "바비큐", "수영장"], "의료·약국": ["처방 조제", "건강기능식품"], "미용실·이발소": ["커트", "펌", "염색", "두피 케어", "남성 커트"], "네일·피부관리": [], "운동·여가": ["1일 체험", "이용권", "레슨·수업"], "사진·인테리어·인쇄": ["증명사진", "시공 사례", "명함·간판"], "기타": []};
@@ -387,23 +390,26 @@ manual(){
   </form>`;
 },
 openDone(){
+  const ph = S.open && S.open.phone;
   return `<h1 style="margin-top:32px">오픈 요청을 받았어요</h1>
   <div class="card"><p style="margin:0 0 12px"><strong>${esc(S.open.cat)}</strong> 업종 오픈 요청을 남겨 주셔서 고맙습니다.</p>
-  <p style="margin:0 0 16px">요청이 많은 업종부터 먼저 열어요. 열리면 남겨 주신 번호로 가장 먼저 알려 드릴게요. 가입이나 요금은 그때 정하시면 돼요.</p>
+  <p style="margin:0 0 16px">${ph?'요청이 많은 업종부터 먼저 열어요. 열리면 남겨 주신 번호로 가장 먼저 알려 드릴게요. 가입이나 요금은 그때 정하시면 돼요.':'요청이 많은 업종부터 먼저 열어요. 가게나와 카카오채널을 친구로 두시면 열릴 때 소식을 보실 수 있어요.'}</p>
   <a class="btn ghost" href="/">처음 화면으로</a></div>`;
 },
 openBox(){
-  const o = S.open || {}, p = S.place || {}, cats = CATS.filter(c=>!OPEN_CATS.includes(c)), pre = o.cat || (cats.includes(p.cat)?p.cat:'');
+  const o = S.open || {}, p = S.place || {}, cats = CATS.filter(c=>!OPEN_CATS.includes(c)), pre = o.cat || (cats.includes(p.cat)?p.cat:''), ph = openPhone();
+  const err = k => S.err[k]?`<p class="err">⚠ ${S.err[k]}</p>`:'';
   return `<form class="card" id="f-open" novalidate style="margin-top:16px">
     <h2 style="margin:0 0 6px;font-size:22px">우리 업종도 열어 주세요</h2>
-    <p style="margin:0 0 14px">오픈 요청을 남겨 주세요. <strong>요청이 많은 업종부터 먼저 열어요.</strong> 열리면 가장 먼저 알려 드릴게요. 가입이나 요금은 없어요.</p>
-    <div class="field"><label class="f" for="o-store">가게 이름</label><input type="text" id="o-store" value="${esc(o.store||p.name||S.name||'')}" autocomplete="organization">${S.err.ostore?`<p class="err">⚠ ${S.err.ostore}</p>`:''}</div>
-    <div class="field"><label class="f" for="o-cat">업종</label><select id="o-cat"><option value="">골라 주세요</option>${cats.map(c=>`<option ${c===pre?'selected':''}>${c}</option>`).join('')}</select>${S.err.ocat?`<p class="err">⚠ ${S.err.ocat}</p>`:''}</div>
-    <div class="field"><label class="f" for="o-dong">동네 (선택)</label><input type="text" id="o-dong" value="${esc(o.dong||S.dong||'')}" placeholder="예) 판교동"></div>
-    <div class="field"><label class="f" for="o-phone">휴대폰 번호</label><input type="tel" id="o-phone" value="${esc(o.phone||'')}" placeholder="010-0000-0000" inputmode="tel" autocomplete="tel">${S.err.ophone?`<p class="err">⚠ ${S.err.ophone}</p>`:''}</div>
-    <div class="field"><label class="f" for="o-wish">가게나와에 바라는 점 (선택)</label><input type="text" id="o-wish" value="${esc(o.wish||'')}" maxlength="200" placeholder="예) 예약 손님이 늘었으면 해요"></div>
-    <label style="display:flex;gap:10px;align-items:flex-start;margin:4px 0 12px;font-size:16px"><input type="checkbox" id="o-agree" ${o.agree?'checked':''} style="width:22px;height:22px;flex:none;margin-top:2px"><span>(필수) 업종이 열릴 때 안내드리려고 가게 이름, 업종, 동네, 휴대폰 번호를 모아요. 안내 연락에만 쓰고, 원하지 않으시면 언제든 지워 드려요.</span></label>
-    ${S.err.oagree?`<p class="err">⚠ ${S.err.oagree}</p>`:''}${S.err.osend?`<p class="err">⚠ ${S.err.osend}</p>`:''}
+    <p style="margin:0 0 14px">오픈 요청을 남겨 주세요. <strong>요청이 많은 업종부터 먼저 열어요.</strong>${ph?' 열리면 가장 먼저 알려 드릴게요.':''} 가입이나 요금은 없어요.</p>
+    ${ph?`<div class="field"><label class="f" for="o-store">가게 이름</label><input type="text" id="o-store" value="${esc(o.store||p.name||S.name||'')}" autocomplete="organization">${err('ostore')}</div>`:''}
+    <div class="field"><label class="f" for="o-cat">업종</label><select id="o-cat"><option value="">골라 주세요</option>${cats.map(c=>`<option ${c===pre?'selected':''}>${c}</option>`).join('')}</select>${err('ocat')}</div>
+    ${ph?`<div class="field"><label class="f" for="o-phone">휴대폰 번호</label><input type="tel" id="o-phone" value="${esc(o.phone||'')}" placeholder="010-0000-0000" inputmode="tel" autocomplete="tel">${err('ophone')}</div>
+    <div class="field"><label class="f" for="o-dong">동네 (원하실 때만)</label><input type="text" id="o-dong" value="${esc(o.dong||S.dong||'')}" placeholder="예) 판교동"></div>
+    <div class="field"><label class="f" for="o-wish">가게나와에 바라는 점 (원하실 때만)</label><input type="text" id="o-wish" value="${esc(o.wish||'')}" maxlength="200" placeholder="예) 예약 손님이 늘었으면 해요"></div>
+    <label style="display:flex;gap:10px;align-items:flex-start;margin:4px 0 12px;font-size:16px"><input type="checkbox" id="o-agree" ${o.agree?'checked':''} style="width:22px;height:22px;flex:none;margin-top:2px"><span>(필수) 업종이 열릴 때 안내드리고 어떤 업종부터 열지 정하려고 가게 이름, 업종, 휴대폰 번호를 모아요. 안내를 마치면 지우고, 늦어도 1년 뒤에는 지워요. 동의하지 않으셔도 되지만, 그러면 열릴 때 안내를 못 드려요. 동네와 바라는 점은 원하실 때만 적어 주세요.</span></label>${err('oagree')}`
+    :`<p class="small" style="margin:0 0 12px">이름이나 연락처는 받지 않고 업종만 세요.</p>`}
+    ${err('osend')}
     <input type="text" id="o-hp" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px">
     <button class="btn pink" type="submit" ${S.sending?'disabled':''}>${S.sending?'보내는 중…':'오픈 요청 남기기'}</button>
   </form>`;
@@ -746,16 +752,18 @@ app.addEventListener('submit', e => {
   e.preventDefault(); S.err = {};
   const id = e.target.id;
   if (id==='f-open'){
-    const v = k => app.querySelector(k).value.trim();
-    S.open = {store:v('#o-store'), cat:v('#o-cat'), dong:v('#o-dong'), phone:v('#o-phone'), wish:v('#o-wish'), agree:app.querySelector('#o-agree').checked};
-    if (!S.open.store) S.err.ostore='가게 이름을 적어 주세요';
+    const q = k => app.querySelector(k), v = k => q(k) ? q(k).value.trim() : '', ph = openPhone();
+    S.open = {phone:ph, store:v('#o-store'), cat:v('#o-cat'), dong:v('#o-dong'), tel:v('#o-phone'), wish:v('#o-wish'), agree:!!(q('#o-agree')&&q('#o-agree').checked)};
     if (!S.open.cat) S.err.ocat='업종을 골라 주세요';
-    if (!GN.phoneOk(S.open.phone)) S.err.ophone='휴대폰 번호를 확인해주세요 (예: 010-1234-5678)';
-    if (!S.open.agree) S.err.oagree='안내 연락을 위한 동의가 필요해요';
+    if (ph){
+      if (!S.open.store) S.err.ostore='가게 이름을 적어 주세요';
+      if (!GN.phoneOk(S.open.tel)) S.err.ophone='휴대폰 번호를 확인해주세요 (예: 010-1234-5678)';
+      if (!S.open.agree) S.err.oagree='안내 연락을 위한 동의가 필요해요';
+    }
     if (Object.keys(S.err).length) return render();
     if (!GN.live()){ S.step='openDone'; return render(); } // 체험판: 보내지 않고 끝 화면만
     S.sending = true; render();
-    GN.openReq({...S.open, consent:true, hp:v('#o-hp')})
+    GN.openReq(ph?{store:S.open.store, cat:S.open.cat, dong:S.open.dong, phone:S.open.tel, wish:S.open.wish, consent:true, hp:v('#o-hp')}:{cat:S.open.cat, hp:v('#o-hp')})
     .then(r=>{ S.sending=false; if (r.ok){ S.step='openDone'; window.scrollTo(0,0); } else S.err.osend=r.error||'보내지 못했어요. 다시 눌러 주세요.'; render(); })
     .catch(()=>{ S.sending=false; S.err.osend='연결이 잠깐 끊겼어요. 다시 눌러 주세요.'; render(); });
     return;
