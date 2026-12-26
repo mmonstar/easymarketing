@@ -75,6 +75,14 @@ const all = JSON.stringify(G.L); assert.ok(!/매출이 오|꼭 나와|보장|챗
 const cats = new Set(); fs.readFileSync(new URL('../assets/cat-kit.js', import.meta.url), 'utf8').replace(/id: '([a-z]+)'/g, (m, x) => cats.add(x));
 for (const e of G.L) for (const k of Object.keys(e.g)) assert.ok(k === 'all' || cats.has(k), '없는 업종 ' + k);
 console.log('today ok');
-// 5 월 2회 수정에 셈(대표 12-26 '월 2회에 포함하기'): 카드에 올린 것만
+// 5 노트 수정 주 1번에 셈(대표 12-26 18:55 '노트만 주 1번으로'): 노트에 올린 것만, 월~일(한국)
 { Date.now = () => Date.parse('2027-01-20T10:00:00+09:00'); const st = await api(JSON.stringify({ action: 'status', k: 'aaaaaaaaaa11' }), env, ctx); assert.equal(st.lineUsed, 1); Date.now = real; }
+// 해가 바뀌는 주(12/28 월 ~ 1/3 일)도 한 주. 다음 월요일에는 0번
+{ const n0 = sql.prepare('SELECT count(*) n FROM todays').get().n;
+  sql.exec(`INSERT INTO todays ("접수번호","올린시각","상태") SELECT "접수번호", '2026-12-28 09:00', '올림' FROM todays LIMIT 1`);
+  const st = async t => { Date.now = () => Date.parse(t + '+09:00'); const r = await api(JSON.stringify({ action: 'status', k: 'aaaaaaaaaa11' }), env, ctx); Date.now = real; return r.lineUsed; };
+  assert.equal(await st('2026-12-27T23:59:00'), 0); assert.equal(await st('2027-01-03T23:00:00'), 1); assert.equal(await st('2027-01-04T00:05:00'), 0);
+  assert.ok(sql.prepare('SELECT count(*) n FROM todays').get().n > n0); }
+import { weekOf } from '../worker/api.js';
+assert.deepEqual(weekOf('2027-01-01'), ['2026-12-28', '2027-01-03']); assert.deepEqual(weekOf('2027-01-04'), ['2027-01-04', '2027-01-10']); assert.deepEqual(weekOf('2027-01-10'), ['2027-01-04', '2027-01-10']);
 console.log('lineUsed ok');

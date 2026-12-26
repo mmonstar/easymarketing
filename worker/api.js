@@ -21,6 +21,8 @@ const REQ_STATES = ['새 요청', '답변 대기', '처리 중', '완료']; // �
 const LINK = '링크가 맞지 않아요. 카톡으로 받은 링크를 다시 눌러 주세요';
 const kst = (t = Date.now()) => new Date(t + 9 * 36e5).toISOString();
 const now = () => kst().slice(0, 16).replace('T', ' ');
+// 한 주(월요일 0시~일요일, 한국 시각): 노트 수정 주 1번과 월요일 리포트의 기준. 해가 바뀌는 주도 한 주
+export const weekOf = d => { const t = Date.parse(d + 'T00:00:00Z'), w = (new Date(t).getUTCDay() + 6) % 7, m = new Date(t - w * 864e5).toISOString().slice(0, 10); return [m, new Date(Date.parse(m + 'T00:00:00Z') + 6 * 864e5).toISOString().slice(0, 10)]; };
 // 내 가게의 노트 주별 수: 기본 정보 칸 + 이미 채운 칸(자랑·손님·메뉴 이야기) + 올린 글. 실제로 센 값만
 async function noteOf(db, id, start) { const c = await cardOut(db, id); return noteWeeks(db, id, start, c ? baseFacts(c) : null, c ? matPosts(c) : []); }
 // 오픈 요청 번호 받기 시작: 처리방침 안내를 올린 날에서 8일 뒤 0시 10분(플랜 스레드). 안내가 실제 화면에 보인 뒤에 정함.
@@ -236,7 +238,7 @@ const open = {
       asks: asksOf(tasks, reqs, pui ? await planOut(db, a, day()) : null, await mapAsks(db, id)), planUi: pui, test: await isTest(db, a['접수번호']), checks: await checksOut(db, id),
       tips: rows(await db.prepare('SELECT "번호" FROM tips WHERE "접수번호" = ? ORDER BY "번호"').bind(id).all()).map(t => +t['번호']),
       line: await todayOut(db, id, false),
-      lineUsed: (await db.prepare(`SELECT count(*) AS n FROM todays WHERE "접수번호" = ? AND substr("올린시각", 1, 7) = ?`).bind(id, day().slice(0, 7)).first()).n, // 월 2회 수정에 셈(대표 12-26 '월 2회에 포함하기'): 카드에 올린 것만
+      lineUsed: (await db.prepare(`SELECT count(*) AS n FROM todays WHERE "접수번호" = ? AND substr("올린시각", 1, 10) BETWEEN ? AND ?`).bind(id, ...weekOf(day())).first()).n, // 노트 수정은 주 1번(대표 12-26 18:55 '노트만 주 1번으로'): 월~일(한국), 노트에 올린 한 줄만 셈
       plan: await planOut(db, a, day()), firstReport: a['체험시작일'] ? firstMonday(a['체험시작일']) : '',
       // 이번 주(지난 7일)에 끝낸 일과 하고 있는 일. 가게나와 안의 일 이름만
       week: tasks.filter(t => t['완료일'] >= day(-7) || (!t['완료일'] && ['만드는 중', '자료 받는 중', '사장님 확인'].includes(t['단계']))).slice(-5)
